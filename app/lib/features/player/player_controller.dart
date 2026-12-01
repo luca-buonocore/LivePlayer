@@ -9,6 +9,8 @@ import 'package:just_audio/just_audio.dart';
 import '../../core/app_paths.dart';
 import '../../data/db/database.dart';
 import '../../providers.dart';
+import '../home/recent_plays.dart';
+import '../library/library_logic.dart';
 import '../queue/queue_persistence.dart';
 import '../queue/queue_state.dart';
 import 'audio_handler.dart';
@@ -126,8 +128,16 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
 
   // -- starting playback --------------------------------------------------------
 
-  Future<void> playSongs(List<Song> songs, {int startIndex = 0, bool? shuffle}) async {
+  /// [playlistId]: the songs are that playlist (for the recent plays on
+  /// Home); otherwise each song counts for its album.
+  Future<void> playSongs(
+    List<Song> songs, {
+    int startIndex = 0,
+    bool? shuffle,
+    int? playlistId,
+  }) async {
     if (songs.isEmpty) return;
+    _playlist = playlistId;
     var base = state;
     if (shuffle != null) base = base.withShuffle(shuffle, random: _random);
     await _apply(
@@ -344,9 +354,27 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
     await _load(current, play: keepPlaying);
   }
 
+  /// Playlist being played, if the queue was started from one.
+  int? _playlist;
+
+  /// Home shows the albums and playlists listened to lately.
+  void _noteRecent(Song song) {
+    try {
+      final recent = ref.read(recentPlaysProvider.notifier);
+      if (_playlist case final id?) {
+        recent.playlist(id);
+      } else if (albumKey(song) case final key?) {
+        recent.album(key);
+      }
+    } catch (e) {
+      debugPrint('Recent plays not updated: $e');
+    }
+  }
+
   Future<void> _load(QueueEntry<Song> entry, {required bool play}) async {
     final token = ++_loadToken;
     _loadedEntryId = entry.id;
+    if (play) _noteRecent(entry.item);
     try {
       await _player.setFilePath(_paths.absolute(entry.item.filePath));
       if (token != _loadToken) return;

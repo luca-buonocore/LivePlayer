@@ -10,6 +10,7 @@ import '../../widgets/artist_picture.dart';
 import '../../widgets/media_cards.dart';
 import '../downloads/download_flow.dart';
 import '../downloads/downloads_screen.dart';
+import '../library/album_actions.dart';
 import '../library/album_screen.dart';
 import '../library/library_logic.dart';
 import '../player/player_controller.dart';
@@ -173,6 +174,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                   ].join(' · '),
                   image: CoverArt(song: a.coverSong, size: 140, radius: 0),
                   onTap: () => _push(AlbumScreen(albumKey: a.key)),
+                  onLongPress: () => showAlbumActions(context, ref, a),
                 ),
             ]),
           ],
@@ -218,6 +220,10 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                         ),
                         _ => RemoteAlbumScreen(summary: a),
                       }),
+                      onLongPress: switch (myAlbumsByKey['id:${a.albumId}']) {
+                        final mine? => () => showAlbumActions(context, ref, mine),
+                        _ => null,
+                      },
                     ),
                 ]),
               ],

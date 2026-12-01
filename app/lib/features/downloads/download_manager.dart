@@ -10,6 +10,7 @@ import '../../data/db/database.dart';
 import '../../data/remote/lp_api.dart';
 import '../../data/remote/remote_models.dart';
 import '../../providers.dart';
+import '../library/library_logic.dart';
 import '../search/search_logic.dart';
 import '../settings/settings.dart';
 
@@ -86,12 +87,18 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     return null;
   }
 
-  /// The library song that [meta] would duplicate: same video, or same
-  /// title and artist (another upload of the same song).
+  /// The library song that [meta] would duplicate: same video, or the same
+  /// song uploaded again (see [SongIdentities]).
   Future<Song?> findInLibrary(TrackMetadata meta) async {
-    final key = songIdentity(meta.title, meta.artist);
     for (final s in await ref.read(songsRepositoryProvider).getAll()) {
-      if (s.youtubeId == meta.videoId || songIdentity(s.title, s.artist) == key) return s;
+      if (s.youtubeId == meta.videoId) return s;
+      if ((SongIdentities()..add(s.title, s.artist, s.album)).contains(
+        meta.title,
+        meta.artist,
+        meta.album,
+      )) {
+        return s;
+      }
     }
     return null;
   }
@@ -100,32 +107,70 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
   /// (same video, or same title + artist). Returns how many were added.
   Future<int> enqueueAll(Iterable<TrackMetadata> tracks, {bool findArtwork = false}) async {
     final library = await ref.read(songsRepositoryProvider).getAll();
-    final taken = <String>{
-      for (final s in library) ...[
-        if (s.youtubeId != null) 'v:${s.youtubeId}',
-        'k:${songIdentity(s.title, s.artist)}',
-      ],
+    final videos = <String>{
+      for (final s in library)
+        if (s.youtubeId != null) s.youtubeId!,
       for (final j in state)
-        if (j.status != DownloadStatus.failed && j.status != DownloadStatus.duplicate) ...[
-          'v:${j.videoId}',
-          'k:${songIdentity(j.meta.title, j.meta.artist)}',
-        ],
+        if (j.status != DownloadStatus.failed && j.status != DownloadStatus.duplicate) j.videoId,
+    };
+    final songs = SongIdentities();
+    for (final s in library) {
+      songs.add(s.title, s.artist, s.album);
+    }
+    for (final j in state) {
+      if (j.status != DownloadStatus.failed && j.status != DownloadStatus.duplicate) {
+        songs.add(j.meta.title, j.meta.artist, j.meta.album);
+      }
+    }
+    final byVideo = {
+      for (final s in library)
+        if (s.youtubeId != null) s.youtubeId!: s,
     };
     final added = <DownloadJob>[];
+    var linked = 0;
     for (final meta in tracks) {
-      final v = 'v:${meta.videoId}';
-      final k = 'k:${songIdentity(meta.title, meta.artist)}';
-      if (taken.contains(v) || taken.contains(k)) continue;
-      taken
-        ..add(v)
-        ..add(k);
+      // Already here on another album (the same video is track 3 of both
+      // editions): it shows in this album too, without downloading it again.
+      if (byVideo[meta.videoId] case final song? when meta.album != null) {
+        if (await _linkAlbum(song, meta)) linked++;
+        continue;
+      }
+      if (videos.contains(meta.videoId) || songs.contains(meta.title, meta.artist, meta.album)) {
+        continue;
+      }
+      videos.add(meta.videoId);
+      songs.add(meta.title, meta.artist, meta.album);
       added.add(DownloadJob(meta: meta, findArtwork: findArtwork));
     }
-    if (added.isEmpty) return 0;
+    if (added.isEmpty) return linked;
     final ids = {for (final j in added) j.videoId};
     state = [...state.where((j) => !ids.contains(j.videoId)), ...added];
     unawaited(_pump());
-    return added.length;
+    return added.length + linked;
+  }
+
+  /// Puts [song] also on the album of [meta]. False if it already was.
+  Future<bool> _linkAlbum(Song song, TrackMetadata meta) async {
+    final link = AlbumLink(
+      album: meta.album!,
+      albumId: meta.albumId,
+      trackNumber: meta.trackNumber,
+      year: meta.year,
+      artworkUrl: meta.artworkUrl,
+    );
+    if (addAlbumLink(song, link) == null) return false;
+    String? cover;
+    try {
+      cover = await _ensureCover(ref.read(apiProvider), ref.read(appPathsProvider), meta);
+    } catch (e) {
+      debugPrint('No cover for ${meta.album}: $e'); // the album still shows
+    }
+    final repo = ref.read(songsRepositoryProvider);
+    final fresh = await repo.getById(song.id); // may have changed meanwhile
+    final links = fresh == null ? null : addAlbumLink(fresh, link.withCover(cover));
+    if (links == null) return false;
+    await repo.setOtherAlbums(song.id, encodeAlbumLinks(links));
+    return true;
   }
 
   Future<bool> enqueue(TrackMetadata meta) async => await enqueueAll([meta]) == 1;

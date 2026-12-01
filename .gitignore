@@ -4,6 +4,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 server/.env
+server/youtube_cookies.txt
+*cookies*.txt
 server/.cache/
 server/data/
 

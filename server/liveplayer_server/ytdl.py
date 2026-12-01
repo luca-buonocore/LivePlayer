@@ -5,17 +5,25 @@ All methods are blocking: callers must run them in a worker thread.
 
 from __future__ import annotations
 
+import logging
 import re
+import shutil
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any, Protocol
+from urllib.parse import quote_plus
 
 import yt_dlp
 from yt_dlp.utils import DownloadError
 
 from .models import SearchResult, TrackInfo
+from .titles import mentions_all, soften_query
 
 VIDEO_ID_PATTERN = r"^[A-Za-z0-9_-]{11}$"
 _VIDEO_ID_RE = re.compile(VIDEO_ID_PATTERN)
+log = logging.getLogger(__name__)
 
 # Best audio that iOS can play natively (AAC in MP4/M4A); falls back to any
 # best audio stream. No re-encoding.
@@ -86,24 +94,69 @@ def _best_thumbnail(entry: dict[str, Any], video_id: str) -> str:
     return entry.get("thumbnail") or default_thumbnail(video_id)
 
 
+_TOPIC = re.compile(r"\s+-\s+Topic$")
+
+
 def _clean_channel(name: str | None) -> str:
     name = (name or "").strip()
     # Auto-generated "Artist - Topic" channels: keep only the artist.
-    return re.sub(r"\s+-\s+Topic$", "", name)
+    return _TOPIC.sub("", name)
 
 
 def search_entry_to_result(entry: dict[str, Any]) -> SearchResult | None:
     video_id = entry.get("id") or ""
     if not is_valid_video_id(video_id):
         return None  # channels, playlists, shorts shelves, ...
+    raw_channel = (entry.get("channel") or entry.get("uploader") or "").strip()
     return SearchResult(
         videoId=video_id,
         title=entry.get("title") or video_id,
-        channel=_clean_channel(entry.get("channel") or entry.get("uploader")),
+        channel=_clean_channel(raw_channel),
         durationSec=_as_int(entry.get("duration")),
         thumbnailUrl=_best_thumbnail(entry, video_id),
         channelId=entry.get("channel_id"),
+        official=_TOPIC.search(raw_channel) is not None
+        or (bool(entry.get("channel_is_verified")) and looks_like_song(entry)),
+        topic=_TOPIC.search(raw_channel) is not None,
     )
+
+
+# Videos about a song, not the song: verified channels make these too.
+_NOT_A_SONG = re.compile(
+    r"\b(reaction|reactions|react|reacting|reazione|reazioni|reagisco|review|recensione|"
+    r"analisi|analizzo|analysis|breakdown|commento|commentiamo|intervista|interview|"
+    r"podcast|tutorial|unboxing|classifica|ranking|parodia|parody|karaoke)\b",
+    re.IGNORECASE,
+)
+_MAX_SONG_SECONDS = 12 * 60
+
+
+def looks_like_song(entry: dict[str, Any]) -> bool:
+    """Not a reaction, review or interview, and not hour-long."""
+    duration = _as_int(entry.get("duration"))
+    if duration is not None and duration > _MAX_SONG_SECONDS:
+        return False
+    return _NOT_A_SONG.search(entry.get("title") or "") is None
+
+
+def search_official(
+    search: Callable[[str, int], list[SearchResult]], query: str, limit: int
+) -> list[SearchResult]:
+    """Songs from official channels only. Most results are re-uploads, so
+    it looks at more of them. YouTube sometimes answers without saying who
+    uploaded what: then it asks again, and if it still cannot tell, returns
+    everything rather than nothing."""
+    results: list[SearchResult] = []
+    for _ in range(2):
+        results = search(query, max(20, limit * 2))
+        if any(r.channel for r in results):
+            return official_only(results, limit)
+    return results[:limit]
+
+
+def official_only(results: list[SearchResult], limit: int) -> list[SearchResult]:
+    """Only songs from verified or "Topic" channels, best first."""
+    return [r for r in results if r.official][:limit]
 
 
 def channel_avatar_url(info: dict[str, Any]) -> str | None:
@@ -158,8 +211,44 @@ def _translate_error(exc: DownloadError) -> Exception:
 # --------------------------------------------------------------------------
 
 
+def needs_sign_in(exc: Exception) -> bool:
+    """YouTube wants a signed-in (adult) account for this video."""
+    message = str(exc).lower()
+    return "confirm your age" in message or "age-restricted" in message
+
+
 class YtDlpSource:
-    """AudioSource backed by the yt-dlp library."""
+    """AudioSource backed by the yt-dlp library.
+
+    [cookie_file]: cookies of a YouTube account (Netscape format), used only
+    to retry the videos YouTube keeps for signed-in adults; everything else
+    goes without an account.
+    """
+
+    def __init__(self, cookie_file: Path | None = None) -> None:
+        self._cookie_file = cookie_file
+
+    def _cookies(self) -> Path | None:
+        f = self._cookie_file
+        return f if f is not None and f.is_file() and f.stat().st_size > 0 else None
+
+    def _extract(self, opts: dict[str, Any], url: str, **kwargs: Any) -> Any:
+        """extract_info, retried with the account cookies when YouTube asks to
+        sign in. Each try reads its own copy of the cookies (yt-dlp writes
+        them back when done; parallel downloads must not mix them up)."""
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                return ydl.extract_info(url, **kwargs)
+        except DownloadError as exc:
+            cookies = self._cookies()
+            if cookies is None or not needs_sign_in(exc):
+                raise
+            log.info("Age-restricted, retrying with the account: %s", url)
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "cookies.txt"
+            shutil.copyfile(cookies, copy)
+            with yt_dlp.YoutubeDL({**opts, "cookiefile": str(copy)}) as ydl:
+                return ydl.extract_info(url, **kwargs)
 
     _BASE_OPTS: dict[str, Any] = {
         "quiet": True,
@@ -169,6 +258,56 @@ class YtDlpSource:
     }
 
     def search(self, query: str, limit: int) -> list[SearchResult]:
+        results = self._search(query, limit)
+        softened = soften_query(query) if not results else None
+        if softened is not None:
+            # YouTube answered nothing, probably because of a word in the
+            # query: search without it, and put first the results that do
+            # contain it.
+            retry, removed = softened
+            results = self._search(retry, limit * 2)
+            results.sort(key=lambda r: not mentions_all(r.title, removed))
+            results = results[:limit]
+        if not results:
+            # YouTube answers nothing for some names it takes for adult
+            # content ("XNX"); YouTube Music does not filter them.
+            results = self._music_search(query, limit)
+        return results
+
+    # Details of a few YouTube Music results only: one request each.
+    _MUSIC_DETAILS = 6
+
+    def _music_search(self, query: str, limit: int) -> list[SearchResult]:
+        """Songs from YouTube Music. Its results only have title and id, so
+        the first ones are completed with their video details (channel,
+        duration). Never fails: an empty list instead."""
+        url = f"https://music.youtube.com/search?q={quote_plus(query)}#songs"
+        opts = {**self._BASE_OPTS, "skip_download": True, "extract_flat": True,
+                "playlistend": min(limit, self._MUSIC_DETAILS)}
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                data = ydl.extract_info(url, download=False)
+        except Exception as exc:  # noqa: BLE001 - a fallback: never fails
+            log.info("YouTube Music search failed for %r: %s", query, exc)
+            return []
+        ids = [
+            e["id"] for e in (data or {}).get("entries") or []
+            if is_valid_video_id(e.get("id") or "")
+        ][: self._MUSIC_DETAILS]
+        with ThreadPoolExecutor(max_workers=self._MUSIC_DETAILS) as pool:
+            found = list(pool.map(self._details, ids))
+        return [r for r in found if r is not None][:limit]
+
+    def _details(self, video_id: str) -> SearchResult | None:
+        opts = {**self._BASE_OPTS, "skip_download": True}
+        try:
+            data = self._extract(opts, video_url(video_id), download=False, process=False)
+        except Exception as exc:  # noqa: BLE001
+            log.info("No details for %s: %s", video_id, exc)
+            return None
+        return search_entry_to_result(data or {})
+
+    def _search(self, query: str, limit: int) -> list[SearchResult]:
         opts = {**self._BASE_OPTS, "skip_download": True, "extract_flat": True}
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
@@ -197,8 +336,7 @@ class YtDlpSource:
     def info(self, video_id: str) -> TrackInfo:
         opts = {**self._BASE_OPTS, "skip_download": True, "format": AUDIO_FORMAT}
         try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
-                data = ydl.extract_info(video_url(video_id), download=False)
+            data = self._extract(opts, video_url(video_id), download=False)
         except DownloadError as exc:
             raise _translate_error(exc) from exc
         return info_to_track(data)
@@ -213,8 +351,7 @@ class YtDlpSource:
             "overwrites": True,
         }
         try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
-                data = ydl.extract_info(video_url(video_id), download=True)
+            data = self._extract(opts, video_url(video_id), download=True)
         except DownloadError as exc:
             raise _translate_error(exc) from exc
 

@@ -36,7 +36,14 @@ from .sync import (
     SyncResponse,
     SyncStore,
 )
-from .ytdl import VIDEO_ID_PATTERN, AudioSource, TrackUnavailable, UpstreamError, YtDlpSource
+from .ytdl import (
+    VIDEO_ID_PATTERN,
+    AudioSource,
+    TrackUnavailable,
+    UpstreamError,
+    YtDlpSource,
+    search_official,
+)
 
 log = logging.getLogger("liveplayer_server")
 
@@ -70,7 +77,7 @@ def create_app(
     if not logging.getLogger().handlers:
         logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
     settings = settings or Settings.from_env()
-    source = source or YtDlpSource()
+    source = source or YtDlpSource(cookie_file=settings.youtube_cookies)
     cache = AudioCache(settings.cache_dir, settings.cache_ttl_seconds)
     metadata_service = MetadataService(
         catalog or DeezerClient(),
@@ -123,8 +130,18 @@ def create_app(
     async def search(
         q: str = Query(min_length=1, max_length=200),
         limit: int = Query(default=10, ge=1, le=25),
+        official: bool = Query(default=False),
     ) -> list[SearchResult]:
         try:
+            if official:
+                # Most results are re-uploads: look at more to keep enough.
+                return await run_in_threadpool(
+                    searches.get_or_compute,
+                    "songs-official",
+                    q,
+                    limit,
+                    lambda: search_official(source.search, q.strip(), limit),
+                )
             return await run_in_threadpool(
                 searches.get_or_compute, "songs", q, limit, lambda: source.search(q.strip(), limit)
             )

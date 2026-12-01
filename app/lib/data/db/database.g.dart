@@ -147,6 +147,15 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _otherAlbumsMeta = const VerificationMeta('otherAlbums');
+  @override
+  late final GeneratedColumn<String> otherAlbums = GeneratedColumn<String>(
+    'other_albums',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -164,6 +173,7 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     sourceTitle,
     updatedAt,
     artworkUrl,
+    otherAlbums,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -249,6 +259,12 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         artworkUrl.isAcceptableOrUnknown(data['artwork_url']!, _artworkUrlMeta),
       );
     }
+    if (data.containsKey('other_albums')) {
+      context.handle(
+        _otherAlbumsMeta,
+        otherAlbums.isAcceptableOrUnknown(data['other_albums']!, _otherAlbumsMeta),
+      );
+    }
     return context;
   }
 
@@ -312,6 +328,10 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         DriftSqlType.string,
         data['${effectivePrefix}artwork_url'],
       ),
+      otherAlbums: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}other_albums'],
+      ),
     );
   }
 
@@ -354,6 +374,11 @@ class Song extends DataClass implements Insertable<Song> {
 
   /// Catalog cover URL, so other devices can download the same cover.
   final String? artworkUrl;
+
+  /// Other albums the same recording is on (JSON list, see AlbumLink): the
+  /// same YouTube video is track 3 of "Rockstar" and of "Rockstar
+  /// (International Version)". The file is downloaded once.
+  final String? otherAlbums;
   const Song({
     required this.id,
     this.youtubeId,
@@ -370,6 +395,7 @@ class Song extends DataClass implements Insertable<Song> {
     this.sourceTitle,
     this.updatedAt,
     this.artworkUrl,
+    this.otherAlbums,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -409,6 +435,9 @@ class Song extends DataClass implements Insertable<Song> {
     if (!nullToAbsent || artworkUrl != null) {
       map['artwork_url'] = Variable<String>(artworkUrl);
     }
+    if (!nullToAbsent || otherAlbums != null) {
+      map['other_albums'] = Variable<String>(otherAlbums);
+    }
     return map;
   }
 
@@ -429,6 +458,7 @@ class Song extends DataClass implements Insertable<Song> {
       sourceTitle: sourceTitle == null && nullToAbsent ? const Value.absent() : Value(sourceTitle),
       updatedAt: updatedAt == null && nullToAbsent ? const Value.absent() : Value(updatedAt),
       artworkUrl: artworkUrl == null && nullToAbsent ? const Value.absent() : Value(artworkUrl),
+      otherAlbums: otherAlbums == null && nullToAbsent ? const Value.absent() : Value(otherAlbums),
     );
   }
 
@@ -450,6 +480,7 @@ class Song extends DataClass implements Insertable<Song> {
       sourceTitle: serializer.fromJson<String?>(json['sourceTitle']),
       updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
       artworkUrl: serializer.fromJson<String?>(json['artworkUrl']),
+      otherAlbums: serializer.fromJson<String?>(json['otherAlbums']),
     );
   }
   @override
@@ -471,6 +502,7 @@ class Song extends DataClass implements Insertable<Song> {
       'sourceTitle': serializer.toJson<String?>(sourceTitle),
       'updatedAt': serializer.toJson<DateTime?>(updatedAt),
       'artworkUrl': serializer.toJson<String?>(artworkUrl),
+      'otherAlbums': serializer.toJson<String?>(otherAlbums),
     };
   }
 
@@ -490,6 +522,7 @@ class Song extends DataClass implements Insertable<Song> {
     Value<String?> sourceTitle = const Value.absent(),
     Value<DateTime?> updatedAt = const Value.absent(),
     Value<String?> artworkUrl = const Value.absent(),
+    Value<String?> otherAlbums = const Value.absent(),
   }) => Song(
     id: id ?? this.id,
     youtubeId: youtubeId.present ? youtubeId.value : this.youtubeId,
@@ -506,6 +539,7 @@ class Song extends DataClass implements Insertable<Song> {
     sourceTitle: sourceTitle.present ? sourceTitle.value : this.sourceTitle,
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
     artworkUrl: artworkUrl.present ? artworkUrl.value : this.artworkUrl,
+    otherAlbums: otherAlbums.present ? otherAlbums.value : this.otherAlbums,
   );
   Song copyWithCompanion(SongsCompanion data) {
     return Song(
@@ -524,6 +558,7 @@ class Song extends DataClass implements Insertable<Song> {
       sourceTitle: data.sourceTitle.present ? data.sourceTitle.value : this.sourceTitle,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       artworkUrl: data.artworkUrl.present ? data.artworkUrl.value : this.artworkUrl,
+      otherAlbums: data.otherAlbums.present ? data.otherAlbums.value : this.otherAlbums,
     );
   }
 
@@ -544,7 +579,8 @@ class Song extends DataClass implements Insertable<Song> {
           ..write('year: $year, ')
           ..write('sourceTitle: $sourceTitle, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('artworkUrl: $artworkUrl')
+          ..write('artworkUrl: $artworkUrl, ')
+          ..write('otherAlbums: $otherAlbums')
           ..write(')'))
         .toString();
   }
@@ -566,6 +602,7 @@ class Song extends DataClass implements Insertable<Song> {
     sourceTitle,
     updatedAt,
     artworkUrl,
+    otherAlbums,
   );
   @override
   bool operator ==(Object other) =>
@@ -585,7 +622,8 @@ class Song extends DataClass implements Insertable<Song> {
           other.year == this.year &&
           other.sourceTitle == this.sourceTitle &&
           other.updatedAt == this.updatedAt &&
-          other.artworkUrl == this.artworkUrl);
+          other.artworkUrl == this.artworkUrl &&
+          other.otherAlbums == this.otherAlbums);
 }
 
 class SongsCompanion extends UpdateCompanion<Song> {
@@ -604,6 +642,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
   final Value<String?> sourceTitle;
   final Value<DateTime?> updatedAt;
   final Value<String?> artworkUrl;
+  final Value<String?> otherAlbums;
   const SongsCompanion({
     this.id = const Value.absent(),
     this.youtubeId = const Value.absent(),
@@ -620,6 +659,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.sourceTitle = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.artworkUrl = const Value.absent(),
+    this.otherAlbums = const Value.absent(),
   });
   SongsCompanion.insert({
     this.id = const Value.absent(),
@@ -637,6 +677,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.sourceTitle = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.artworkUrl = const Value.absent(),
+    this.otherAlbums = const Value.absent(),
   }) : title = Value(title),
        artist = Value(artist),
        filePath = Value(filePath);
@@ -656,6 +697,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Expression<String>? sourceTitle,
     Expression<DateTime>? updatedAt,
     Expression<String>? artworkUrl,
+    Expression<String>? otherAlbums,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -673,6 +715,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
       if (sourceTitle != null) 'source_title': sourceTitle,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (artworkUrl != null) 'artwork_url': artworkUrl,
+      if (otherAlbums != null) 'other_albums': otherAlbums,
     });
   }
 
@@ -692,6 +735,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Value<String?>? sourceTitle,
     Value<DateTime?>? updatedAt,
     Value<String?>? artworkUrl,
+    Value<String?>? otherAlbums,
   }) {
     return SongsCompanion(
       id: id ?? this.id,
@@ -709,6 +753,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
       sourceTitle: sourceTitle ?? this.sourceTitle,
       updatedAt: updatedAt ?? this.updatedAt,
       artworkUrl: artworkUrl ?? this.artworkUrl,
+      otherAlbums: otherAlbums ?? this.otherAlbums,
     );
   }
 
@@ -760,6 +805,9 @@ class SongsCompanion extends UpdateCompanion<Song> {
     if (artworkUrl.present) {
       map['artwork_url'] = Variable<String>(artworkUrl.value);
     }
+    if (otherAlbums.present) {
+      map['other_albums'] = Variable<String>(otherAlbums.value);
+    }
     return map;
   }
 
@@ -780,7 +828,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
           ..write('year: $year, ')
           ..write('sourceTitle: $sourceTitle, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('artworkUrl: $artworkUrl')
+          ..write('artworkUrl: $artworkUrl, ')
+          ..write('otherAlbums: $otherAlbums')
           ..write(')'))
         .toString();
   }
@@ -2293,6 +2342,7 @@ typedef $$SongsTableCreateCompanionBuilder = SongsCompanion Function({
   Value<String?> sourceTitle,
   Value<DateTime?> updatedAt,
   Value<String?> artworkUrl,
+  Value<String?> otherAlbums,
 });
 typedef $$SongsTableUpdateCompanionBuilder = SongsCompanion Function({
   Value<int> id,
@@ -2310,6 +2360,7 @@ typedef $$SongsTableUpdateCompanionBuilder = SongsCompanion Function({
   Value<String?> sourceTitle,
   Value<DateTime?> updatedAt,
   Value<String?> artworkUrl,
+  Value<String?> otherAlbums,
 });
 
 final class $$SongsTableReferences extends BaseReferences<_$AppDatabase, $SongsTable, Song> {
@@ -2399,6 +2450,9 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
 
   ColumnFilters<String> get artworkUrl =>
       $composableBuilder(column: $table.artworkUrl, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get otherAlbums =>
+      $composableBuilder(column: $table.otherAlbums, builder: (column) => ColumnFilters(column));
 
   Expression<bool> playlistSongsRefs(
     Expression<bool> Function($$PlaylistSongsTableFilterComposer f) f,
@@ -2491,6 +2545,9 @@ class $$SongsTableOrderingComposer extends Composer<_$AppDatabase, $SongsTable> 
 
   ColumnOrderings<String> get artworkUrl =>
       $composableBuilder(column: $table.artworkUrl, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get otherAlbums =>
+      $composableBuilder(column: $table.otherAlbums, builder: (column) => ColumnOrderings(column));
 }
 
 class $$SongsTableAnnotationComposer extends Composer<_$AppDatabase, $SongsTable> {
@@ -2544,6 +2601,9 @@ class $$SongsTableAnnotationComposer extends Composer<_$AppDatabase, $SongsTable
 
   GeneratedColumn<String> get artworkUrl =>
       $composableBuilder(column: $table.artworkUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get otherAlbums =>
+      $composableBuilder(column: $table.otherAlbums, builder: (column) => column);
 
   Expression<T> playlistSongsRefs<T extends Object>(
     Expression<T> Function($$PlaylistSongsTableAnnotationComposer a) f,
@@ -2626,6 +2686,7 @@ class $$SongsTableTableManager
                 Value<String?> sourceTitle = const Value.absent(),
                 Value<DateTime?> updatedAt = const Value.absent(),
                 Value<String?> artworkUrl = const Value.absent(),
+                Value<String?> otherAlbums = const Value.absent(),
               }) => SongsCompanion(
                 id: id,
                 youtubeId: youtubeId,
@@ -2642,6 +2703,7 @@ class $$SongsTableTableManager
                 sourceTitle: sourceTitle,
                 updatedAt: updatedAt,
                 artworkUrl: artworkUrl,
+                otherAlbums: otherAlbums,
               ),
           createCompanionCallback:
               ({
@@ -2660,6 +2722,7 @@ class $$SongsTableTableManager
                 Value<String?> sourceTitle = const Value.absent(),
                 Value<DateTime?> updatedAt = const Value.absent(),
                 Value<String?> artworkUrl = const Value.absent(),
+                Value<String?> otherAlbums = const Value.absent(),
               }) => SongsCompanion.insert(
                 id: id,
                 youtubeId: youtubeId,
@@ -2676,6 +2739,7 @@ class $$SongsTableTableManager
                 sourceTitle: sourceTitle,
                 updatedAt: updatedAt,
                 artworkUrl: artworkUrl,
+                otherAlbums: otherAlbums,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -33,11 +33,11 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
     final playlist = ref.watch(playlistProvider(widget.playlistId)).value;
     final entriesAsync = ref.watch(playlistEntriesProvider(widget.playlistId));
     final entries = _pending ?? entriesAsync.value ?? const <PlaylistEntry>[];
-    final player = ref.read(playerControllerProvider.notifier);
     final songs = [for (final e in entries) e.song];
 
     final coverPath = playlist?.coverPath;
     final tint = coverPath == null ? null : ref.watch(coverColorProvider(coverPath)).value;
+    final player = ref.read(playerControllerProvider.notifier);
     return TintedBackground(
       // Without a picture the page keeps the plain background.
       color: tint ?? LpColors.background,
@@ -105,12 +105,17 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
                             songs,
                             startIndex: DateTime.now().microsecond % songs.length,
                             shuffle: true,
+                            playlistId: widget.playlistId,
                           ),
                         ),
                         IconButton.filled(
                           tooltip: 'Riproduci',
                           icon: const Icon(Icons.play_arrow_outlined),
-                          onPressed: () => player.playSongs(songs, shuffle: false),
+                          onPressed: () => player.playSongs(
+                            songs,
+                            shuffle: false,
+                            playlistId: widget.playlistId,
+                          ),
                         ),
                       ],
                     ),
@@ -126,7 +131,8 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
                         return SongTile(
                           key: ValueKey(entry.entryId),
                           song: entry.song,
-                          onTap: () => player.playSongs(songs, startIndex: i),
+                          onTap: () =>
+                              player.playSongs(songs, startIndex: i, playlistId: widget.playlistId),
                           onMore: () => showSongActions(
                             context,
                             ref,

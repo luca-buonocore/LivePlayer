@@ -93,9 +93,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               },
               destinations: const [
                 NavigationDestination(
-                  icon: Icon(Icons.search_outlined),
-                  selectedIcon: Icon(Icons.search_outlined),
-                  label: 'Cerca',
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_outlined),
+                  label: 'Home',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.library_music_outlined),

@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show Value;
+
 import '../../data/db/database.dart';
 import '../search/search_logic.dart';
 
@@ -95,12 +99,21 @@ class AlbumGroup {
   DateTime get lastAdded => songs.map((s) => s.addedAt).reduce((a, b) => a.isAfter(b) ? a : b);
 }
 
-/// Albums in the library, most recently added first.
+/// Albums in the library, most recently added first. Albums are told apart
+/// by their exact name: "Rockstar" and "Rockstar (Popstar Edition)" are two
+/// albums, with their own cover and songs.
+/// A song is also in these albums ([otherAlbumsOf]): the same recording
+/// appears in each, with that album's track number and cover.
 List<AlbumGroup> groupAlbums(List<Song> songs) {
   final groups = <String, List<Song>>{};
   for (final s in songs) {
     final key = albumKey(s);
     if (key != null) groups.putIfAbsent(key, () => []).add(s);
+    for (final link in otherAlbumsOf(s)) {
+      final copy = link.applyTo(s);
+      final other = albumKey(copy);
+      if (other != null && other != key) groups.putIfAbsent(other, () => []).add(copy);
+    }
   }
   final albums = [for (final e in groups.entries) AlbumGroup(e.key, e.value)];
   albums.sort((a, b) {
@@ -188,4 +201,94 @@ bool isIncomplete(AlbumGroup local, int catalogTrackCount) =>
 String vinylSideCode(int index, int count) {
   final sideA = (count + 1) ~/ 2;
   return index < sideA ? 'A${index + 1}' : 'B${index - sideA + 1}';
+}
+
+/// Another album a song is on (same recording, same file).
+class AlbumLink {
+  const AlbumLink({
+    required this.album,
+    this.albumId,
+    this.trackNumber,
+    this.year,
+    this.artworkUrl,
+    this.coverPath,
+  });
+
+  factory AlbumLink.fromJson(Map<String, Object?> j) => AlbumLink(
+    album: j['album'] as String? ?? '',
+    albumId: j['albumId'] as String?,
+    trackNumber: (j['trackNumber'] as num?)?.toInt(),
+    year: (j['year'] as num?)?.toInt(),
+    artworkUrl: j['artworkUrl'] as String?,
+    coverPath: j['coverPath'] as String?,
+  );
+
+  final String album;
+  final String? albumId;
+  final int? trackNumber;
+  final int? year;
+  final String? artworkUrl;
+
+  /// This album's cover on this device (not synced: each device has its own).
+  final String? coverPath;
+
+  /// Synced between devices: everything but the local cover file.
+  Map<String, Object?> toJson({bool withCover = true}) => {
+    'album': album,
+    if (albumId != null) 'albumId': albumId,
+    if (trackNumber != null) 'trackNumber': trackNumber,
+    if (year != null) 'year': year,
+    if (artworkUrl != null) 'artworkUrl': artworkUrl,
+    if (withCover && coverPath != null) 'coverPath': coverPath,
+  };
+
+  AlbumLink withCover(String? path) => AlbumLink(
+    album: album,
+    albumId: albumId,
+    trackNumber: trackNumber,
+    year: year,
+    artworkUrl: artworkUrl,
+    coverPath: path,
+  );
+
+  /// Same album: same catalog id, else same name.
+  bool isAlbum(String? otherAlbum, String? otherId) => albumId != null && otherId != null
+      ? albumId == otherId
+      : otherAlbum != null && normalizeForSearch(otherAlbum) == normalizeForSearch(album);
+
+  /// [song] as a track of this album.
+  Song applyTo(Song song) => song.copyWith(
+    album: Value(album),
+    albumId: Value(albumId),
+    trackNumber: Value(trackNumber),
+    year: Value(year ?? song.year),
+    coverPath: Value(coverPath),
+    artworkUrl: Value(artworkUrl),
+  );
+}
+
+List<AlbumLink> otherAlbumsOf(Song song) => decodeAlbumLinks(song.otherAlbums);
+
+List<AlbumLink> decodeAlbumLinks(String? json) {
+  if (json == null || json.isEmpty) return const [];
+  try {
+    return [
+      for (final item in jsonDecode(json) as List<Object?>)
+        if (item is Map<String, Object?>) AlbumLink.fromJson(item),
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
+
+String? encodeAlbumLinks(List<AlbumLink> links) =>
+    links.isEmpty ? null : jsonEncode([for (final l in links) l.toJson()]);
+
+/// [song] also on the album of [link], unless it is already its album or
+/// one of its others. Null: nothing to change.
+List<AlbumLink>? addAlbumLink(Song song, AlbumLink link) {
+  if (link.isAlbum(song.album, song.albumId)) return null;
+  final links = otherAlbumsOf(song);
+  if (links.any((l) => l.isAlbum(link.album, link.albumId))) return null;
+  return [...links, link];
 }

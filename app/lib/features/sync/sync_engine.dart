@@ -17,6 +17,7 @@ import '../../data/repositories/songs_repository.dart' show SyncKind;
 import '../../providers.dart';
 import '../downloads/download_manager.dart';
 import '../player/player_controller.dart';
+import '../library/library_logic.dart';
 import '../search/search_history.dart';
 import '../search/search_logic.dart';
 import '../settings/settings.dart';
@@ -438,8 +439,26 @@ class SyncEngine extends Notifier<SyncStatus> {
     'durationMs': s.durationMs,
     'sourceTitle': s.sourceTitle,
     'artworkUrl': s.artworkUrl,
+    'otherAlbums': [for (final l in otherAlbumsOf(s)) l.toJson(withCover: false)],
     'updatedAt': at,
   };
+
+  /// The other albums sent by another device, with this device's covers.
+  static List<AlbumLink> _remoteAlbums(Song s, Map<String, Object?> item) {
+    final local = otherAlbumsOf(s);
+    return [
+      for (final j in (item['otherAlbums'] as List?) ?? const [])
+        if (j is Map)
+          switch (AlbumLink.fromJson(j.cast<String, Object?>())) {
+            final l => l.withCover(
+              local.where((m) => m.isAlbum(l.album, l.albumId)).firstOrNull?.coverPath,
+            ),
+          },
+    ];
+  }
+
+  static String _albumsSignature(List<AlbumLink> links) =>
+      jsonEncode([for (final l in links) l.toJson(withCover: false)]);
 
   /// The playlist as sent to the server: its songs on this device, plus the
   /// songs of the server copy that are not here yet (still downloading), in
@@ -586,7 +605,9 @@ class SyncEngine extends Notifier<SyncStatus> {
         str('albumId') != s.albumId ||
         number('trackNumber') != s.trackNumber ||
         number('year') != s.year ||
-        (str('artworkUrl') != null && str('artworkUrl') != s.artworkUrl);
+        (str('artworkUrl') != null && str('artworkUrl') != s.artworkUrl) ||
+        (item['otherAlbums'] is List &&
+            _albumsSignature(_remoteAlbums(s, item)) != _albumsSignature(otherAlbumsOf(s)));
     if (!changed) return null;
     return SongsCompanion(
       title: Value(title),
@@ -596,6 +617,10 @@ class SyncEngine extends Notifier<SyncStatus> {
       trackNumber: Value(number('trackNumber')),
       year: Value(number('year')),
       artworkUrl: str('artworkUrl') == null ? const Value.absent() : Value(str('artworkUrl')),
+      // Older app versions do not send them: keep ours.
+      otherAlbums: item['otherAlbums'] is List
+          ? Value(encodeAlbumLinks(_remoteAlbums(s, item)))
+          : const Value.absent(),
       updatedAt: Value(_date(at)),
     );
   }
@@ -709,17 +734,18 @@ class SyncEngine extends Notifier<SyncStatus> {
 }
 
 /// Finds the local copy of a song of the account: same video, or the same
-/// song (title + artist) downloaded from another upload.
+/// song downloaded from another upload (same title, artist and album; see
+/// [SongIdentities]).
 class _LocalIndex {
   _LocalIndex(List<Song> songs, this._mirror)
     : byYoutubeId = {
         for (final s in songs)
           if (s.youtubeId != null) s.youtubeId!: s,
       },
-      _byIdentity = {for (final s in songs) songIdentity(s.title, s.artist): s};
+      _songs = songs;
 
   final Map<String, Song> byYoutubeId;
-  final Map<String, Song> _byIdentity;
+  final List<Song> _songs;
   final SyncMirror _mirror;
 
   Song? find(String youtubeId) {
@@ -727,9 +753,16 @@ class _LocalIndex {
     if (direct != null) return direct;
     final item = _mirror.songs[youtubeId];
     if (item == null || item['deleted'] == true) return null;
-    return _byIdentity[songIdentity(
-      (item['title'] as String?) ?? '',
-      (item['artist'] as String?) ?? '',
-    )];
+    final title = (item['title'] as String?) ?? '';
+    final artist = (item['artist'] as String?) ?? '';
+    final album = item['album'] as String?;
+    final key = songIdentity(title, artist);
+    for (final s in _songs) {
+      if (songIdentity(s.title, s.artist) == key &&
+          (SongIdentities()..add(s.title, s.artist, s.album)).contains(title, artist, album)) {
+        return s;
+      }
+    }
+    return null;
   }
 }

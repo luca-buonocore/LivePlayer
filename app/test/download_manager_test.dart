@@ -7,6 +7,7 @@ import 'package:liveplayer/core/app_paths.dart';
 import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/data/remote/remote_models.dart';
 import 'package:liveplayer/features/downloads/download_manager.dart';
+import 'package:liveplayer/features/library/library_logic.dart';
 import 'package:liveplayer/features/settings/settings.dart';
 import 'package:liveplayer/providers.dart';
 
@@ -174,4 +175,43 @@ void main() {
     expect(jobs().first.status, DownloadStatus.duplicate);
     expect(api.downloadCalls, ['bbbbbbbbbbb']);
   });
+
+  test(
+    'a song already here from another edition shows in this album too, not downloaded again',
+    () async {
+      // "Rockstar (International Version)": tracks 1 and 2.
+      await manager().enqueueAll([meta('aaaaaaaaaaa'), meta('bbbbbbbbbbb', track: 2)]);
+      await settle();
+      final downloads = api.downloadCalls.length;
+
+      // "Rockstar": the same video as track 1, plus a song of its own.
+      TrackMetadata rockstar(String id, int track) => TrackMetadata(
+        videoId: id,
+        title: 'Brano $id',
+        artist: 'Artista',
+        rawTitle: 'Brano $id',
+        album: 'Disco (Altra edizione)',
+        albumId: '600',
+        trackNumber: track,
+        year: 2018,
+      );
+      expect(
+        await manager().enqueueAll([rockstar('aaaaaaaaaaa', 3), rockstar('ccccccccccc', 1)]),
+        2,
+      );
+      await settle();
+      expect(api.downloadCalls.length, downloads + 1); // only the new song
+
+      final all = await songs();
+      expect(all, hasLength(3));
+      final edition = findAlbum(all, 'id:600')!;
+      expect([for (final s in edition.songs) s.title], ['Brano ccccccccccc', 'Brano aaaaaaaaaaa']);
+      expect(edition.songs.last.trackNumber, 3);
+      // Still in its first album, at its place there.
+      expect(findAlbum(all, 'id:500')!.songs.first.title, 'Brano aaaaaaaaaaa');
+
+      // Asked again: nothing new.
+      expect(await manager().enqueueAll([rockstar('aaaaaaaaaaa', 3)]), 0);
+    },
+  );
 }

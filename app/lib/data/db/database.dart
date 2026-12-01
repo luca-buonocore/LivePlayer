@@ -30,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -56,6 +56,9 @@ class AppDatabase extends _$AppDatabase {
             playlists,
           )..where((t) => t.id.equals(p.id))).write(PlaylistsCompanion(uid: Value(newUid())));
         }
+      }
+      if (from < 5) {
+        await m.addColumn(songs, songs.otherAlbums);
       }
     },
     beforeOpen: (details) async {

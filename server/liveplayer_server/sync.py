@@ -37,6 +37,16 @@ _VIDEO_ID = re.compile(VIDEO_ID_PATTERN)
 _PLAYLIST_ID = re.compile(PLAYLIST_ID_PATTERN)
 
 
+class SyncAlbumLink(BaseModel):
+    """Another album the same recording is on."""
+
+    album: str = Field(default="", max_length=500)
+    albumId: str | None = Field(default=None, max_length=32)
+    trackNumber: int | None = None
+    year: int | None = None
+    artworkUrl: str | None = Field(default=None, max_length=2000)
+
+
 class SyncSong(BaseModel):
     title: str = Field(default="", max_length=500)
     artist: str = Field(default="", max_length=500)
@@ -47,6 +57,9 @@ class SyncSong(BaseModel):
     durationMs: int | None = None
     sourceTitle: str | None = Field(default=None, max_length=500)
     artworkUrl: str | None = Field(default=None, max_length=2000)
+    # None: sent by an older app, which does not know them (not stored, so
+    # the other devices keep theirs).
+    otherAlbums: list[SyncAlbumLink] | None = Field(default=None, max_length=50)
     updatedAt: int
     deleted: bool = False
 

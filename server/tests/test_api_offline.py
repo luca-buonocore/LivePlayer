@@ -43,7 +43,7 @@ def test_search_returns_results(client):
     assert r.status_code == 200
     results = r.json()
     assert len(results) == 10
-    assert set(results[0]) == {"videoId", "title", "channel", "durationSec", "thumbnailUrl", "channelId"}
+    assert set(results[0]) == {"videoId", "title", "channel", "durationSec", "thumbnailUrl", "channelId", "official", "topic"}
 
 
 def test_search_limit_and_validation(client):

@@ -64,12 +64,24 @@ class SongsRepository {
   Future<void> applyRemote(int songId, SongsCompanion fields) =>
       (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(fields);
 
+  /// Sets the other albums of a song ([otherAlbums]: JSON, see AlbumLink),
+  /// as a change to sync.
+  Future<void> setOtherAlbums(int songId, String? otherAlbums) =>
+      (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(
+        SongsCompanion(otherAlbums: Value(otherAlbums), updatedAt: Value(DateTime.now())),
+      );
+
   /// Whether a song other than [exceptSongId] uses [coverPath]
-  /// (songs of the same album share the cover file).
+  /// (songs of the same album share the cover file, also as another album
+  /// of a song).
   Future<bool> isCoverShared(String coverPath, {required int exceptSongId}) async {
     final row =
         await (_db.select(_db.songs)
-              ..where((t) => t.coverPath.equals(coverPath) & t.id.equals(exceptSongId).not())
+              ..where(
+                (t) =>
+                    (t.coverPath.equals(coverPath) | t.otherAlbums.contains(coverPath)) &
+                    t.id.equals(exceptSongId).not(),
+              )
               ..limit(1))
             .getSingleOrNull();
     return row != null;

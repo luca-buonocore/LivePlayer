@@ -12,6 +12,12 @@ class SearchResult(BaseModel):
     durationSec: int | None
     thumbnailUrl: str
     channelId: str | None = None
+    # Uploaded by a verified channel, or by YouTube's own "Artist - Topic"
+    # channel (the album audio, sent by the label): not a re-upload.
+    official: bool = False
+    # From an auto-generated "Artist - Topic" channel (the name above is
+    # shown without " - Topic").
+    topic: bool = False
 
 
 class ArtistPicture(BaseModel):

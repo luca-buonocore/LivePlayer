@@ -127,4 +127,35 @@ void main() {
     expect([for (var i = 0; i < 2; i++) vinylSideCode(i, 2)], ['A1', 'B1']);
     expect(vinylSideCode(0, 1), 'A1');
   });
+
+  test('editions with another name are other albums', () {
+    final albums = groupAlbums([
+      song(1, 'A', album: 'Rockstar (International Version)', albumId: '1', track: 1),
+      song(2, 'B', album: 'Rockstar', albumId: '2', track: 1, minute: 9),
+      song(3, 'C', album: 'Rockstar (Popstar Edition)', albumId: '3', track: 1),
+      song(4, 'D', artist: 'Lazza', album: 'SIRIO', albumId: '4', track: 1),
+      song(5, 'D', artist: 'Lazza', album: 'SIRIO (Concertos)', albumId: '5', track: 1),
+    ]);
+    expect(albums, hasLength(5));
+  });
+
+  test('a song on two albums shows in both, with each album track number', () {
+    final s = song(1, 'Brano 4', album: 'Rockstar (International Version)', albumId: '1', track: 5);
+    final links = addAlbumLink(
+      s,
+      const AlbumLink(album: 'Rockstar', albumId: '2', trackNumber: 4),
+    )!;
+    final linked = s.copyWith(otherAlbums: Value(encodeAlbumLinks(links)));
+    final albums = groupAlbums([
+      linked,
+      song(2, 'Brano 1', album: 'Rockstar', albumId: '2', track: 1),
+    ]);
+    expect(albums, hasLength(2));
+    final rockstar = albums.firstWhere((a) => a.key == 'id:2');
+    expect([for (final s in rockstar.songs) s.trackNumber], [1, 4]);
+    expect(albums.firstWhere((a) => a.key == 'id:1').songs.single.trackNumber, 5);
+    // Already there: nothing to add.
+    expect(addAlbumLink(linked, const AlbumLink(album: 'Rockstar', albumId: '2')), isNull);
+    expect(addAlbumLink(linked, const AlbumLink(album: 'X', albumId: '1')), isNull);
+  });
 }

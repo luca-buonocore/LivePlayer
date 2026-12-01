@@ -16,7 +16,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
-from typing import Any, Protocol
+from collections.abc import Callable
+from typing import Any, Protocol, TypeVar
 
 from .models import (
     AlbumInfo,
@@ -329,7 +330,17 @@ def best_catalog_match(
 
 
 def search_query(title: str) -> str:
-    return _BRACKETED.sub("", title).strip() or title
+    """The title to look for on YouTube: without "(feat. ...)" and the like,
+    but keeping the version ("Serpenti A Sonagli (RMX)" -> "Serpenti A
+    Sonagli rmx"), or YouTube would only show the original."""
+    base = _BRACKETED.sub("", title).strip() or title
+    lowered, kept = title.lower(), base.lower()
+    extra = [
+        next(v for v in versions if v in lowered)
+        for versions in _VERSIONS
+        if any(v in lowered for v in versions) and not any(v in kept for v in versions)
+    ]
+    return " ".join([base, *extra])
 
 
 def metadata_from_youtube(track: TrackInfo) -> TrackMetadata:
@@ -368,6 +379,21 @@ def metadata_from_catalog(
     )
 
 
+def _compact(text: str) -> str:
+    return normalize(text).replace(" ", "")
+
+
+# Words naming a version of a song; the ones on a line mean the same.
+_VERSIONS = (
+    ("remix", "rmx"),
+    ("live",),
+    ("acoustic", "acustica", "unplugged"),
+    ("instrumental", "strumentale"),
+    ("slowed",),
+    ("sped up",),
+)
+
+
 def best_youtube_match(
     results: list[SearchResult], *, title: str, artist: str, duration_sec: int | None
 ) -> SearchResult | None:
@@ -378,6 +404,13 @@ def best_youtube_match(
         score = _title_score(candidate, title)
         if score < 0.6:
             continue
+        # A title only roughly alike must at least be by the artist or have
+        # all the words of the title ("Fuck the Ex" by someone else is not
+        # "fuck 3x" by tha Supreme).
+        by_artist = _compact(artist) in _compact(f"{clean_artist(r.channel)} {r.title}")
+        has_words = set(normalize(search_query(title)).split()) <= set(normalize(r.title).split())
+        if score < 0.85 and not by_artist and not has_words:
+            continue
         if duration_sec and r.durationSec:
             diff = abs(r.durationSec - duration_sec)
             if diff > YOUTUBE_DURATION_TOLERANCE_SEC:
@@ -385,12 +418,25 @@ def best_youtube_match(
             score -= diff / 100
         if normalize(artist) and normalize(artist) in normalize(f"{r.channel} {r.title}"):
             score += 0.1
-        if "topic" in r.channel.lower():
-            score += 0.05  # official audio-only uploads
+        if r.topic or "topic" in r.channel.lower():
+            # YouTube's own "Artist - Topic" uploads: the album audio, no
+            # intro or video, and not age-restricted like many music videos.
+            score += 0.2
+        own_channel = _compact(clean_artist(r.channel)) == _compact(artist)
+        if own_channel:
+            score += 0.1  # the artist's own channel ("tha Supreme", "thaSupreme")
         lowered = r.title.lower()
-        for bad in ("live", "cover", "karaoke", "instrumental", "remix", "slowed", "sped up"):
+        for bad in ("live", "cover", "karaoke", "instrumental", "remix", "rmx", "slowed", "sped up"):
             if bad in lowered and bad not in wanted:
                 score -= 0.3
+        # And the other way round: a remix or live track is not its
+        # original ("Serpenti A Sonagli (RMX)" is not "Serpenti A Sonagli"):
+        # the original is taken only if YouTube has no such version at all.
+        for versions in _VERSIONS:
+            if any(v in wanted for v in versions) and not any(v in lowered for v in versions):
+                score -= 1.0
+        if not own_channel and any(w in lowered for w in ("lyric", "testo")):
+            score -= 0.15  # fan lyric videos: often cut or re-encoded
         if best is None or score > best[0]:
             best = (score, r)
     return best[1] if best else None
@@ -456,16 +502,14 @@ class MetadataService:
         return None
 
     def search_albums(self, query: str, limit: int) -> list[AlbumSummary]:
-        """Albums and EPs; one-track singles are left out (they are songs)."""
-        results = self._catalog.search_albums(query, min(limit * 2, 50))
-        albums: list[CatalogAlbum] = []
-        seen: set[tuple[str, str, int | None]] = set()
-        for a in results:
-            # The catalog lists the same release more than once (regions).
-            key = (normalize(a.title), normalize(a.artist), a.track_count)
-            if (a.track_count or 0) > 1 and key not in seen:
-                seen.add(key)
-                albums.append(a)
+        """Albums and EPs; one-track singles are left out (they are songs).
+        Each album once, even when the catalog has several editions of it."""
+        results = self._catalog.search_albums(query, min(limit * 3, 50))
+        albums = relevant(
+            merge_editions([a for a in results if (a.track_count or 0) > 1]),
+            query,
+            lambda a: f"{a.title} {a.artist}",
+        )
         # An album named exactly like the query ("Sfera Ebbasta" by Sfera
         # Ebbasta) goes first: otherwise it drowns among the others.
         wanted = normalize(query)
@@ -481,7 +525,9 @@ class MetadataService:
                 albumCount=a.album_count,
                 fans=a.fans,
             )
-            for a in self._catalog.search_artists(query, limit)
+            for a in one_per_name(
+                relevant(self._catalog.search_artists(query, limit), query, lambda a: a.name)
+            )
         ]
 
     def artist_albums(self, artist_id: str) -> list[AlbumSummary]:
@@ -543,6 +589,56 @@ class MetadataService:
         )
         self._albums[album_id] = album
         return album
+
+
+
+# Bracketed parts that only name an edition of the same album.
+def merge_editions(albums: list[CatalogAlbum]) -> list[CatalogAlbum]:
+    """One entry per album name: copies with exactly the same name and
+    artist (regional or clean/explicit copies) are listed once, the one with
+    most tracks, at the place of the first one found. Names that differ in
+    anything ("Rockstar (Popstar Edition)", "SIRIO (Concertos)") are other
+    albums, with their own cover and songs."""
+    best: dict[tuple[str, str], CatalogAlbum] = {}
+    order: list[tuple[str, str]] = []
+    for a in albums:
+        key = (normalize(a.title), normalize(a.artist))
+        current = best.get(key)
+        if current is None:
+            order.append(key)
+            best[key] = a
+        elif (a.track_count or 0) > (current.track_count or 0):
+            best[key] = a
+    return [best[k] for k in order]
+
+
+T = TypeVar("T")
+
+
+def relevant(items: list[T], query: str, text: Callable[[T], str]) -> list[T]:
+    """Drops results that share no word with the query (the catalog fills
+    its answers with loosely related ones). If none would be left, keeps
+    them all: better something than nothing (typos)."""
+    words = {w for w in normalize(query).split() if len(w) >= 2}
+    if not words:
+        return items
+    kept = [i for i in items if words & set(normalize(text(i)).split())]
+    return kept or items
+
+
+def one_per_name(artists: list[CatalogArtist]) -> list[CatalogArtist]:
+    """The catalog can have two profiles with the same name (an old one, a
+    duplicate): list it once, the one with more fans, at the first place."""
+    best: dict[str, CatalogArtist] = {}
+    order: list[str] = []
+    for a in artists:
+        key = normalize(a.name)
+        if key not in best:
+            order.append(key)
+            best[key] = a
+        elif (a.fans or 0) > (best[key].fans or 0):
+            best[key] = a
+    return [best[k] for k in order]
 
 
 def _album_summary(a: CatalogAlbum) -> AlbumSummary:

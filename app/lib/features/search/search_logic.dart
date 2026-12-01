@@ -44,6 +44,24 @@ String normalizeForSearch(String input) {
 String songIdentity(String title, String artist) =>
     '${normalizeForSearch(title)}|${normalizeForSearch(artist)}';
 
+/// Songs already in the library (or on the way), to skip copies: a song is
+/// the same as one we have if title and artist match and they are on the
+/// same album, or one of the two has no album (a single). "Cupido" from
+/// "SIRIO" is not "Cupido" from "SIRIO (Concertos)": another recording.
+class SongIdentities {
+  final _albums = <String, Set<String?>>{};
+
+  void add(String title, String artist, String? album) => _albums
+      .putIfAbsent(songIdentity(title, artist), () => {})
+      .add(album == null ? null : normalizeForSearch(album));
+
+  bool contains(String title, String artist, String? album) {
+    final albums = _albums[songIdentity(title, artist)];
+    if (albums == null) return false;
+    return album == null || albums.contains(null) || albums.contains(normalizeForSearch(album));
+  }
+}
+
 /// Instant offline search over the library. Every word of [query] must
 /// appear in the title, artist, album or original YouTube title (so a
 /// cleaned or edited title never hides a song). Title-prefix matches first.

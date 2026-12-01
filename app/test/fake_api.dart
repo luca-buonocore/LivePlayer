@@ -19,10 +19,23 @@ class FakeLpApi implements LpApi {
   @override
   Future<void> checkConnection() async {}
 
+  int searchCalls = 0;
+
+  /// What YouTube has besides the official upload (fan channels).
+  List<RemoteResult> unofficial = const [];
+
   @override
-  Future<List<RemoteResult>> search(String query, {int limit = 10}) async => [
-    RemoteResult(videoId: 'vid00000001', title: '$query (Official Audio)', channel: 'Artista'),
-  ];
+  Future<List<RemoteResult>> search(
+    String query, {
+    int limit = 10,
+    bool officialOnly = false,
+  }) async {
+    searchCalls++;
+    return [
+      RemoteResult(videoId: 'vid00000001', title: '$query (Official Audio)', channel: 'Artista'),
+      if (!officialOnly) ...unofficial,
+    ];
+  }
 
   @override
   Future<TrackMetadata> metadata(String videoId) async => meta(videoId);

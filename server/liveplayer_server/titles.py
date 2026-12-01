@@ -75,3 +75,36 @@ def clean_artist(name: str) -> str:
     name = re.sub(r"\s*VEVO$", "", name)
     name = re.sub(r"\s+(Official|Ufficiale)$", "", name, flags=re.IGNORECASE)
     return name.strip()
+
+
+# Words that can make YouTube's search come back empty for an anonymous
+# client like yt-dlp ("tha supreme fuck 3x": no results; "tha supreme 3x":
+# the song). Which queries are blocked is not consistent, so they are only
+# dropped on a retry, after an empty answer.
+_SUSPECT_WORDS = {
+    "fuck", "fucks", "fucked", "fck", "fuk", "sex", "sexx", "porn", "porno",
+    "nude", "nudes", "naked", "xxx", "cum", "pussy", "nsfw",
+}  # fmt: skip
+
+
+def soften_query(query: str) -> tuple[str, list[str]] | None:
+    """The query without the words that may get it blocked, and the words
+    removed; None if there is nothing to remove (or nothing would be left)."""
+    kept: list[str] = []
+    removed: list[str] = []
+    for word in query.split():
+        bare = normalize(word)
+        if "*" in word or bare in _SUSPECT_WORDS:
+            removed.append(bare.replace(" ", "") or word)
+        else:
+            kept.append(word)
+    if not removed or not kept:
+        return None
+    return " ".join(kept), removed
+
+
+def mentions_all(title: str, words: list[str]) -> bool:
+    """True if [title] contains every word, as whole normalized words
+    ("F*CK" in a title counts as "fck")."""
+    present = set(normalize(title.replace("*", "")).split())
+    return all(normalize(w.replace("*", "")).replace(" ", "") in present for w in words)

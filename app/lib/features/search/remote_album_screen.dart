@@ -14,6 +14,7 @@ import '../downloads/download_manager.dart';
 import '../downloads/downloads_screen.dart';
 import '../player/player_controller.dart';
 import '../settings/settings.dart';
+import '../library/library_logic.dart';
 import 'search_logic.dart';
 import '../../widgets/disk_cached_image.dart';
 
@@ -61,12 +62,25 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
     final s = widget.summary;
     final album = _album;
     final songs = ref.watch(songsProvider).value ?? const <Song>[];
-    final byYoutubeId = {
+    // The songs of this album in the library (as their album, or as one of
+    // their other albums), plus the singles.
+    final mine = <Song>[
+      ...?findAlbum(songs, 'id:${s.albumId}')?.songs,
       for (final song in songs)
+        if (song.album == null) song,
+    ];
+    final byYoutubeId = {
+      for (final song in mine)
         if (song.youtubeId != null) song.youtubeId!: song,
     };
-    final byIdentity = {for (final song in songs) songIdentity(song.title, song.artist): song};
-    // Same video, or the same song from another upload/edition.
+    // Same title and artist on this album, or as a single (not the song of
+    // another album with the same title, e.g. a "Concertos" version).
+    final byIdentity = <String, Song>{
+      for (final song in mine) songIdentity(song.title, song.artist): song,
+    };
+    // Same video, or the same song from another upload. A video that is
+    // only on another album is not here yet: downloading it adds it to this
+    // album too (without downloading it again).
     Song? inLibrary(AlbumTrack t) =>
         byYoutubeId[t.videoId] ?? byIdentity[songIdentity(t.title, t.artist)];
     final player = ref.read(playerControllerProvider.notifier);

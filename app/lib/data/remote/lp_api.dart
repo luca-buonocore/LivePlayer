@@ -47,7 +47,10 @@ typedef ProgressCallback = void Function(int received, int? total);
 /// The home server API. Implemented over HTTP, and by fakes in tests.
 abstract class LpApi {
   Future<void> checkConnection();
-  Future<List<RemoteResult>> search(String query, {int limit = 10});
+
+  /// Songs on YouTube; [officialOnly]: only from verified or "Topic"
+  /// channels (no re-uploads, lyric videos, fan channels).
+  Future<List<RemoteResult>> search(String query, {int limit = 10, bool officialOnly = false});
   Future<TrackMetadata> metadata(String videoId);
 
   /// Albums from the music catalog (YouTube has no real albums).
@@ -90,7 +93,11 @@ class UnconfiguredApi implements LpApi {
   @override
   Future<void> checkConnection() async => _fail();
   @override
-  Future<List<RemoteResult>> search(String query, {int limit = 10}) async => _fail();
+  Future<List<RemoteResult>> search(
+    String query, {
+    int limit = 10,
+    bool officialOnly = false,
+  }) async => _fail();
   @override
   Future<TrackMetadata> metadata(String videoId) async => _fail();
   @override
@@ -198,8 +205,14 @@ class HttpLpApi implements LpApi {
   }
 
   @override
-  Future<List<RemoteResult>> search(String query, {int limit = 10}) async {
-    final json = await _getJson(_uri('/search', {'q': query, 'limit': '$limit'}));
+  Future<List<RemoteResult>> search(
+    String query, {
+    int limit = 10,
+    bool officialOnly = false,
+  }) async {
+    final json = await _getJson(
+      _uri('/search', {'q': query, 'limit': '$limit', if (officialOnly) 'official': 'true'}),
+    );
     return [
       for (final item in json! as List<Object?>)
         RemoteResult.fromJson(item! as Map<String, Object?>),

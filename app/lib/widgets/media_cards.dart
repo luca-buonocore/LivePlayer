@@ -35,6 +35,7 @@ class AlbumCard extends StatelessWidget {
     required this.subtitle,
     required this.image,
     required this.onTap,
+    this.onLongPress,
     this.width = 140,
   });
 
@@ -43,6 +44,9 @@ class AlbumCard extends StatelessWidget {
   final Widget image;
   final VoidCallback onTap;
 
+  /// Long press (or right click on PC), e.g. the album menu.
+  final VoidCallback? onLongPress;
+
   /// Null: fill the available width (grids).
   final double? width;
 
@@ -50,6 +54,8 @@ class AlbumCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final content = InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
+      onSecondaryTap: onLongPress,
       borderRadius: BorderRadius.circular(LpRadius.image),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

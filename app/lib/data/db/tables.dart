@@ -39,6 +39,13 @@ class Songs extends Table {
 
   /// Catalog cover URL, so other devices can download the same cover.
   TextColumn get artworkUrl => text().nullable()();
+
+  // -- since schema v5 ----------------------------------------------------------
+
+  /// Other albums the same recording is on (JSON list, see AlbumLink): the
+  /// same YouTube video is track 3 of "Rockstar" and of "Rockstar
+  /// (International Version)". The file is downloaded once.
+  TextColumn get otherAlbums => text().nullable()();
 }
 
 class Playlists extends Table {

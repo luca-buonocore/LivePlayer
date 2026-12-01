@@ -113,3 +113,13 @@ def test_data_survives_a_restart(app, tmp_path, source, catalog):
     sync(client, PHONE, songs={"aaaaaaaaaaa": song("CENERE", 100)})
     restarted = TestClient(create_app(app.state.settings, source, catalog), headers={"X-Api-Key": API_KEY})
     assert set(sync(restarted, PC)["songs"]) == {"aaaaaaaaaaa"}
+
+
+def test_other_albums_of_a_song_reach_the_other_device(client):
+    links = [{"album": "Rockstar", "albumId": "2", "trackNumber": 4}]
+    sync(client, PHONE, songs={"aaaaaaaaaaa": song("20 Collane", 100, otherAlbums=links)})
+    sync(client, PHONE, songs={"bbbbbbbbbbb": song("Cupido", 100)})  # older app: none sent
+    got = sync(client, PC)["songs"]
+    [link] = got["aaaaaaaaaaa"]["otherAlbums"]
+    assert (link["album"], link["albumId"], link["trackNumber"]) == ("Rockstar", "2", 4)
+    assert got["bbbbbbbbbbb"].get("otherAlbums") is None

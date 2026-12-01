@@ -19,6 +19,9 @@ class Settings:
     cleanup_interval_seconds: int = 300
     # Accounts and synced libraries. None = "data" next to the cache folder.
     data_dir: Path | None = None
+    # Cookies of a YouTube account, for age-restricted videos only. Missing
+    # file = no account (those videos fail).
+    youtube_cookies: Path | None = None
 
     @property
     def sync_dir(self) -> Path:
@@ -42,6 +45,9 @@ class Settings:
             api_key=api_key,
             cache_dir=cache_dir,
             data_dir=data_dir,
+            youtube_cookies=Path(
+                os.environ.get("LP_YOUTUBE_COOKIES") or SERVER_ROOT / "youtube_cookies.txt"
+            ),
             cache_ttl_seconds=int(os.environ.get("LP_CACHE_TTL_SECONDS", "3600")),
             cleanup_interval_seconds=int(
                 os.environ.get("LP_CLEANUP_INTERVAL_SECONDS", "300")

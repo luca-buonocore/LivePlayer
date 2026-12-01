@@ -17,9 +17,14 @@ import '../../widgets/artist_picture.dart';
 import '../../widgets/media_cards.dart';
 import '../../widgets/song_actions.dart';
 import '../../widgets/song_tile.dart';
+import '../../data/repositories/playlists_repository.dart';
+import '../home/recent_plays.dart';
+import '../playlists/playlist_cover.dart';
+import '../playlists/playlist_detail_screen.dart';
 import '../downloads/download_flow.dart';
 import '../downloads/download_manager.dart';
 import '../downloads/downloads_screen.dart';
+import '../library/album_actions.dart';
 import '../library/album_screen.dart';
 import '../library/library_logic.dart';
 import '../player/player_controller.dart';
@@ -58,6 +63,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   static const _previewSongs = 3;
   static const _previewYoutube = 5;
 
+  // Online results: a few, the relevant ones (the last ones of longer
+  // lists had little to do with the search).
+  static const _onlineSongs = 10;
+  static const _onlineAlbums = 10;
+  static const _onlineArtists = 5;
+
   final _controller = TextEditingController();
   Timer? _timer;
   String _query = '';
@@ -66,6 +77,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   /// Query of the last online search (null = none yet).
   String? _remoteQuery;
   List<RemoteResult> _songs = const [];
+
+  /// Songs from every channel, not only verified and "Topic" ones.
+  bool _allChannels = false;
   List<AlbumSummary> _albums = const [];
   List<ArtistSummary> _artists = const [];
   bool _loading = false;
@@ -84,6 +98,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _locked = <String>{};
 
   @override
+  void initState() {
+    super.initState();
+    // Keep the library loaded from the start: the first letters typed are
+    // matched against it to decide whether to go online.
+    ref.listenManual(songsProvider, (_, _) {});
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
     _controller.dispose();
@@ -93,19 +115,37 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void _onChanged(String value) {
     setState(() => _query = value);
     _timer?.cancel();
-    if (value.trim().isEmpty) {
-      _requestId++;
-      setState(() {
-        _songs = const [];
-        _albums = const [];
-        _artists = const [];
-        _remoteQuery = null;
-        _error = null;
-        _loading = false;
-      });
+    // Something in the library matches: show it at once and do not go
+    // online by itself (Enter or "Cerca online" does). Otherwise search
+    // online shortly after the last letter.
+    if (value.trim().isEmpty || _matchesLibrary(value)) {
+      _clearRemote();
       return;
     }
     _timer = Timer(_debounce, () => _searchRemote(value));
+  }
+
+  bool _matchesLibrary(String query) {
+    final songs = ref.read(songsProvider).value ?? const <Song>[];
+    return searchLocalAlbums(songs, query).isNotEmpty ||
+        searchLocalArtists(songs, query).isNotEmpty ||
+        searchLocal(songs, query).isNotEmpty;
+  }
+
+  /// Drops the online results (and any search still running).
+  void _clearRemote() {
+    _requestId++;
+    setState(() {
+      _songs = const [];
+      _albums = const [];
+      _artists = const [];
+      _remoteQuery = null;
+      _allChannels = false;
+      _error = null;
+      _loading = false;
+      _catalogLoading = false;
+      _catalogError = null;
+    });
   }
 
   Future<void> _searchRemote(String value) async {
@@ -115,6 +155,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final id = ++_requestId;
     setState(() {
       _remoteQuery = q;
+      _allChannels = false;
       _loading = true;
       _error = null;
       _catalogLoading = true;
@@ -123,7 +164,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final api = ref.read(apiProvider);
     unawaited(_searchCatalog(api, q, id));
     try {
-      final songs = await api.search(q, limit: 20);
+      final songs = await api.search(q, limit: _onlineSongs, officialOnly: true);
       if (!mounted || id != _requestId) return;
       setState(() {
         _songs = songs;
@@ -133,6 +174,32 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       if (!mounted || id != _requestId) return;
       setState(() {
         _songs = const [];
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  /// The same search, also among re-uploads, lyric videos and fan channels
+  /// (for songs the artist never put on YouTube).
+  Future<void> _searchAllChannels() async {
+    final q = _remoteQuery;
+    if (q == null) return;
+    setState(() {
+      _allChannels = true;
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final songs = await ref.read(apiProvider).search(q, limit: _onlineSongs);
+      if (!mounted || q != _remoteQuery || !_allChannels) return;
+      setState(() {
+        _songs = songs;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || q != _remoteQuery || !_allChannels) return;
+      setState(() {
         _error = e;
         _loading = false;
       });
@@ -164,8 +231,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
 
     await Future.wait([
-      load(api.searchAlbums(q, limit: 20), (a) => _albums = a),
-      load(api.searchArtists(q, limit: 10), (a) => _artists = a),
+      load(api.searchAlbums(q, limit: _onlineAlbums), (a) => _albums = a),
+      load(api.searchArtists(q, limit: _onlineArtists), (a) => _artists = a),
     ]);
   }
 
@@ -232,7 +299,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final configured = ref.watch(settingsProvider.select((s) => s.isServerConfigured));
     return Scaffold(
       appBar: AppBar(
-        title: const LpTitle('Cerca'),
+        title: const LpTitle('Home'),
         actions: const [DownloadsButton(), SizedBox(width: 4)],
       ),
       body: Column(
@@ -282,8 +349,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
           Expanded(
-            child: _query.trim().isEmpty && ref.watch(searchHistoryProvider).isNotEmpty
-                ? _history()
+            child: _query.trim().isEmpty && _hasHome()
+                ? _home()
                 : _query.trim().isEmpty
                 ? EmptyState(
                     iconWidget: const LpLogo(size: 72),
@@ -305,27 +372,90 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _history() {
+  /// Something to show before typing: recent plays or recent searches.
+  bool _hasHome() => _recentCards().isNotEmpty || ref.watch(searchHistoryProvider).isNotEmpty;
+
+  /// The last albums and playlists played, with their cover. Deleted ones
+  /// are skipped.
+  List<Widget> _recentCards() {
+    final songs = ref.watch(songsProvider).value ?? const <Song>[];
+    final playlists = ref.watch(playlistsProvider).value ?? const <PlaylistSummary>[];
+    final cards = <Widget>[];
+    for (final play in ref.watch(recentPlaysProvider)) {
+      if (cards.length == _recentShown) break;
+      if (play.albumKey case final key?) {
+        final album = findAlbum(songs, key);
+        if (album == null || album.isLoose) continue;
+        cards.add(
+          AlbumCard(
+            key: ValueKey('recent-$key'),
+            width: null,
+            title: album.name,
+            subtitle: album.artist,
+            image: CoverArt(song: album.coverSong, size: 200, radius: 0),
+            onTap: () => _push(AlbumScreen(albumKey: key)),
+            onLongPress: () => showAlbumActions(context, ref, album),
+          ),
+        );
+      } else if (play.playlistId case final id?) {
+        final summary = playlists.where((p) => p.playlist.id == id).firstOrNull;
+        if (summary == null) continue;
+        cards.add(
+          AlbumCard(
+            key: ValueKey('recent-playlist-$id'),
+            width: null,
+            title: summary.playlist.name,
+            subtitle: 'Playlist',
+            image: PlaylistCover(playlist: summary.playlist, size: 200, radius: 0),
+            onTap: () => _push(PlaylistDetailScreen(playlistId: id)),
+          ),
+        );
+      }
+    }
+    return cards;
+  }
+
+  static const _recentShown = 3;
+
+  Widget _home() {
+    final recent = _recentCards();
     final history = ref.watch(searchHistoryProvider);
     final notifier = ref.read(searchHistoryProvider.notifier);
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
-        SectionHeader(
-          'Ricerche recenti',
-          trailing: TextButton(onPressed: notifier.clear, child: const Text('Cancella')),
-        ),
-        for (final q in history)
-          ListTile(
-            leading: const Icon(Icons.history_outlined, color: LpColors.textSecondary),
-            title: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: IconButton(
-              tooltip: 'Rimuovi',
-              icon: const Icon(Icons.close_outlined, size: 20),
-              onPressed: () => notifier.remove(q),
+        if (recent.isNotEmpty) ...[
+          const SectionHeader('Ascoltati di recente'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < _recentShown; i++) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  Expanded(child: i < recent.length ? recent[i] : const SizedBox()),
+                ],
+              ],
             ),
-            onTap: () => _searchAgain(q),
           ),
+        ],
+        if (history.isNotEmpty) ...[
+          SectionHeader(
+            'Ricerche recenti',
+            trailing: TextButton(onPressed: notifier.clear, child: const Text('Cancella')),
+          ),
+          for (final q in history)
+            ListTile(
+              leading: const Icon(Icons.history_outlined, color: LpColors.textSecondary),
+              title: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: IconButton(
+                tooltip: 'Rimuovi',
+                icon: const Icon(Icons.close_outlined, size: 20),
+                onPressed: () => notifier.remove(q),
+              ),
+              onTap: () => _searchAgain(q),
+            ),
+        ],
       ],
     );
   }
@@ -455,23 +585,23 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final width = fill ? null : 140.0;
     final catalogById = {for (final r in _albums) 'id:${r.albumId}': r};
     return [
+      // Library albums open from the device, at once; long press: the album
+      // menu (play, queue, download the rest...).
       for (final a in local)
-        if (catalogById[a.key] case final r? when isIncomplete(a, r.trackCount))
-          AlbumCard(
-            width: width,
-            title: a.name,
-            subtitle: '${a.artist} · in parte scaricato',
-            image: CoverArt(song: a.coverSong, size: 200, radius: 0),
-            onTap: () => _push(RemoteAlbumScreen(summary: r)),
-          )
-        else
-          AlbumCard(
-            width: width,
-            title: a.name,
-            subtitle: '${a.artist} · nella libreria',
-            image: CoverArt(song: a.coverSong, size: 200, radius: 0),
-            onTap: () => _push(AlbumScreen(albumKey: a.key)),
-          ),
+        AlbumCard(
+          width: width,
+          title: a.name,
+          subtitle: [
+            a.artist,
+            if (catalogById[a.key] case final r? when isIncomplete(a, r.trackCount))
+              'in parte scaricato'
+            else
+              'nella libreria',
+          ].join(' · '),
+          image: CoverArt(song: a.coverSong, size: 200, radius: 0),
+          onTap: () => _push(AlbumScreen(albumKey: a.key)),
+          onLongPress: () => showAlbumActions(context, ref, a),
+        ),
       for (final r in _albums)
         if (!localKeys.contains('id:${r.albumId}'))
           AlbumCard(
@@ -491,10 +621,31 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (_loading) return [_spinner()];
     if (_error != null) return [_errorNotice()];
     if (_remoteQuery == null) {
-      return const [_Notice(icon: Icons.more_horiz_outlined, text: 'Premi invio per cercare.')];
+      return [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                _remember();
+                _searchRemote(_query);
+              },
+              icon: const Icon(Icons.travel_explore_outlined),
+              label: const Text('Cerca anche online'),
+            ),
+          ),
+        ),
+      ];
     }
     if (_songs.isEmpty) {
-      return const [_Notice(icon: Icons.search_off_outlined, text: LpStrings.noResults)];
+      return [
+        _Notice(
+          icon: Icons.search_off_outlined,
+          text: _allChannels ? LpStrings.noResults : 'Nessun brano dai canali ufficiali',
+        ),
+        if (!_allChannels) _otherChannelsButton(),
+      ];
     }
     final byYoutubeId = {
       for (final s in library)
@@ -514,8 +665,30 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             player.playSongs([song]);
           },
         ),
+      if (!_allChannels) _otherChannelsButton(),
     ];
   }
+
+  /// At the bottom of the songs: only official channels are searched at
+  /// first; this looks everywhere else too.
+  Widget _otherChannelsButton() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Non hai trovato quello che cerchi?',
+          style: TextStyle(color: LpColors.textSecondary),
+        ),
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          onPressed: _searchAllChannels,
+          icon: const Icon(Icons.manage_search_outlined),
+          label: const Text('Cerca anche nei canali non verificati'),
+        ),
+      ],
+    ),
+  );
 
   Widget _spinner() => const Padding(
     padding: EdgeInsets.all(24),

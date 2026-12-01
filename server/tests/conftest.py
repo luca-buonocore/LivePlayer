@@ -37,6 +37,7 @@ class FakeSource:
                 durationSec=180 + i,
                 thumbnailUrl=f"https://i.ytimg.com/vi/vid{i:08d}/hqdefault.jpg",
                 channelId="UCchannel",
+                official=i % 3 == 0,  # one in three from the artist
             )
             for i in range(limit)
         ]

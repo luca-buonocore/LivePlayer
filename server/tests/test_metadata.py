@@ -140,9 +140,12 @@ def test_album_search_errors(client, catalog, app):
 def test_album_search_removes_duplicates(client, catalog):
     catalog.albums["1"] = album("1", "Rockstar", [track("1", "A"), track("2", "B")])
     catalog.albums["2"] = album("2", "ROCKSTAR", [track("3", "A"), track("4", "B")])
-    catalog.albums["3"] = album("3", "Rockstar (Deluxe)", [track("5", "A"), track("6", "B")])
+    catalog.albums["3"] = album(
+        "3", "Rockstar (Deluxe)", [track("5", "A"), track("6", "B"), track("7", "C")]
+    )
     body = client.get("/search/albums", params={"q": "rockstar"}).json()
-    assert [a["albumId"] for a in body] == ["1", "3"]
+    # Copies with the same name are one album; another edition is another album.
+    assert sorted(a["albumId"] for a in body) == ["1", "3"]
 
 
 
