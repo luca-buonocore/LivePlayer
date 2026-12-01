@@ -19,9 +19,7 @@ void main() {
     songs = SongsRepository(db, playlists);
     songIds = [
       for (final t in ['A', 'B', 'C', 'D'])
-        (await songs.insert(
-          SongsCompanion.insert(title: t, artist: 'X', filePath: 'songs/$t.m4a'),
-        ))
+        (await songs.insert(SongsCompanion.insert(title: t, artist: 'X', filePath: 'songs/$t.m4a')))
             .id,
     ];
     playlistId = await playlists.create('  Mix  ');
@@ -33,8 +31,7 @@ void main() {
   tearDown(() => db.close());
 
   test('playlist picture can be set and removed', () async {
-    Future<String?> cover() async =>
-        (await playlists.watchPlaylist(playlistId).first)!.coverPath;
+    Future<String?> cover() async => (await playlists.watchPlaylist(playlistId).first)!.coverPath;
     expect(await cover(), null);
     await playlists.setCover(playlistId, 'covers/playlist_1.jpg');
     expect(await cover(), 'covers/playlist_1.jpg');
@@ -42,8 +39,9 @@ void main() {
     expect(await cover(), null);
   });
 
-  Future<List<String>> titles([int? id]) async =>
-      [for (final e in await playlists.getEntries(id ?? playlistId)) e.song.title];
+  Future<List<String>> titles([int? id]) async => [
+    for (final e in await playlists.getEntries(id ?? playlistId)) e.song.title,
+  ];
 
   Future<void> expectContiguous([int? id]) async {
     final entries = await playlists.getEntries(id ?? playlistId);
@@ -117,13 +115,23 @@ void main() {
   });
 
   test('youtubeId is unique', () async {
-    await songs.insert(SongsCompanion.insert(
-      title: 'Y', artist: 'Z', filePath: 'songs/y.m4a', youtubeId: const Value('abc'),
-    ));
+    await songs.insert(
+      SongsCompanion.insert(
+        title: 'Y',
+        artist: 'Z',
+        filePath: 'songs/y.m4a',
+        youtubeId: const Value('abc'),
+      ),
+    );
     expect(
-      () => songs.insert(SongsCompanion.insert(
-        title: 'Y2', artist: 'Z', filePath: 'songs/y2.m4a', youtubeId: const Value('abc'),
-      )),
+      () => songs.insert(
+        SongsCompanion.insert(
+          title: 'Y2',
+          artist: 'Z',
+          filePath: 'songs/y2.m4a',
+          youtubeId: const Value('abc'),
+        ),
+      ),
       throwsA(isA<SqliteException>()),
     );
     expect((await songs.findByYoutubeId('abc'))!.title, 'Y');

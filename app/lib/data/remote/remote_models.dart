@@ -96,6 +96,21 @@ class TrackMetadata {
 
   /// Worth offering "download the whole album?".
   bool get hasAlbum => albumId != null && (trackCount ?? 0) > 1;
+
+  TrackMetadata copyWithArtwork(String url) => TrackMetadata(
+    videoId: videoId,
+    title: title,
+    artist: artist,
+    rawTitle: rawTitle,
+    durationSec: durationSec,
+    album: album,
+    albumId: albumId,
+    trackNumber: trackNumber,
+    trackCount: trackCount,
+    year: year,
+    artworkUrl: url,
+    matched: matched,
+  );
 }
 
 class AlbumTrack {

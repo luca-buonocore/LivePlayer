@@ -17,6 +17,8 @@ Piccolo servizio FastAPI che gira sul PC di casa e fa da ponte tra l'app LivePla
 | GET | `/download/{videoId}` | sì | file audio (`audio/mp4` per m4a) + header metadati |
 | GET | `/metadata/{videoId}` | sì | titolo pulito, artista, album, n° traccia, anno, copertina quadrata, `rawTitle` (titolo YouTube originale) |
 | GET | `/album/{albumId}` | sì | tracklist dell'album, ogni brano abbinato a un video YouTube (`videoId` null se non trovato) |
+| POST | `/sync` | sì | sincronizzazione della libreria tra i dispositivi di un account (vedi sotto) |
+| PUT/GET | `/sync/covers/{sha256}` | sì | foto delle playlist sincronizzate (l'id è lo SHA-256 dei byte) |
 
 Autenticazione: header `X-Api-Key: <chiave>` (confrontato con `LP_API_KEY`). `/health` è pubblico, così l'app distingue "server irraggiungibile" da "chiave sbagliata".
 
@@ -32,6 +34,14 @@ Errori: `401` chiave errata · `404` video non disponibile/privato · `422` para
 - Si tengono *feat.*, *Remix*, *Live*, *prod.* ecc.
 - Il titolo originale torna sempre in `rawTitle`.
 - Per gli album, ogni brano viene cercato su YouTube scegliendo il caricamento con la durata più vicina e scartando versioni live, cover e remix.
+
+### Account e sincronizzazione
+
+- Nell'app, *Impostazioni → Account*, si accede con un nome (es. "Luca"). Tutti i dispositivi con lo stesso nome condividono libreria, playlist (con foto), modifiche ai brani e cronologia di ricerca. "Luca", "luca" e " LUCA " sono lo stesso account.
+- Non c'è password: il server è già protetto dalla API key. Il nome serve solo a tenere separate le librerie di persone diverse.
+- Ogni modifica ha un orario: vince la più recente. Le eliminazioni si propagano ("elimina ovunque").
+- I brani mancanti si scaricano da soli, sempre, solo in Wi-Fi o mai, a seconda di quanto scelto nelle impostazioni dell'app.
+- I dati stanno in `server/data/` (un file JSON per account, più le foto delle playlist). Si cambia con `LP_DATA_DIR`. **Non cancellarla:** è l'unica copia dello stato condiviso. Se succede, i dispositivi rimandano tutto al primo sync.
 
 ## Installazione (Windows)
 
@@ -146,5 +156,6 @@ liveplayer_server/
   ytdl.py     wrapper di yt-dlp (search, info, download) + mapping dei metadati
   cache.py    cache su disco, lock per video, pulizia automatica
   models.py   modelli JSON delle risposte
+  sync.py     account e sincronizzazione della libreria (data/)
 tests/        test offline (sorgente finta) e live (YouTube reale)
 ```

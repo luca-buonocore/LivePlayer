@@ -147,6 +147,28 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
     await _apply(state.add(song), play: wasEmpty);
   }
 
+  /// [songs] (e.g. an album) right after the current song, in this order.
+  Future<void> playNextAll(List<Song> songs) async {
+    if (songs.isEmpty) return;
+    if (state.isEmpty) return playSongs(songs);
+    var next = state;
+    for (final song in songs.reversed) {
+      next = next.playNext(song);
+    }
+    await _apply(next, play: false);
+  }
+
+  /// Appends [songs] at the end of the queue, in this order.
+  Future<void> addAllToQueue(List<Song> songs) async {
+    if (songs.isEmpty) return;
+    final wasEmpty = state.isEmpty;
+    var next = state;
+    for (final song in songs) {
+      next = next.add(song);
+    }
+    await _apply(next, play: wasEmpty);
+  }
+
   // -- transport ----------------------------------------------------------------
 
   @override

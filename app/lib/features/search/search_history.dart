@@ -25,6 +25,10 @@ final searchHistoryProvider = NotifierProvider<SearchHistory, List<String>>(Sear
 /// Recent searches, saved on the device.
 class SearchHistory extends Notifier<List<String>> {
   static const _key = 'search.history';
+  static const _updatedKey = 'search.history.updatedAt';
+
+  /// Time of the last change (ms since epoch), for the sync between devices.
+  int updatedAt = 0;
 
   @override
   List<String> build() {
@@ -42,11 +46,27 @@ class SearchHistory extends Notifier<List<String>> {
   }
 
   Future<void> _load() async {
-    final saved = (await _prefs())?.getStringList(_key);
-    if (saved != null && ref.mounted && state.isEmpty) state = saved;
+    final prefs = await _prefs();
+    final saved = prefs?.getStringList(_key);
+    if (saved != null && ref.mounted && state.isEmpty) {
+      state = saved;
+      updatedAt = prefs?.getInt(_updatedKey) ?? 0;
+    }
   }
 
-  Future<void> _save() async => (await _prefs())?.setStringList(_key, state);
+  Future<void> _save({int? at}) async {
+    updatedAt = at ?? DateTime.now().millisecondsSinceEpoch;
+    final prefs = await _prefs();
+    await prefs?.setStringList(_key, state);
+    await prefs?.setInt(_updatedKey, updatedAt);
+  }
+
+  /// The history as changed on another device at [at] (ms).
+  void applyRemote(List<String> items, int at) {
+    if (at <= updatedAt) return;
+    state = List.unmodifiable(items);
+    _save(at: at);
+  }
 
   void add(String query) {
     final next = addToHistory(state, query);

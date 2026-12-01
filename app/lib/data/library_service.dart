@@ -47,10 +47,11 @@ class LibraryService {
   }
 
   /// Deletes the song record (and its playlist entries) and its files.
-  Future<void> deleteSong(Song song) async {
+  /// [deletedAt]: time of a deletion made on another device (sync).
+  Future<void> deleteSong(Song song, {DateTime? deletedAt}) async {
     final cover = song.coverPath;
     final coverShared = cover != null && await _songs.isCoverShared(cover, exceptSongId: song.id);
-    await _songs.delete(song.id);
+    await _songs.delete(song.id, deletedAt: deletedAt);
     await _deleteQuietly(_paths.absolute(song.filePath));
     if (cover != null && !coverShared) await _deleteQuietly(_paths.absolute(cover));
   }

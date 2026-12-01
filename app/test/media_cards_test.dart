@@ -5,7 +5,10 @@ import 'package:liveplayer/widgets/media_cards.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  Widget app(Widget child) => MaterialApp(theme: buildTheme(), home: Scaffold(body: child));
+  Widget app(Widget child) => MaterialApp(
+    theme: buildTheme(),
+    home: Scaffold(body: child),
+  );
 
   testWidgets('artist row fits picture, name and subtitle (no overflow)', (tester) async {
     await tester.pumpWidget(

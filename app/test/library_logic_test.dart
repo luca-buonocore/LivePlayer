@@ -65,11 +65,14 @@ void main() {
       song(7, 'A', album: 'mio  DISCO', minute: 6), // no track number: last
       song(8, 'C', album: 'Mio disco', artist: 'Altro', minute: 7),
     ]);
-    expect([for (final a in albums) '${a.name}/${a.artist}'], [
-      'Mio disco/Altro', // same name, other artist: separate album
-      'Mio disco/Sfera Ebbasta', // name from its first track
-      'PUROSANGUE/Sfera Ebbasta',
-    ]);
+    expect(
+      [for (final a in albums) '${a.name}/${a.artist}'],
+      [
+        'Mio disco/Altro', // same name, other artist: separate album
+        'Mio disco/Sfera Ebbasta', // name from its first track
+        'PUROSANGUE/Sfera Ebbasta',
+      ],
+    );
     expect(titles(albums[1].songs), ['B', 'A']);
     expect(titles(albums.last.songs), ['Purosangue', '800 cv', 'Moonlight']);
   });

@@ -129,6 +129,24 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _artworkUrlMeta = const VerificationMeta('artworkUrl');
+  @override
+  late final GeneratedColumn<String> artworkUrl = GeneratedColumn<String>(
+    'artwork_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -144,6 +162,8 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     trackNumber,
     year,
     sourceTitle,
+    updatedAt,
+    artworkUrl,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -217,6 +237,18 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         sourceTitle.isAcceptableOrUnknown(data['source_title']!, _sourceTitleMeta),
       );
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('artwork_url')) {
+      context.handle(
+        _artworkUrlMeta,
+        artworkUrl.isAcceptableOrUnknown(data['artwork_url']!, _artworkUrlMeta),
+      );
+    }
     return context;
   }
 
@@ -272,6 +304,14 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         DriftSqlType.string,
         data['${effectivePrefix}source_title'],
       ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
+      artworkUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artwork_url'],
+      ),
     );
   }
 
@@ -307,6 +347,13 @@ class Song extends DataClass implements Insertable<Song> {
   /// Original YouTube title ("Moonlight (Official Audio)"). Kept so that a
   /// cleaned or edited title never makes a song impossible to find.
   final String? sourceTitle;
+
+  /// Last change of the synced fields (title, artist, album, ...); null =
+  /// never changed since [addedAt]. Used for last-writer-wins between devices.
+  final DateTime? updatedAt;
+
+  /// Catalog cover URL, so other devices can download the same cover.
+  final String? artworkUrl;
   const Song({
     required this.id,
     this.youtubeId,
@@ -321,6 +368,8 @@ class Song extends DataClass implements Insertable<Song> {
     this.trackNumber,
     this.year,
     this.sourceTitle,
+    this.updatedAt,
+    this.artworkUrl,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -354,6 +403,12 @@ class Song extends DataClass implements Insertable<Song> {
     if (!nullToAbsent || sourceTitle != null) {
       map['source_title'] = Variable<String>(sourceTitle);
     }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    if (!nullToAbsent || artworkUrl != null) {
+      map['artwork_url'] = Variable<String>(artworkUrl);
+    }
     return map;
   }
 
@@ -372,6 +427,8 @@ class Song extends DataClass implements Insertable<Song> {
       trackNumber: trackNumber == null && nullToAbsent ? const Value.absent() : Value(trackNumber),
       year: year == null && nullToAbsent ? const Value.absent() : Value(year),
       sourceTitle: sourceTitle == null && nullToAbsent ? const Value.absent() : Value(sourceTitle),
+      updatedAt: updatedAt == null && nullToAbsent ? const Value.absent() : Value(updatedAt),
+      artworkUrl: artworkUrl == null && nullToAbsent ? const Value.absent() : Value(artworkUrl),
     );
   }
 
@@ -391,6 +448,8 @@ class Song extends DataClass implements Insertable<Song> {
       trackNumber: serializer.fromJson<int?>(json['trackNumber']),
       year: serializer.fromJson<int?>(json['year']),
       sourceTitle: serializer.fromJson<String?>(json['sourceTitle']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+      artworkUrl: serializer.fromJson<String?>(json['artworkUrl']),
     );
   }
   @override
@@ -410,6 +469,8 @@ class Song extends DataClass implements Insertable<Song> {
       'trackNumber': serializer.toJson<int?>(trackNumber),
       'year': serializer.toJson<int?>(year),
       'sourceTitle': serializer.toJson<String?>(sourceTitle),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+      'artworkUrl': serializer.toJson<String?>(artworkUrl),
     };
   }
 
@@ -427,6 +488,8 @@ class Song extends DataClass implements Insertable<Song> {
     Value<int?> trackNumber = const Value.absent(),
     Value<int?> year = const Value.absent(),
     Value<String?> sourceTitle = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
+    Value<String?> artworkUrl = const Value.absent(),
   }) => Song(
     id: id ?? this.id,
     youtubeId: youtubeId.present ? youtubeId.value : this.youtubeId,
@@ -441,6 +504,8 @@ class Song extends DataClass implements Insertable<Song> {
     trackNumber: trackNumber.present ? trackNumber.value : this.trackNumber,
     year: year.present ? year.value : this.year,
     sourceTitle: sourceTitle.present ? sourceTitle.value : this.sourceTitle,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+    artworkUrl: artworkUrl.present ? artworkUrl.value : this.artworkUrl,
   );
   Song copyWithCompanion(SongsCompanion data) {
     return Song(
@@ -457,6 +522,8 @@ class Song extends DataClass implements Insertable<Song> {
       trackNumber: data.trackNumber.present ? data.trackNumber.value : this.trackNumber,
       year: data.year.present ? data.year.value : this.year,
       sourceTitle: data.sourceTitle.present ? data.sourceTitle.value : this.sourceTitle,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      artworkUrl: data.artworkUrl.present ? data.artworkUrl.value : this.artworkUrl,
     );
   }
 
@@ -475,7 +542,9 @@ class Song extends DataClass implements Insertable<Song> {
           ..write('albumId: $albumId, ')
           ..write('trackNumber: $trackNumber, ')
           ..write('year: $year, ')
-          ..write('sourceTitle: $sourceTitle')
+          ..write('sourceTitle: $sourceTitle, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('artworkUrl: $artworkUrl')
           ..write(')'))
         .toString();
   }
@@ -495,6 +564,8 @@ class Song extends DataClass implements Insertable<Song> {
     trackNumber,
     year,
     sourceTitle,
+    updatedAt,
+    artworkUrl,
   );
   @override
   bool operator ==(Object other) =>
@@ -512,7 +583,9 @@ class Song extends DataClass implements Insertable<Song> {
           other.albumId == this.albumId &&
           other.trackNumber == this.trackNumber &&
           other.year == this.year &&
-          other.sourceTitle == this.sourceTitle);
+          other.sourceTitle == this.sourceTitle &&
+          other.updatedAt == this.updatedAt &&
+          other.artworkUrl == this.artworkUrl);
 }
 
 class SongsCompanion extends UpdateCompanion<Song> {
@@ -529,6 +602,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
   final Value<int?> trackNumber;
   final Value<int?> year;
   final Value<String?> sourceTitle;
+  final Value<DateTime?> updatedAt;
+  final Value<String?> artworkUrl;
   const SongsCompanion({
     this.id = const Value.absent(),
     this.youtubeId = const Value.absent(),
@@ -543,6 +618,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.trackNumber = const Value.absent(),
     this.year = const Value.absent(),
     this.sourceTitle = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.artworkUrl = const Value.absent(),
   });
   SongsCompanion.insert({
     this.id = const Value.absent(),
@@ -558,6 +635,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.trackNumber = const Value.absent(),
     this.year = const Value.absent(),
     this.sourceTitle = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.artworkUrl = const Value.absent(),
   }) : title = Value(title),
        artist = Value(artist),
        filePath = Value(filePath);
@@ -575,6 +654,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Expression<int>? trackNumber,
     Expression<int>? year,
     Expression<String>? sourceTitle,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? artworkUrl,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -590,6 +671,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
       if (trackNumber != null) 'track_number': trackNumber,
       if (year != null) 'year': year,
       if (sourceTitle != null) 'source_title': sourceTitle,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (artworkUrl != null) 'artwork_url': artworkUrl,
     });
   }
 
@@ -607,6 +690,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Value<int?>? trackNumber,
     Value<int?>? year,
     Value<String?>? sourceTitle,
+    Value<DateTime?>? updatedAt,
+    Value<String?>? artworkUrl,
   }) {
     return SongsCompanion(
       id: id ?? this.id,
@@ -622,6 +707,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
       trackNumber: trackNumber ?? this.trackNumber,
       year: year ?? this.year,
       sourceTitle: sourceTitle ?? this.sourceTitle,
+      updatedAt: updatedAt ?? this.updatedAt,
+      artworkUrl: artworkUrl ?? this.artworkUrl,
     );
   }
 
@@ -667,6 +754,12 @@ class SongsCompanion extends UpdateCompanion<Song> {
     if (sourceTitle.present) {
       map['source_title'] = Variable<String>(sourceTitle.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (artworkUrl.present) {
+      map['artwork_url'] = Variable<String>(artworkUrl.value);
+    }
     return map;
   }
 
@@ -685,7 +778,9 @@ class SongsCompanion extends UpdateCompanion<Song> {
           ..write('albumId: $albumId, ')
           ..write('trackNumber: $trackNumber, ')
           ..write('year: $year, ')
-          ..write('sourceTitle: $sourceTitle')
+          ..write('sourceTitle: $sourceTitle, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('artworkUrl: $artworkUrl')
           ..write(')'))
         .toString();
   }
@@ -745,8 +840,17 @@ class $PlaylistsTable extends Playlists with TableInfo<$PlaylistsTable, Playlist
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
   @override
-  List<GeneratedColumn> get $columns => [id, name, coverPath, createdAt, updatedAt];
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, coverPath, createdAt, updatedAt, uid];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -782,6 +886,9 @@ class $PlaylistsTable extends Playlists with TableInfo<$PlaylistsTable, Playlist
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
     }
+    if (data.containsKey('uid')) {
+      context.handle(_uidMeta, uid.isAcceptableOrUnknown(data['uid']!, _uidMeta));
+    }
     return context;
   }
 
@@ -805,6 +912,7 @@ class $PlaylistsTable extends Playlists with TableInfo<$PlaylistsTable, Playlist
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      uid: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uid']),
     );
   }
 
@@ -822,12 +930,18 @@ class Playlist extends DataClass implements Insertable<Playlist> {
   final String? coverPath;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Random id shared by the copies of this playlist on every device (v4).
+  /// Always set by the app; nullable only because SQLite cannot add a
+  /// NOT NULL column without a constant default.
+  final String? uid;
   const Playlist({
     required this.id,
     required this.name,
     this.coverPath,
     required this.createdAt,
     required this.updatedAt,
+    this.uid,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -839,6 +953,9 @@ class Playlist extends DataClass implements Insertable<Playlist> {
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || uid != null) {
+      map['uid'] = Variable<String>(uid);
+    }
     return map;
   }
 
@@ -849,6 +966,7 @@ class Playlist extends DataClass implements Insertable<Playlist> {
       coverPath: coverPath == null && nullToAbsent ? const Value.absent() : Value(coverPath),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      uid: uid == null && nullToAbsent ? const Value.absent() : Value(uid),
     );
   }
 
@@ -860,6 +978,7 @@ class Playlist extends DataClass implements Insertable<Playlist> {
       coverPath: serializer.fromJson<String?>(json['coverPath']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      uid: serializer.fromJson<String?>(json['uid']),
     );
   }
   @override
@@ -871,6 +990,7 @@ class Playlist extends DataClass implements Insertable<Playlist> {
       'coverPath': serializer.toJson<String?>(coverPath),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'uid': serializer.toJson<String?>(uid),
     };
   }
 
@@ -880,12 +1000,14 @@ class Playlist extends DataClass implements Insertable<Playlist> {
     Value<String?> coverPath = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<String?> uid = const Value.absent(),
   }) => Playlist(
     id: id ?? this.id,
     name: name ?? this.name,
     coverPath: coverPath.present ? coverPath.value : this.coverPath,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    uid: uid.present ? uid.value : this.uid,
   );
   Playlist copyWithCompanion(PlaylistsCompanion data) {
     return Playlist(
@@ -894,6 +1016,7 @@ class Playlist extends DataClass implements Insertable<Playlist> {
       coverPath: data.coverPath.present ? data.coverPath.value : this.coverPath,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      uid: data.uid.present ? data.uid.value : this.uid,
     );
   }
 
@@ -904,13 +1027,14 @@ class Playlist extends DataClass implements Insertable<Playlist> {
           ..write('name: $name, ')
           ..write('coverPath: $coverPath, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('uid: $uid')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, coverPath, createdAt, updatedAt);
+  int get hashCode => Object.hash(id, name, coverPath, createdAt, updatedAt, uid);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -919,7 +1043,8 @@ class Playlist extends DataClass implements Insertable<Playlist> {
           other.name == this.name &&
           other.coverPath == this.coverPath &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.uid == this.uid);
 }
 
 class PlaylistsCompanion extends UpdateCompanion<Playlist> {
@@ -928,12 +1053,14 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
   final Value<String?> coverPath;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> uid;
   const PlaylistsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.coverPath = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.uid = const Value.absent(),
   });
   PlaylistsCompanion.insert({
     this.id = const Value.absent(),
@@ -941,6 +1068,7 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
     this.coverPath = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.uid = const Value.absent(),
   }) : name = Value(name);
   static Insertable<Playlist> custom({
     Expression<int>? id,
@@ -948,6 +1076,7 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
     Expression<String>? coverPath,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? uid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -955,6 +1084,7 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
       if (coverPath != null) 'cover_path': coverPath,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (uid != null) 'uid': uid,
     });
   }
 
@@ -964,6 +1094,7 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
     Value<String?>? coverPath,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<String?>? uid,
   }) {
     return PlaylistsCompanion(
       id: id ?? this.id,
@@ -971,6 +1102,7 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
       coverPath: coverPath ?? this.coverPath,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      uid: uid ?? this.uid,
     );
   }
 
@@ -992,6 +1124,9 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
     return map;
   }
 
@@ -1002,7 +1137,8 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
           ..write('name: $name, ')
           ..write('coverPath: $coverPath, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('uid: $uid')
           ..write(')'))
         .toString();
   }
@@ -1862,6 +1998,242 @@ class PlayerSnapshotsCompanion extends UpdateCompanion<PlayerSnapshot> {
   }
 }
 
+class $SyncTombstonesTable extends SyncTombstones
+    with TableInfo<$SyncTombstonesTable, SyncTombstone> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncTombstonesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [kind, key, deletedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_tombstones';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncTombstone> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('kind')) {
+      context.handle(_kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('key')) {
+      context.handle(_keyMeta, key.isAcceptableOrUnknown(data['key']!, _keyMeta));
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {kind, key};
+  @override
+  SyncTombstone map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncTombstone(
+      kind: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      key: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}key'])!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncTombstonesTable createAlias(String alias) {
+    return $SyncTombstonesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncTombstone extends DataClass implements Insertable<SyncTombstone> {
+  final String kind;
+  final String key;
+  final DateTime deletedAt;
+  const SyncTombstone({required this.kind, required this.key, required this.deletedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['kind'] = Variable<String>(kind);
+    map['key'] = Variable<String>(key);
+    map['deleted_at'] = Variable<DateTime>(deletedAt);
+    return map;
+  }
+
+  SyncTombstonesCompanion toCompanion(bool nullToAbsent) {
+    return SyncTombstonesCompanion(kind: Value(kind), key: Value(key), deletedAt: Value(deletedAt));
+  }
+
+  factory SyncTombstone.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncTombstone(
+      kind: serializer.fromJson<String>(json['kind']),
+      key: serializer.fromJson<String>(json['key']),
+      deletedAt: serializer.fromJson<DateTime>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(kind),
+      'key': serializer.toJson<String>(key),
+      'deletedAt': serializer.toJson<DateTime>(deletedAt),
+    };
+  }
+
+  SyncTombstone copyWith({String? kind, String? key, DateTime? deletedAt}) => SyncTombstone(
+    kind: kind ?? this.kind,
+    key: key ?? this.key,
+    deletedAt: deletedAt ?? this.deletedAt,
+  );
+  SyncTombstone copyWithCompanion(SyncTombstonesCompanion data) {
+    return SyncTombstone(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      key: data.key.present ? data.key.value : this.key,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncTombstone(')
+          ..write('kind: $kind, ')
+          ..write('key: $key, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, key, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncTombstone &&
+          other.kind == this.kind &&
+          other.key == this.key &&
+          other.deletedAt == this.deletedAt);
+}
+
+class SyncTombstonesCompanion extends UpdateCompanion<SyncTombstone> {
+  final Value<String> kind;
+  final Value<String> key;
+  final Value<DateTime> deletedAt;
+  final Value<int> rowid;
+  const SyncTombstonesCompanion({
+    this.kind = const Value.absent(),
+    this.key = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncTombstonesCompanion.insert({
+    required String kind,
+    required String key,
+    required DateTime deletedAt,
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       key = Value(key),
+       deletedAt = Value(deletedAt);
+  static Insertable<SyncTombstone> custom({
+    Expression<String>? kind,
+    Expression<String>? key,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (key != null) 'key': key,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncTombstonesCompanion copyWith({
+    Value<String>? kind,
+    Value<String>? key,
+    Value<DateTime>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return SyncTombstonesCompanion(
+      kind: kind ?? this.kind,
+      key: key ?? this.key,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncTombstonesCompanion(')
+          ..write('kind: $kind, ')
+          ..write('key: $key, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1870,6 +2242,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PlaylistSongsTable playlistSongs = $PlaylistSongsTable(this);
   late final $QueueItemsTable queueItems = $QueueItemsTable(this);
   late final $PlayerSnapshotsTable playerSnapshots = $PlayerSnapshotsTable(this);
+  late final $SyncTombstonesTable syncTombstones = $SyncTombstonesTable(this);
   late final Index playlistSongsOrder = Index(
     'playlist_songs_order',
     'CREATE INDEX playlist_songs_order ON playlist_songs (playlist_id, position)',
@@ -1884,6 +2257,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     playlistSongs,
     queueItems,
     playerSnapshots,
+    syncTombstones,
     playlistSongsOrder,
   ];
   @override
@@ -1917,6 +2291,8 @@ typedef $$SongsTableCreateCompanionBuilder = SongsCompanion Function({
   Value<int?> trackNumber,
   Value<int?> year,
   Value<String?> sourceTitle,
+  Value<DateTime?> updatedAt,
+  Value<String?> artworkUrl,
 });
 typedef $$SongsTableUpdateCompanionBuilder = SongsCompanion Function({
   Value<int> id,
@@ -1932,6 +2308,8 @@ typedef $$SongsTableUpdateCompanionBuilder = SongsCompanion Function({
   Value<int?> trackNumber,
   Value<int?> year,
   Value<String?> sourceTitle,
+  Value<DateTime?> updatedAt,
+  Value<String?> artworkUrl,
 });
 
 final class $$SongsTableReferences extends BaseReferences<_$AppDatabase, $SongsTable, Song> {
@@ -2015,6 +2393,12 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
 
   ColumnFilters<String> get sourceTitle =>
       $composableBuilder(column: $table.sourceTitle, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get artworkUrl =>
+      $composableBuilder(column: $table.artworkUrl, builder: (column) => ColumnFilters(column));
 
   Expression<bool> playlistSongsRefs(
     Expression<bool> Function($$PlaylistSongsTableFilterComposer f) f,
@@ -2101,6 +2485,12 @@ class $$SongsTableOrderingComposer extends Composer<_$AppDatabase, $SongsTable> 
 
   ColumnOrderings<String> get sourceTitle =>
       $composableBuilder(column: $table.sourceTitle, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get artworkUrl =>
+      $composableBuilder(column: $table.artworkUrl, builder: (column) => ColumnOrderings(column));
 }
 
 class $$SongsTableAnnotationComposer extends Composer<_$AppDatabase, $SongsTable> {
@@ -2148,6 +2538,12 @@ class $$SongsTableAnnotationComposer extends Composer<_$AppDatabase, $SongsTable
 
   GeneratedColumn<String> get sourceTitle =>
       $composableBuilder(column: $table.sourceTitle, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get artworkUrl =>
+      $composableBuilder(column: $table.artworkUrl, builder: (column) => column);
 
   Expression<T> playlistSongsRefs<T extends Object>(
     Expression<T> Function($$PlaylistSongsTableAnnotationComposer a) f,
@@ -2228,6 +2624,8 @@ class $$SongsTableTableManager
                 Value<int?> trackNumber = const Value.absent(),
                 Value<int?> year = const Value.absent(),
                 Value<String?> sourceTitle = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<String?> artworkUrl = const Value.absent(),
               }) => SongsCompanion(
                 id: id,
                 youtubeId: youtubeId,
@@ -2242,6 +2640,8 @@ class $$SongsTableTableManager
                 trackNumber: trackNumber,
                 year: year,
                 sourceTitle: sourceTitle,
+                updatedAt: updatedAt,
+                artworkUrl: artworkUrl,
               ),
           createCompanionCallback:
               ({
@@ -2258,6 +2658,8 @@ class $$SongsTableTableManager
                 Value<int?> trackNumber = const Value.absent(),
                 Value<int?> year = const Value.absent(),
                 Value<String?> sourceTitle = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<String?> artworkUrl = const Value.absent(),
               }) => SongsCompanion.insert(
                 id: id,
                 youtubeId: youtubeId,
@@ -2272,6 +2674,8 @@ class $$SongsTableTableManager
                 trackNumber: trackNumber,
                 year: year,
                 sourceTitle: sourceTitle,
+                updatedAt: updatedAt,
+                artworkUrl: artworkUrl,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -2347,6 +2751,7 @@ typedef $$PlaylistsTableCreateCompanionBuilder = PlaylistsCompanion Function({
   Value<String?> coverPath,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
+  Value<String?> uid,
 });
 typedef $$PlaylistsTableUpdateCompanionBuilder = PlaylistsCompanion Function({
   Value<int> id,
@@ -2354,6 +2759,7 @@ typedef $$PlaylistsTableUpdateCompanionBuilder = PlaylistsCompanion Function({
   Value<String?> coverPath,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
+  Value<String?> uid,
 });
 
 final class $$PlaylistsTableReferences
@@ -2401,6 +2807,9 @@ class $$PlaylistsTableFilterComposer extends Composer<_$AppDatabase, $PlaylistsT
   ColumnFilters<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnFilters(column));
 
+  ColumnFilters<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => ColumnFilters(column));
+
   Expression<bool> playlistSongsRefs(
     Expression<bool> Function($$PlaylistSongsTableFilterComposer f) f,
   ) {
@@ -2444,6 +2853,9 @@ class $$PlaylistsTableOrderingComposer extends Composer<_$AppDatabase, $Playlist
 
   ColumnOrderings<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => ColumnOrderings(column));
 }
 
 class $$PlaylistsTableAnnotationComposer extends Composer<_$AppDatabase, $PlaylistsTable> {
@@ -2467,6 +2879,9 @@ class $$PlaylistsTableAnnotationComposer extends Composer<_$AppDatabase, $Playli
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
 
   Expression<T> playlistSongsRefs<T extends Object>(
     Expression<T> Function($$PlaylistSongsTableAnnotationComposer a) f,
@@ -2520,12 +2935,14 @@ class $$PlaylistsTableTableManager
                 Value<String?> coverPath = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> uid = const Value.absent(),
               }) => PlaylistsCompanion(
                 id: id,
                 name: name,
                 coverPath: coverPath,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                uid: uid,
               ),
           createCompanionCallback:
               ({
@@ -2534,12 +2951,14 @@ class $$PlaylistsTableTableManager
                 Value<String?> coverPath = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> uid = const Value.absent(),
               }) => PlaylistsCompanion.insert(
                 id: id,
                 name: name,
                 coverPath: coverPath,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                uid: uid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3327,6 +3746,145 @@ typedef $$PlayerSnapshotsTableProcessedTableManager =
       PlayerSnapshot,
       PrefetchHooks Function()
     >;
+typedef $$SyncTombstonesTableCreateCompanionBuilder = SyncTombstonesCompanion Function({
+  required String kind,
+  required String key,
+  required DateTime deletedAt,
+  Value<int> rowid,
+});
+typedef $$SyncTombstonesTableUpdateCompanionBuilder = SyncTombstonesCompanion Function({
+  Value<String> kind,
+  Value<String> key,
+  Value<DateTime> deletedAt,
+  Value<int> rowid,
+});
+
+class $$SyncTombstonesTableFilterComposer extends Composer<_$AppDatabase, $SyncTombstonesTable> {
+  $$SyncTombstonesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$SyncTombstonesTableOrderingComposer extends Composer<_$AppDatabase, $SyncTombstonesTable> {
+  $$SyncTombstonesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$SyncTombstonesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncTombstonesTable> {
+  $$SyncTombstonesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$SyncTombstonesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncTombstonesTable,
+          SyncTombstone,
+          $$SyncTombstonesTableFilterComposer,
+          $$SyncTombstonesTableOrderingComposer,
+          $$SyncTombstonesTableAnnotationComposer,
+          $$SyncTombstonesTableCreateCompanionBuilder,
+          $$SyncTombstonesTableUpdateCompanionBuilder,
+          (SyncTombstone, BaseReferences<_$AppDatabase, $SyncTombstonesTable, SyncTombstone>),
+          SyncTombstone,
+          PrefetchHooks Function()
+        > {
+  $$SyncTombstonesTableTableManager(_$AppDatabase db, $SyncTombstonesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncTombstonesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncTombstonesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncTombstonesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> kind = const Value.absent(),
+            Value<String> key = const Value.absent(),
+            Value<DateTime> deletedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => SyncTombstonesCompanion(kind: kind, key: key, deletedAt: deletedAt, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required String key,
+                required DateTime deletedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncTombstonesCompanion.insert(
+                kind: kind,
+                key: key,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncTombstonesTable, SyncTombstone>(table),
+                  BaseReferences<_$AppDatabase, $SyncTombstonesTable, SyncTombstone>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncTombstonesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncTombstonesTable,
+      SyncTombstone,
+      $$SyncTombstonesTableFilterComposer,
+      $$SyncTombstonesTableOrderingComposer,
+      $$SyncTombstonesTableAnnotationComposer,
+      $$SyncTombstonesTableCreateCompanionBuilder,
+      $$SyncTombstonesTableUpdateCompanionBuilder,
+      (SyncTombstone, BaseReferences<_$AppDatabase, $SyncTombstonesTable, SyncTombstone>),
+      SyncTombstone,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3339,4 +3897,6 @@ class $AppDatabaseManager {
       $$QueueItemsTableTableManager(_db, _db.queueItems);
   $$PlayerSnapshotsTableTableManager get playerSnapshots =>
       $$PlayerSnapshotsTableTableManager(_db, _db.playerSnapshots);
+  $$SyncTombstonesTableTableManager get syncTombstones =>
+      $$SyncTombstonesTableTableManager(_db, _db.syncTombstones);
 }

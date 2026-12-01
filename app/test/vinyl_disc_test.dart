@@ -7,7 +7,9 @@ void main() {
       tester.widget<RotationTransition>(find.byType(RotationTransition)).turns.value;
 
   Future<void> pump(WidgetTester tester, {required bool spinning}) => tester.pumpWidget(
-    MaterialApp(home: Center(child: VinylDisc(song: null, size: 200, spinning: spinning))),
+    MaterialApp(
+      home: Center(child: VinylDisc(song: null, size: 200, spinning: spinning)),
+    ),
   );
 
   testWidgets('spins while playing and stops where it is on pause', (tester) async {

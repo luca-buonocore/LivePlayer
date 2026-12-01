@@ -14,6 +14,7 @@ import 'features/player/audio_handler.dart';
 import 'features/player/player_controller.dart';
 import 'features/queue/queue_persistence.dart';
 import 'features/settings/settings.dart';
+import 'features/sync/sync_engine.dart';
 import 'providers.dart';
 import 'widgets/disk_cached_image.dart';
 
@@ -68,6 +69,10 @@ Future<void> main() async {
         initialSettingsProvider.overrideWithValue(settings),
         audioPlayerProvider.overrideWithValue(player),
         audioHandlerProvider.overrideWithValue(handler),
+        syncAutoStartProvider.overrideWithValue(true),
+        syncMirrorStoreProvider.overrideWithValue(
+          SyncMirrorStore(File('${paths.root.path}${Platform.pathSeparator}sync.json')),
+        ),
         queueStoreProvider.overrideWithValue(
           QueueStore(File('${paths.root.path}${Platform.pathSeparator}queue.json')),
         ),

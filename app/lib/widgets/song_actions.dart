@@ -95,8 +95,14 @@ Future<void> showSongActions(
   );
 }
 
-Future<void> showAddToPlaylistSheet(BuildContext context, WidgetRef ref, Song song) {
+Future<void> showAddToPlaylistSheet(BuildContext context, WidgetRef ref, Song song) =>
+    showAddSongsToPlaylistSheet(context, ref, [song]);
+
+/// Adds [songs] (one song or a whole album) to a playlist, new or existing.
+Future<void> showAddSongsToPlaylistSheet(BuildContext context, WidgetRef ref, List<Song> songs) {
   final repo = ref.read(playlistsRepositoryProvider);
+  final ids = [for (final s in songs) s.id];
+  final what = songs.length == 1 ? 'Aggiunto' : '${songs.length} brani aggiunti';
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -121,8 +127,8 @@ Future<void> showAddToPlaylistSheet(BuildContext context, WidgetRef ref, Song so
                     );
                     if (name == null) return;
                     final id = await repo.create(name);
-                    await repo.addSong(id, song.id);
-                    if (context.mounted) showSnack(context, 'Aggiunto a "$name"');
+                    await repo.addSongs(id, ids);
+                    if (context.mounted) showSnack(context, '$what a "$name"');
                   },
                 ),
                 for (final summary in playlists)
@@ -132,9 +138,9 @@ Future<void> showAddToPlaylistSheet(BuildContext context, WidgetRef ref, Song so
                     subtitle: Text('${summary.songCount} brani'),
                     onTap: () async {
                       Navigator.pop(sheetContext);
-                      await repo.addSong(summary.playlist.id, song.id);
+                      await repo.addSongs(summary.playlist.id, ids);
                       if (context.mounted) {
-                        showSnack(context, 'Aggiunto a "${summary.playlist.name}"');
+                        showSnack(context, '$what a "${summary.playlist.name}"');
                       }
                     },
                   ),

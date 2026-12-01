@@ -32,9 +32,14 @@ class DownloadJob {
     this.received = 0,
     this.total,
     this.error,
+    this.findArtwork = false,
   });
 
   final TrackMetadata meta;
+
+  /// Song added on another device without a known cover URL: ask the server
+  /// for it before downloading (unless the album cover is already here).
+  final bool findArtwork;
   final DownloadStatus status;
   final int received;
   final int? total;
@@ -58,6 +63,7 @@ class DownloadJob {
         received: received ?? this.received,
         total: total ?? this.total,
         error: error,
+        findArtwork: findArtwork,
       );
 }
 
@@ -92,7 +98,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
 
   /// Queues the tracks that are not in the library or already queued
   /// (same video, or same title + artist). Returns how many were added.
-  Future<int> enqueueAll(Iterable<TrackMetadata> tracks) async {
+  Future<int> enqueueAll(Iterable<TrackMetadata> tracks, {bool findArtwork = false}) async {
     final library = await ref.read(songsRepositoryProvider).getAll();
     final taken = <String>{
       for (final s in library) ...[
@@ -113,7 +119,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       taken
         ..add(v)
         ..add(k);
-      added.add(DownloadJob(meta: meta));
+      added.add(DownloadJob(meta: meta, findArtwork: findArtwork));
     }
     if (added.isEmpty) return 0;
     final ids = {for (final j in added) j.videoId};
@@ -125,7 +131,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
   Future<bool> enqueue(TrackMetadata meta) async => await enqueueAll([meta]) == 1;
 
   void retry(String videoId) {
-    _update(videoId, (j) => DownloadJob(meta: j.meta));
+    _update(videoId, (j) => DownloadJob(meta: j.meta, findArtwork: j.findArtwork));
     unawaited(_pump());
   }
 
@@ -169,7 +175,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     final api = ref.read(apiProvider);
     final paths = ref.read(appPathsProvider);
     final songs = ref.read(songsRepositoryProvider);
-    final meta = job.meta;
+    var meta = job.meta;
     final id = meta.videoId;
 
     // Checked again right before downloading: the library may have changed
@@ -203,6 +209,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       if (await target.exists()) await target.delete();
       await partial.rename(target.path);
 
+      if (job.findArtwork && meta.artworkUrl == null) meta = await _withArtwork(api, paths, meta);
       final cover = await _ensureCover(api, paths, meta);
       await songs.insert(
         SongsCompanion.insert(
@@ -217,6 +224,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
           trackNumber: Value(meta.trackNumber),
           year: Value(meta.year),
           sourceTitle: Value(meta.rawTitle),
+          artworkUrl: Value(meta.artworkUrl),
         ),
       );
       _update(id, (j) => j.copyWith(status: DownloadStatus.done));
@@ -229,11 +237,24 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     }
   }
 
+  /// [meta] with the cover URL the server finds for the video, unless the
+  /// album cover is already on this device. Never fails.
+  Future<TrackMetadata> _withArtwork(LpApi api, AppPaths paths, TrackMetadata meta) async {
+    if (await _existingAlbumCover(paths, meta.albumId) != null) return meta;
+    try {
+      final found = (await api.metadata(meta.videoId)).artworkUrl;
+      return found == null ? meta : meta.copyWithArtwork(found);
+    } catch (e) {
+      debugPrint('No cover found for ${meta.videoId}: $e');
+      return meta;
+    }
+  }
+
   /// One cover per album (shared by its songs), else one per video.
   /// A missing cover never fails the download.
   Future<String?> _ensureCover(LpApi api, AppPaths paths, TrackMetadata meta) async {
     final url = meta.artworkUrl;
-    if (url == null) return null;
+    if (url == null) return _existingAlbumCover(paths, meta.albumId);
     final ext = switch (Uri.tryParse(url)?.path.split('.').last.toLowerCase()) {
       'png' => 'png',
       'webp' => 'webp',
@@ -251,6 +272,17 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       await _deleteQuietly(file);
       return null;
     }
+  }
+
+  /// The cover already downloaded for album [albumId], whatever its format.
+  static Future<String?> _existingAlbumCover(AppPaths paths, String? albumId) async {
+    if (albumId == null) return null;
+    for (final ext in const ['jpg', 'png', 'webp']) {
+      final relative = AppPaths.relative(AppPaths.coversDir, 'album_$albumId.$ext');
+      final file = File(paths.absolute(relative));
+      if (await file.exists() && await file.length() > 0) return relative;
+    }
+    return null;
   }
 
   static Future<void> _deleteQuietly(File file) async {

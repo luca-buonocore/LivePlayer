@@ -73,6 +73,13 @@ abstract class LpApi {
 
   /// Downloads a cover image from a public URL into [target].
   Future<void> downloadImage(String url, File target);
+
+  /// Library sync between the devices of an account (server: sync.py).
+  Future<Map<String, Object?>> sync(Map<String, Object?> body);
+
+  /// Playlist pictures, stored on the server by SHA-256 ([coverId]).
+  Future<void> uploadSyncCover(String coverId, List<int> bytes);
+  Future<void> downloadSyncCover(String coverId, File target);
 }
 
 /// Used while the server is not configured: every call fails politely.
@@ -104,6 +111,12 @@ class UnconfiguredApi implements LpApi {
   }) async => _fail();
   @override
   Future<void> downloadImage(String url, File target) async => _fail();
+  @override
+  Future<Map<String, Object?>> sync(Map<String, Object?> body) async => _fail();
+  @override
+  Future<void> uploadSyncCover(String coverId, List<int> bytes) async => _fail();
+  @override
+  Future<void> downloadSyncCover(String coverId, File target) async => _fail();
 }
 
 class HttpLpApi implements LpApi {
@@ -153,6 +166,18 @@ class HttpLpApi implements LpApi {
     }
     _checkStatus(res.statusCode, res.body);
     return jsonDecode(utf8.decode(res.bodyBytes));
+  }
+
+  Future<http.Response> _send(Future<http.Response> Function() request, Duration timeout) async {
+    try {
+      return await request().timeout(timeout);
+    } on TimeoutException {
+      throw const ApiException(ApiErrorKind.unreachable, 'timeout');
+    } on SocketException catch (e) {
+      throw ApiException(ApiErrorKind.unreachable, e.message);
+    } on http.ClientException catch (e) {
+      throw ApiException(ApiErrorKind.unreachable, e.message);
+    }
   }
 
   static void _checkStatus(int status, [String? body]) {
@@ -291,6 +316,39 @@ class HttpLpApi implements LpApi {
     } on Exception catch (e) {
       throw ApiException(ApiErrorKind.unreachable, '$e');
     }
+    _checkStatus(res.statusCode);
+    await target.writeAsBytes(res.bodyBytes, flush: true);
+  }
+
+  @override
+  Future<Map<String, Object?>> sync(Map<String, Object?> body) async {
+    final res = await _send(
+      () => _client.post(
+        _uri('/sync'),
+        headers: {..._headers, 'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      ),
+      _longTimeout,
+    );
+    _checkStatus(res.statusCode, res.body);
+    return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, Object?>;
+  }
+
+  @override
+  Future<void> uploadSyncCover(String coverId, List<int> bytes) async {
+    final res = await _send(
+      () => _client.put(_uri('/sync/covers/$coverId'), headers: _headers, body: bytes),
+      _longTimeout,
+    );
+    _checkStatus(res.statusCode, res.body);
+  }
+
+  @override
+  Future<void> downloadSyncCover(String coverId, File target) async {
+    final res = await _send(
+      () => _client.get(_uri('/sync/covers/$coverId'), headers: _headers),
+      _longTimeout,
+    );
     _checkStatus(res.statusCode);
     await target.writeAsBytes(res.bodyBytes, flush: true);
   }

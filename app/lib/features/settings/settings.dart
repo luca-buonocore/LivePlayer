@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/db/database.dart' show newUid;
 import '../../data/remote/lp_api.dart';
 
 /// What to do when a downloaded song belongs to an album.
@@ -21,22 +22,60 @@ enum AlbumPrompt {
       values.firstWhere((v) => v.name == name, orElse: () => ask);
 }
 
+/// When the songs added on the other devices of the account are downloaded.
+enum AutoDownload {
+  /// As soon as the server is reachable (default).
+  always,
+
+  /// Only on Wi-Fi (or cable), not on mobile data.
+  wifi,
+
+  /// Never by itself: only with "Scarica ora".
+  never;
+
+  static AutoDownload parse(String? name) =>
+      values.firstWhere((v) => v.name == name, orElse: () => always);
+}
+
 @immutable
 class AppSettings {
-  const AppSettings({this.serverUrl = '', this.apiKey = '', this.albumPrompt = AlbumPrompt.ask});
+  const AppSettings({
+    this.serverUrl = '',
+    this.apiKey = '',
+    this.albumPrompt = AlbumPrompt.ask,
+    this.accountName = '',
+    this.autoDownload = AutoDownload.always,
+    this.deviceId = '',
+  });
 
   final String serverUrl;
   final String apiKey;
   final AlbumPrompt albumPrompt;
 
-  bool get isServerConfigured => serverUrl.isNotEmpty && apiKey.isNotEmpty;
+  /// Sync account ("Luca"); empty = not signed in, nothing is synced.
+  final String accountName;
+  final AutoDownload autoDownload;
 
-  AppSettings copyWith({String? serverUrl, String? apiKey, AlbumPrompt? albumPrompt}) =>
-      AppSettings(
-        serverUrl: serverUrl ?? this.serverUrl,
-        apiKey: apiKey ?? this.apiKey,
-        albumPrompt: albumPrompt ?? this.albumPrompt,
-      );
+  /// Random id of this installation, generated once.
+  final String deviceId;
+
+  bool get isServerConfigured => serverUrl.isNotEmpty && apiKey.isNotEmpty;
+  bool get isSignedIn => accountName.isNotEmpty;
+
+  AppSettings copyWith({
+    String? serverUrl,
+    String? apiKey,
+    AlbumPrompt? albumPrompt,
+    String? accountName,
+    AutoDownload? autoDownload,
+  }) => AppSettings(
+    serverUrl: serverUrl ?? this.serverUrl,
+    apiKey: apiKey ?? this.apiKey,
+    albumPrompt: albumPrompt ?? this.albumPrompt,
+    accountName: accountName ?? this.accountName,
+    autoDownload: autoDownload ?? this.autoDownload,
+    deviceId: deviceId,
+  );
 }
 
 /// Persists the settings: the API key in the secure storage (Keychain on
@@ -45,6 +84,9 @@ class SettingsStore {
   static const _serverUrlKey = 'server_url';
   static const _albumPromptKey = 'album_prompt';
   static const _apiKeyKey = 'api_key';
+  static const _accountKey = 'account_name';
+  static const _autoDownloadKey = 'auto_download';
+  static const _deviceIdKey = 'device_id';
 
   final _secure = const FlutterSecureStorage();
 
@@ -56,10 +98,18 @@ class SettingsStore {
     } catch (e) {
       debugPrint('Secure storage not readable: $e');
     }
+    var deviceId = prefs.getString(_deviceIdKey) ?? '';
+    if (deviceId.isEmpty) {
+      deviceId = newUid();
+      await prefs.setString(_deviceIdKey, deviceId);
+    }
     return AppSettings(
       serverUrl: prefs.getString(_serverUrlKey) ?? '',
       apiKey: apiKey ?? '',
       albumPrompt: AlbumPrompt.parse(prefs.getString(_albumPromptKey)),
+      accountName: prefs.getString(_accountKey) ?? '',
+      autoDownload: AutoDownload.parse(prefs.getString(_autoDownloadKey)),
+      deviceId: deviceId,
     );
   }
 
@@ -67,6 +117,8 @@ class SettingsStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_serverUrlKey, s.serverUrl);
     await prefs.setString(_albumPromptKey, s.albumPrompt.name);
+    await prefs.setString(_accountKey, s.accountName);
+    await prefs.setString(_autoDownloadKey, s.autoDownload.name);
     await _secure.write(key: _apiKeyKey, value: s.apiKey);
   }
 }
@@ -92,6 +144,13 @@ class SettingsController extends Notifier<AppSettings> {
       update(state.copyWith(serverUrl: HttpLpApi.normalizeBaseUrl(url), apiKey: apiKey.trim()));
 
   Future<void> setAlbumPrompt(AlbumPrompt prompt) => update(state.copyWith(albumPrompt: prompt));
+
+  /// Signs in to (or with '' out of) a sync account.
+  Future<void> setAccount(String name) => update(
+    state.copyWith(accountName: name.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ')),
+  );
+
+  Future<void> setAutoDownload(AutoDownload value) => update(state.copyWith(autoDownload: value));
 }
 
 /// The server API for the current settings.

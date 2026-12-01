@@ -21,9 +21,7 @@ void main() {
     final queue = const QueueState<String>()
         .replace(songs, startIndex: 2)
         .withRepeat(QueueRepeat.all);
-    final saved = roundTrip(
-      QueueSnapshot.of(queue, idOf, position: const Duration(seconds: 42)),
-    );
+    final saved = roundTrip(QueueSnapshot.of(queue, idOf, position: const Duration(seconds: 42)));
     final (restored, position) = saved.restore(library())!;
     expect([for (final e in restored.entries) e.item], songs);
     expect(restored.current!.item, 'C');
@@ -33,9 +31,7 @@ void main() {
   });
 
   test('shuffled queue keeps play order and original order', () {
-    final queue = const QueueState<String>()
-        .withShuffle(true)
-        .replace(songs, startIndex: 1);
+    final queue = const QueueState<String>().withShuffle(true).replace(songs, startIndex: 1);
     final (restored, _) = roundTrip(QueueSnapshot.of(queue, idOf)).restore(library())!;
     expect(restored.shuffle, isTrue);
     expect([for (final e in restored.entries) e.item], [for (final e in queue.entries) e.item]);

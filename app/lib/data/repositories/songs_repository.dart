@@ -3,6 +3,12 @@ import 'package:drift/drift.dart';
 import '../db/database.dart';
 import 'playlists_repository.dart';
 
+/// Values of [SyncTombstones.kind].
+abstract final class SyncKind {
+  static const song = 'song';
+  static const playlist = 'playlist';
+}
+
 class SongsRepository {
   SongsRepository(this._db, this._playlists);
   final AppDatabase _db;
@@ -48,9 +54,15 @@ class SongsRepository {
         artist: Value(artist),
         album: Value(album),
         albumId: album == current.album ? const Value.absent() : const Value(null),
+        updatedAt: Value(DateTime.now()),
       ),
     );
   }
+
+  /// Applies a change made on another device, keeping its time (so it is
+  /// not sent back as a new change).
+  Future<void> applyRemote(int songId, SongsCompanion fields) =>
+      (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(fields);
 
   /// Whether a song other than [exceptSongId] uses [coverPath]
   /// (songs of the same album share the cover file).
@@ -63,11 +75,37 @@ class SongsRepository {
     return row != null;
   }
 
-  Future<Song> insert(SongsCompanion song) => _db.into(_db.songs).insertReturning(song);
+  /// Adds a song. A downloaded song cancels an earlier deletion of the same
+  /// video, so it comes back on the other devices too.
+  Future<Song> insert(SongsCompanion song) => _db.transaction(() async {
+    final youtubeId = song.youtubeId.present ? song.youtubeId.value : null;
+    if (youtubeId != null) {
+      await (_db.delete(
+        _db.syncTombstones,
+      )..where((t) => t.kind.equals(SyncKind.song) & t.key.equals(youtubeId))).go();
+    }
+    return _db.into(_db.songs).insertReturning(song);
+  });
 
   /// Deletes the record, its playlist entries and any persisted queue items.
   /// Files on disk are handled by the caller (LibraryService).
-  Future<void> delete(int songId) => _db.transaction(() async {
+  ///
+  /// A downloaded song leaves a tombstone so the deletion reaches the other
+  /// devices; [deletedAt] is the time of a deletion made on another device.
+  Future<void> delete(int songId, {DateTime? deletedAt}) => _db.transaction(() async {
+    final song = await getById(songId);
+    final youtubeId = song?.youtubeId;
+    if (youtubeId != null) {
+      await _db
+          .into(_db.syncTombstones)
+          .insertOnConflictUpdate(
+            SyncTombstonesCompanion.insert(
+              kind: SyncKind.song,
+              key: youtubeId,
+              deletedAt: deletedAt ?? DateTime.now(),
+            ),
+          );
+    }
     await _playlists.removeSongEverywhere(songId);
     await (_db.delete(_db.queueItems)..where((t) => t.songId.equals(songId))).go();
     await (_db.delete(_db.songs)..where((t) => t.id.equals(songId))).go();

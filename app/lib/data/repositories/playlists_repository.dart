@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/list_utils.dart';
 import '../db/database.dart';
+import 'songs_repository.dart' show SyncKind;
 
 class PlaylistSummary {
   const PlaylistSummary(this.playlist, this.songCount);
@@ -48,8 +49,11 @@ class PlaylistsRepository {
   Stream<Playlist?> watchPlaylist(int id) =>
       (_db.select(_playlists)..where((t) => t.id.equals(id))).watchSingleOrNull();
 
-  Future<int> create(String name) =>
-      _db.into(_playlists).insert(PlaylistsCompanion.insert(name: name.trim()));
+  Future<int> create(String name) => _db
+      .into(_playlists)
+      .insert(PlaylistsCompanion.insert(name: name.trim(), uid: Value(newUid())));
+
+  Future<List<Playlist>> getAll() => _db.select(_playlists).get();
 
   Future<void> rename(int id, String name) =>
       (_db.update(_playlists)..where((t) => t.id.equals(id))).write(
@@ -57,13 +61,70 @@ class PlaylistsRepository {
       );
 
   /// Sets (or with null removes) the playlist picture.
-  Future<void> setCover(int id, String? coverPath) => (_db.update(
-    _playlists,
-  )..where((t) => t.id.equals(id))).write(PlaylistsCompanion(coverPath: Value(coverPath)));
+  Future<void> setCover(int id, String? coverPath) =>
+      (_db.update(_playlists)..where((t) => t.id.equals(id))).write(
+        PlaylistsCompanion(coverPath: Value(coverPath), updatedAt: Value(DateTime.now())),
+      );
 
-  Future<void> delete(int id) => _db.transaction(() async {
+  /// Deletes the playlist. It leaves a tombstone so the deletion reaches the
+  /// other devices; [deletedAt] is the time of a deletion made on another one.
+  Future<void> delete(int id, {DateTime? deletedAt}) => _db.transaction(() async {
+    final playlist = await (_db.select(
+      _playlists,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    final uid = playlist?.uid;
+    if (uid != null) {
+      await _db
+          .into(_db.syncTombstones)
+          .insertOnConflictUpdate(
+            SyncTombstonesCompanion.insert(
+              kind: SyncKind.playlist,
+              key: uid,
+              deletedAt: deletedAt ?? DateTime.now(),
+            ),
+          );
+    }
     await (_db.delete(_entries)..where((t) => t.playlistId.equals(id))).go();
     await (_db.delete(_playlists)..where((t) => t.id.equals(id))).go();
+  });
+
+  /// Creates or overwrites the playlist [uid] as it is on another device,
+  /// with its time (so it is not sent back as a new change). Returns its id.
+  Future<int> applyRemote({
+    required String uid,
+    required String name,
+    required List<int> songIds,
+    required DateTime updatedAt,
+    Value<String?> coverPath = const Value.absent(),
+  }) => _db.transaction(() async {
+    final existing = await (_db.select(
+      _playlists,
+    )..where((t) => t.uid.equals(uid))).getSingleOrNull();
+    final int id;
+    if (existing == null) {
+      id = await _db
+          .into(_playlists)
+          .insert(
+            PlaylistsCompanion.insert(
+              name: name,
+              uid: Value(uid),
+              coverPath: coverPath,
+              updatedAt: Value(updatedAt),
+            ),
+          );
+    } else {
+      id = existing.id;
+      await (_db.update(_playlists)..where((t) => t.id.equals(id))).write(
+        PlaylistsCompanion(name: Value(name), coverPath: coverPath, updatedAt: Value(updatedAt)),
+      );
+      await (_db.delete(_entries)..where((t) => t.playlistId.equals(id))).go();
+    }
+    for (var i = 0; i < songIds.length; i++) {
+      await _db
+          .into(_entries)
+          .insert(PlaylistSongsCompanion.insert(playlistId: id, songId: songIds[i], position: i));
+    }
+    return id;
   });
 
   // -- entries -----------------------------------------------------------------
@@ -89,7 +150,10 @@ class PlaylistsRepository {
   ];
 
   /// Appends [songId] at the end of the playlist.
-  Future<void> addSong(int playlistId, int songId) => _db.transaction(() async {
+  Future<void> addSong(int playlistId, int songId) => addSongs(playlistId, [songId]);
+
+  /// Appends [songIds] (e.g. a whole album) at the end, in this order.
+  Future<void> addSongs(int playlistId, List<int> songIds) => _db.transaction(() async {
     final count = _entries.id.count();
     final current =
         await (_db.selectOnly(_entries)
@@ -97,11 +161,17 @@ class PlaylistsRepository {
               ..where(_entries.playlistId.equals(playlistId)))
             .map((r) => r.read(count) ?? 0)
             .getSingle();
-    await _db
-        .into(_entries)
-        .insert(
-          PlaylistSongsCompanion.insert(playlistId: playlistId, songId: songId, position: current),
-        );
+    for (var i = 0; i < songIds.length; i++) {
+      await _db
+          .into(_entries)
+          .insert(
+            PlaylistSongsCompanion.insert(
+              playlistId: playlistId,
+              songId: songIds[i],
+              position: current + i,
+            ),
+          );
+    }
     await _touch(playlistId);
   });
 

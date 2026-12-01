@@ -2,13 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/features/search/search_logic.dart';
 
-Song song(int id, String title, String artist) => Song(
-  id: id,
-  title: title,
-  artist: artist,
-  filePath: 'songs/$id.m4a',
-  addedAt: DateTime(2026),
-);
+Song song(int id, String title, String artist) =>
+    Song(id: id, title: title, artist: artist, filePath: 'songs/$id.m4a', addedAt: DateTime(2026));
 
 void main() {
   final library = [

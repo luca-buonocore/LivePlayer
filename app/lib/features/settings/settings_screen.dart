@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme.dart';
 import '../../data/remote/lp_api.dart';
 import '../downloads/download_flow.dart';
+import '../sync/account_section.dart';
 import 'settings.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -75,6 +76,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          const _Header('Account'),
+          const AccountSection(),
+          const SizedBox(height: 28),
           const _Header('Server'),
           const Text(
             'Il server di casa cerca e scarica la musica. Indirizzo di esempio: '

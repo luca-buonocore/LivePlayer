@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 server/.env
 server/.cache/
+server/data/
 
 # Flutter / app
 app/.dart_tool/

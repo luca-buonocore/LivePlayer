@@ -8,6 +8,7 @@ import 'features/player/mini_player.dart';
 import 'features/player/player_controller.dart';
 import 'features/playlists/playlists_screen.dart';
 import 'features/search/search_screen.dart';
+import 'features/sync/sync_engine.dart';
 import 'providers.dart';
 
 class LivePlayerApp extends StatelessWidget {
@@ -50,6 +51,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       final songs = next.value;
       if (songs != null) ref.read(playerControllerProvider.notifier).refreshSongs(songs);
     });
+    // Library sync with the other devices of the account (kept alive here).
+    if (ref.read(syncAutoStartProvider)) ref.listen(syncEngineProvider, (_, _) {});
 
     return PopScope(
       canPop: false,

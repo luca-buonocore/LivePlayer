@@ -30,6 +30,15 @@ class Songs extends Table {
   /// Original YouTube title ("Moonlight (Official Audio)"). Kept so that a
   /// cleaned or edited title never makes a song impossible to find.
   TextColumn get sourceTitle => text().nullable()();
+
+  // -- since schema v4 (sync) ---------------------------------------------------
+
+  /// Last change of the synced fields (title, artist, album, ...); null =
+  /// never changed since [addedAt]. Used for last-writer-wins between devices.
+  DateTimeColumn get updatedAt => dateTime().nullable()();
+
+  /// Catalog cover URL, so other devices can download the same cover.
+  TextColumn get artworkUrl => text().nullable()();
 }
 
 class Playlists extends Table {
@@ -40,6 +49,23 @@ class Playlists extends Table {
   TextColumn get coverPath => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Random id shared by the copies of this playlist on every device (v4).
+  /// Always set by the app; nullable only because SQLite cannot add a
+  /// NOT NULL column without a constant default.
+  TextColumn get uid => text().nullable()();
+}
+
+/// Things deleted on this device, so the deletion reaches the other devices
+/// of the account (v4). [kind] is 'song' (key = YouTube id) or 'playlist'
+/// (key = playlist uid).
+class SyncTombstones extends Table {
+  TextColumn get kind => text()();
+  TextColumn get key => text()();
+  DateTimeColumn get deletedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {kind, key};
 }
 
 /// Ordered playlist entries. Positions are kept contiguous (0..n-1) per

@@ -12,6 +12,7 @@ import '../../widgets/song_tile.dart';
 import '../../data/remote/remote_models.dart';
 import '../player/player_controller.dart';
 import '../search/remote_album_screen.dart';
+import 'album_actions.dart';
 import 'library_logic.dart';
 
 /// One album of the library, songs in track order.
@@ -44,20 +45,17 @@ class AlbumScreen extends ConsumerWidget {
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           actions: [
-            PopupMenuButton<String>(
+            IconButton(
               tooltip: 'Altro',
               icon: const Icon(Icons.more_vert_outlined),
-              onSelected: (_) async {
-                if (await deleteAlbumWithConfirm(context, ref, album) && context.mounted) {
-                  Navigator.of(context).maybePop();
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(album.isLoose ? 'Elimina tutti i brani singoli' : 'Elimina album'),
-                ),
-              ],
+              onPressed: () => showAlbumActions(
+                context,
+                ref,
+                album,
+                onDeleted: () {
+                  if (context.mounted) Navigator.of(context).maybePop();
+                },
+              ),
             ),
           ],
         ),

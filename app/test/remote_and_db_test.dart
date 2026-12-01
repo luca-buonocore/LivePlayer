@@ -110,7 +110,7 @@ void main() {
     await db.close();
   });
 
-  test('migration v1 → v3 keeps songs and playlists and adds the new columns', () async {
+  test('migration v1 → v4 keeps songs and playlists and adds the new columns', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -135,6 +135,9 @@ void main() {
     final playlist = (await db.select(db.playlists).get()).single;
     expect(playlist.name, 'Mix');
     expect(playlist.coverPath, isNull);
+    expect(playlist.uid, hasLength(20));
+    expect(song.updatedAt, isNull);
+    expect(await db.select(db.syncTombstones).get(), isEmpty);
     await db.close();
   });
 }

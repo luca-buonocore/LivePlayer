@@ -1,0 +1,227 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liveplayer/core/app_paths.dart';
+import 'package:liveplayer/data/db/database.dart';
+import 'package:liveplayer/features/downloads/download_manager.dart';
+import 'package:liveplayer/features/search/search_history.dart';
+import 'package:liveplayer/features/settings/settings.dart';
+import 'package:liveplayer/features/sync/sync_engine.dart';
+import 'package:liveplayer/providers.dart';
+
+import 'fake_api.dart';
+
+/// One phone, PC, ... signed in to the same account, with its own storage.
+class Device {
+  Device(this.name, FakeSyncServer server, {this.autoDownload = AutoDownload.always}) {
+    api.syncServer = server;
+  }
+
+  final String name;
+  final AutoDownload autoDownload;
+  final api = FakeLpApi();
+  late final Directory root;
+  late final AppDatabase db;
+  late final ProviderContainer container;
+  bool onWifi = true;
+
+  Future<void> open() async {
+    root = await Directory.systemTemp.createTemp('lp_sync_$name');
+    await Directory('${root.path}/songs').create();
+    await Directory('${root.path}/covers').create();
+    db = AppDatabase(NativeDatabase.memory());
+    container = ProviderContainer(
+      overrides: [
+        appPathsProvider.overrideWithValue(AppPaths(root)),
+        databaseProvider.overrideWithValue(db),
+        apiProvider.overrideWithValue(api),
+        initialSettingsProvider.overrideWithValue(
+          AppSettings(
+            serverUrl: 'http://server',
+            apiKey: 'key',
+            accountName: 'Luca',
+            autoDownload: autoDownload,
+            deviceId: 'device-$name',
+          ),
+        ),
+        syncRemoveFromQueueProvider.overrideWithValue((_) async {}),
+        unmeteredNetworkProvider.overrideWithValue(() async => onWifi),
+      ],
+    );
+  }
+
+  Future<void> close() async {
+    container.dispose();
+    await db.close();
+    await root.delete(recursive: true);
+  }
+
+  SyncEngine get engine => container.read(syncEngineProvider.notifier);
+  SyncStatus get status => container.read(syncEngineProvider);
+
+  /// Syncs and waits for the downloads it started.
+  Future<void> sync() async {
+    await engine.syncNow();
+    for (var i = 0; i < 400; i++) {
+      if (!container.read(downloadManagerProvider).any((j) => j.isActive)) break;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  }
+
+  Future<List<Song>> songs() => container.read(songsRepositoryProvider).getAll();
+
+  Future<Song> addSong(String id, {String? title}) async {
+    await File('${root.path}/songs/$id.m4a').writeAsBytes([1]);
+    return container
+        .read(songsRepositoryProvider)
+        .insert(
+          SongsCompanion.insert(
+            youtubeId: Value(id),
+            title: title ?? 'Brano $id',
+            artist: 'Lazza',
+            filePath: 'songs/$id.m4a',
+            album: const Value('SIRIO'),
+            albumId: const Value('500'),
+          ),
+        );
+  }
+
+  Future<List<String>> playlistSongs(String name) async {
+    final repo = container.read(playlistsRepositoryProvider);
+    final playlist = (await repo.getAll()).singleWhere((p) => p.name == name);
+    return [for (final e in await repo.getEntries(playlist.id)) e.song.youtubeId!];
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late FakeSyncServer server;
+  late Device phone;
+  late Device pc;
+
+  setUp(() async {
+    server = FakeSyncServer();
+    phone = Device('phone', server);
+    pc = Device('pc', server);
+    await phone.open();
+    await pc.open();
+  });
+
+  tearDown(() async {
+    await phone.close();
+    await pc.close();
+  });
+
+  test('songs and playlists added on one device are downloaded on the other', () async {
+    final a = await phone.addSong('aaaaaaaaaaa');
+    final b = await phone.addSong('bbbbbbbbbbb');
+    final playlists = phone.container.read(playlistsRepositoryProvider);
+    final mix = await playlists.create('Mix');
+    await playlists.addSongs(mix, [b.id, a.id]);
+    await phone.sync();
+
+    await pc.sync();
+    expect({for (final s in await pc.songs()) s.youtubeId}, {'aaaaaaaaaaa', 'bbbbbbbbbbb'});
+    expect(pc.api.downloadCalls.toSet(), {'aaaaaaaaaaa', 'bbbbbbbbbbb'});
+    // The playlist is complete once its songs have arrived.
+    await pc.sync();
+    expect(await pc.playlistSongs('Mix'), ['bbbbbbbbbbb', 'aaaaaaaaaaa']);
+    expect(pc.status.devices, hasLength(2));
+    expect(pc.status.missing, 0);
+  });
+
+  test('a deletion reaches the other device, also inside playlists', () async {
+    await phone.addSong('aaaaaaaaaaa');
+    await phone.addSong('bbbbbbbbbbb');
+    await phone.sync();
+    await pc.sync();
+    await pc.sync();
+
+    final song = (await pc.songs()).firstWhere((s) => s.youtubeId == 'aaaaaaaaaaa');
+    // Deletions are compared to the second.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await pc.container.read(libraryServiceProvider).deleteSong(song);
+    await pc.sync();
+
+    await phone.sync();
+    expect([for (final s in await phone.songs()) s.youtubeId], ['bbbbbbbbbbb']);
+    // And it is not downloaded again anywhere.
+    await pc.sync();
+    expect([for (final s in await pc.songs()) s.youtubeId], ['bbbbbbbbbbb']);
+  });
+
+  test('edits and search history travel too', () async {
+    final a = await phone.addSong('aaaaaaaaaaa');
+    await phone.sync();
+    await pc.sync();
+
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await phone.container
+        .read(songsRepositoryProvider)
+        .updateInfo(a.id, title: 'Cenere', artist: 'Lazza', album: 'SIRIO');
+    phone.container.read(searchHistoryProvider.notifier).add('sfera ebbasta');
+    await phone.sync();
+    await pc.sync();
+
+    expect((await pc.songs()).single.title, 'Cenere');
+    expect(pc.container.read(searchHistoryProvider), ['sfera ebbasta']);
+  });
+
+  test('on mobile data with "only Wi-Fi" nothing is downloaded by itself', () async {
+    final tablet = Device('tablet', server, autoDownload: AutoDownload.wifi);
+    await tablet.open();
+    addTearDown(tablet.close);
+    tablet.onWifi = false;
+
+    await phone.addSong('aaaaaaaaaaa');
+    await phone.sync();
+    await tablet.sync();
+    expect(await tablet.songs(), isEmpty);
+    expect(tablet.status.missing, 1);
+
+    // "Scarica ora".
+    expect(await tablet.engine.downloadMissing(), 1);
+    await tablet.sync();
+    expect([for (final s in await tablet.songs()) s.youtubeId], ['aaaaaaaaaaa']);
+  });
+
+  test('a local playlist edit keeps the songs still downloading elsewhere', () async {
+    final a = await phone.addSong('aaaaaaaaaaa');
+    final b = await phone.addSong('bbbbbbbbbbb');
+    final repo = phone.container.read(playlistsRepositoryProvider);
+    final mix = await repo.create('Mix');
+    await repo.addSongs(mix, [a.id, b.id]);
+    await phone.sync();
+
+    // The PC gets the playlist while b is not downloaded yet.
+    pc.api.failingVideos.add('bbbbbbbbbbb');
+    await pc.sync();
+    await pc.sync();
+    expect(await pc.playlistSongs('Mix'), ['aaaaaaaaaaa']);
+
+    // Renaming it on the PC must not drop b for everyone.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    final pcRepo = pc.container.read(playlistsRepositoryProvider);
+    final pcMix = (await pcRepo.getAll()).single;
+    await pcRepo.rename(pcMix.id, 'Mix 2');
+    await pc.sync();
+    await phone.sync();
+    expect(await phone.playlistSongs('Mix 2'), ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+  });
+
+  test('server unreachable: a clear error, nothing lost', () async {
+    phone.api.syncFails = true;
+    await phone.addSong('aaaaaaaaaaa');
+    await phone.sync();
+    expect(phone.status.error, contains('non raggiungibile'));
+
+    phone.api.syncFails = false;
+    await phone.sync();
+    expect(phone.status.error, isNull);
+    expect(server.songs.keys, ['aaaaaaaaaaa']);
+  });
+}

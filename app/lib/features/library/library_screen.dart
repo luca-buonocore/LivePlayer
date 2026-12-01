@@ -10,10 +10,10 @@ import '../../widgets/cover_art.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/lp_logo.dart';
-import '../../widgets/song_actions.dart';
 import '../downloads/downloads_screen.dart';
 import '../player/player_controller.dart';
 import '../settings/settings_screen.dart';
+import 'album_actions.dart';
 import 'album_screen.dart';
 import 'library_logic.dart';
 
@@ -146,43 +146,7 @@ class _AlbumCard extends ConsumerWidget {
     );
   }
 
-  void _showActions(BuildContext context, WidgetRef ref) {
-    final player = ref.read(playerControllerProvider.notifier);
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.play_arrow_outlined),
-              title: const Text('Riproduci'),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                player.playSongs(album.songs, shuffle: false);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.shuffle_outlined),
-              title: const Text('Riproduci in ordine casuale'),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                player.playSongs(album.songs, shuffle: true);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline_outlined, color: Colors.redAccent),
-              title: Text(album.isLoose ? 'Elimina tutti i brani singoli' : 'Elimina album'),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                deleteAlbumWithConfirm(context, ref, album);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  void _showActions(BuildContext context, WidgetRef ref) => showAlbumActions(context, ref, album);
 }
 
 class _LooseCover extends StatelessWidget {

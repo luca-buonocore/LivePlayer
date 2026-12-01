@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -6,7 +8,16 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [Songs, Playlists, PlaylistSongs, QueueItems, PlayerSnapshots])
+/// Random URL-safe id (playlist uids, device id).
+String newUid() {
+  final random = Random.secure();
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return List.generate(20, (_) => chars[random.nextInt(chars.length)]).join();
+}
+
+@DriftDatabase(
+  tables: [Songs, Playlists, PlaylistSongs, QueueItems, PlayerSnapshots, SyncTombstones],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -19,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -34,6 +45,17 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.addColumn(playlists, playlists.coverPath);
+      }
+      if (from < 4) {
+        await m.addColumn(songs, songs.updatedAt);
+        await m.addColumn(songs, songs.artworkUrl);
+        await m.addColumn(playlists, playlists.uid);
+        await m.createTable(syncTombstones);
+        for (final p in await select(playlists).get()) {
+          await (update(
+            playlists,
+          )..where((t) => t.id.equals(p.id))).write(PlaylistsCompanion(uid: Value(newUid())));
+        }
       }
     },
     beforeOpen: (details) async {

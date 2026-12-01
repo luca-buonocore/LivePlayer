@@ -15,7 +15,7 @@ from collections.abc import AsyncIterator
 from urllib.parse import quote
 
 import yt_dlp.version
-from fastapi import Depends, FastAPI, HTTPException, Path as PathParam, Query
+from fastapi import Depends, FastAPI, HTTPException, Path as PathParam, Query, Request
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -26,6 +26,14 @@ from .catalog import CatalogClient, DeezerClient, MetadataService
 from .pictures import ArtistPictures
 from .config import Settings
 from .models import AlbumInfo, AlbumSummary, ArtistPicture, ArtistSummary, Health, SearchResult, TrackInfo, TrackMetadata
+from .sync import (
+    COVER_ID_PATTERN,
+    MAX_COVER_BYTES,
+    InvalidAccount,
+    SyncRequest,
+    SyncResponse,
+    SyncStore,
+)
 from .ytdl import VIDEO_ID_PATTERN, AudioSource, TrackUnavailable, UpstreamError, YtDlpSource
 
 log = logging.getLogger("liveplayer_server")
@@ -66,6 +74,7 @@ def create_app(
         catalog or DeezerClient(),
         lambda query, limit: source.search(query, limit),
     )
+    sync_store = SyncStore(settings.sync_dir)
     pictures = ArtistPictures(
         lambda query, limit: source.search(query, limit),
         lambda channel_id: source.channel_avatar(channel_id),
@@ -228,5 +237,34 @@ def create_app(
                 "X-LP-Duration, X-LP-Thumbnail, X-LP-Ext, Content-Length",
             },
         )
+
+    @app.post("/sync", response_model=SyncResponse, dependencies=protected)
+    async def sync(request: SyncRequest) -> SyncResponse:
+        """Merges a device's library changes into its account and returns
+        what changed on the other devices since `since`."""
+        try:
+            return await run_in_threadpool(sync_store.sync, request)
+        except InvalidAccount as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.put("/sync/covers/{cover_id}", status_code=204, dependencies=protected)
+    async def put_cover(
+        request: Request, cover_id: str = PathParam(pattern=COVER_ID_PATTERN)
+    ) -> None:
+        """Stores a playlist picture; its id is the SHA-256 of the bytes."""
+        data = await request.body()
+        if not data or len(data) > MAX_COVER_BYTES:
+            raise HTTPException(status_code=413, detail="Picture empty or too large")
+        try:
+            await run_in_threadpool(sync_store.save_cover, cover_id, data)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get("/sync/covers/{cover_id}", dependencies=protected)
+    async def get_cover(cover_id: str = PathParam(pattern=COVER_ID_PATTERN)) -> FileResponse:
+        path = sync_store.cover_path(cover_id)
+        if path is None:
+            raise HTTPException(status_code=404, detail="Picture not found")
+        return FileResponse(path, media_type="application/octet-stream")
 
     return app

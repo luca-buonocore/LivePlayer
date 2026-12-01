@@ -156,9 +156,15 @@ void main() {
   });
 
   test('a queued song that reaches the library meanwhile is skipped', () async {
-    await db.into(db.songs).insert(
-      SongsCompanion.insert(title: 'Moonlight', artist: 'Sfera Ebbasta', filePath: 'songs/x.m4a'),
-    );
+    await db
+        .into(db.songs)
+        .insert(
+          SongsCompanion.insert(
+            title: 'Moonlight',
+            artist: 'Sfera Ebbasta',
+            filePath: 'songs/x.m4a',
+          ),
+        );
     // Bypass the enqueue check to simulate the race.
     container.read(downloadManagerProvider.notifier).state = [
       DownloadJob(meta: named('aaaaaaaaaaa', 'Moonlight', 'Sfera Ebbasta')),

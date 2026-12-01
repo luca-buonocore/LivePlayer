@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:liveplayer/data/remote/lp_api.dart';
@@ -70,6 +71,87 @@ class FakeLpApi implements LpApi {
     imageCalls++;
     if (imagesFail) throw const ApiException(ApiErrorKind.unreachable);
     await target.writeAsBytes([1, 2, 3]);
+  }
+
+  /// Shared by the fake devices of a sync test.
+  FakeSyncServer syncServer = FakeSyncServer();
+  bool syncFails = false;
+
+  @override
+  Future<Map<String, Object?>> sync(Map<String, Object?> body) async {
+    if (syncFails) throw const ApiException(ApiErrorKind.unreachable);
+    return syncServer.sync(jsonDecode(jsonEncode(body)) as Map<String, Object?>);
+  }
+
+  @override
+  Future<void> uploadSyncCover(String coverId, List<int> bytes) async =>
+      syncServer.covers[coverId] = bytes;
+
+  @override
+  Future<void> downloadSyncCover(String coverId, File target) async {
+    final bytes = syncServer.covers[coverId];
+    if (bytes == null) throw const ApiException(ApiErrorKind.notFound);
+    await target.writeAsBytes(bytes);
+  }
+}
+
+/// Same rules as server/liveplayer_server/sync.py (one account).
+class FakeSyncServer {
+  int rev = 0;
+  final songs = <String, Map<String, Object?>>{};
+  final playlists = <String, Map<String, Object?>>{};
+  Map<String, Object?>? history;
+  final devices = <String, Map<String, Object?>>{};
+  final covers = <String, List<int>>{};
+  int calls = 0;
+
+  Map<String, Object?> sync(Map<String, Object?> body) {
+    calls++;
+    final since = (body['since']! as num).toInt();
+    final reset = since > rev;
+    final from = reset ? 0 : since;
+    final next = rev + 1;
+    var changed = false;
+    bool merge(Map<String, Map<String, Object?>> table, Object? incoming) {
+      var any = false;
+      for (final e in ((incoming as Map?) ?? const {}).entries) {
+        final item = Map<String, Object?>.from(e.value as Map);
+        final current = table[e.key];
+        if (current != null && (item['updatedAt']! as num) <= (current['updatedAt']! as num)) {
+          continue;
+        }
+        table[e.key as String] = {'deleted': false, ...item, 'rev': next};
+        any = true;
+      }
+      return any;
+    }
+
+    changed = merge(songs, body['songs']) | merge(playlists, body['playlists']);
+    final h = body['searchHistory'] as Map?;
+    if (h != null &&
+        (history == null || (h['updatedAt'] as num) > (history!['updatedAt']! as num))) {
+      history = {...h.cast<String, Object?>(), 'rev': next};
+      changed = true;
+    }
+    if (changed) rev = next;
+    final device = (body['device']! as Map).cast<String, Object?>();
+    devices[device['id']! as String] = {
+      ...device,
+      'lastSync': DateTime.now().millisecondsSinceEpoch,
+    };
+    Map<String, Object?> after(Map<String, Map<String, Object?>> table) => {
+      for (final e in table.entries)
+        if ((e.value['rev']! as num) > from) e.key: e.value,
+    };
+    return {
+      'account': body['account'],
+      'rev': rev,
+      'reset': reset,
+      'songs': after(songs),
+      'playlists': after(playlists),
+      'searchHistory': history != null && (history!['rev']! as num) > from ? history : null,
+      'devices': devices.values.toList(),
+    };
   }
 }
 
