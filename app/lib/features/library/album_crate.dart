@@ -68,14 +68,17 @@ class _AlbumCrateState extends State<AlbumCrate> {
             _lastWheel = now;
             _flip(event.scrollDelta.dy > 0 ? 1 : -1);
           },
-          // Scrolling up and down flips the records too (the natural
-          // gesture on a phone), anywhere on the page: dragging up brings
-          // the next record forward, like scrolling down a list.
+          // One gesture for both directions, anywhere on the page: scrolling
+          // up and down (the natural gesture on a phone; dragging up brings
+          // the next record forward, like scrolling down a list) and
+          // swiping sideways. The pager itself does not scroll, so no two
+          // gestures compete for the finger.
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onVerticalDragStart: (_) => _dragStart(),
-            onVerticalDragUpdate: (d) => _dragBy(d.delta.dy, perRecord: cover * 0.6),
-            onVerticalDragEnd: (d) => _dragEnd(d.velocity.pixelsPerSecond.dy),
+            onPanStart: (_) => _dragStart(),
+            onPanUpdate: (d) => _dragBy(d.delta, perRecord: cover * 0.6),
+            onPanEnd: (d) => _dragEnd(d.velocity.pixelsPerSecond),
+            onPanCancel: () => _dragEnd(Offset.zero),
             child: Column(
               children: [
                 const Spacer(),
@@ -96,25 +99,22 @@ class _AlbumCrateState extends State<AlbumCrate> {
                           ),
                         ),
                       ),
-                      // Gestures: an invisible pager on top of everything.
+                      // Taps: an invisible pager on top of everything (it
+                      // only holds the position; the drags are handled above).
                       Positioned.fill(
-                        child: ScrollConfiguration(
-                          // Drag with the mouse too, not only touch.
-                          behavior: ScrollConfiguration.of(context)
-                              .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
-                          child: PageView.builder(
-                            controller: _pages,
-                            itemCount: albums.length,
-                            itemBuilder: (context, i) => GestureDetector(
-                              behavior: HitTestBehavior.translucent,
-                              onTap: () => widget.onOpen(albums[i]),
-                              onLongPress: widget.onActions == null
-                                  ? null
-                                  : () => widget.onActions!(albums[i]),
-                              onSecondaryTap: widget.onActions == null
-                                  ? null
-                                  : () => widget.onActions!(albums[i]),
-                            ),
+                        child: PageView.builder(
+                          controller: _pages,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: albums.length,
+                          itemBuilder: (context, i) => GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onTap: () => widget.onOpen(albums[i]),
+                            onLongPress: widget.onActions == null
+                                ? null
+                                : () => widget.onActions!(albums[i]),
+                            onSecondaryTap: widget.onActions == null
+                                ? null
+                                : () => widget.onActions!(albums[i]),
                           ),
                         ),
                       ),
@@ -163,28 +163,38 @@ class _AlbumCrateState extends State<AlbumCrate> {
     );
   }
 
+  /// Which way the current drag goes, fixed by its first movement.
+  Axis? _axis;
+
   /// Grab the records: stop any flip still animating.
   void _dragStart() {
+    _axis = null;
     if (_pages.hasClients) _pages.position.jumpTo(_pages.position.pixels);
   }
 
-  /// Follows the finger: [perRecord] pixels of vertical drag move one record.
-  void _dragBy(double dy, {required double perRecord}) {
-    if (!_pages.hasClients) return;
+  /// Follows the finger. Sideways one page per page width; up and down one
+  /// record every [perRecord] pixels.
+  void _dragBy(Offset delta, {required double perRecord}) {
+    if (!_pages.hasClients || delta == Offset.zero) return;
+    _axis ??= delta.dx.abs() > delta.dy.abs() ? Axis.horizontal : Axis.vertical;
     final p = _pages.position;
-    final pixels = p.pixels - dy * p.viewportDimension / perRecord;
+    final pixels = _axis == Axis.horizontal
+        ? p.pixels - delta.dx
+        : p.pixels - delta.dy * p.viewportDimension / perRecord;
     p.jumpTo(pixels.clamp(p.minScrollExtent, p.maxScrollExtent));
   }
 
   /// Settles on a record: a quick flick goes on to the next one, a slow
   /// release snaps to the nearest.
-  void _dragEnd(double velocityY) {
+  void _dragEnd(Offset velocity) {
     if (!_pages.hasClients) return;
+    final v = _axis == Axis.horizontal ? velocity.dx : velocity.dy;
+    _axis = null;
     final page = _page;
     final int target;
-    if (velocityY < -250) {
+    if (v < -250) {
       target = page.floor() + 1;
-    } else if (velocityY > 250) {
+    } else if (v > 250) {
       target = page.ceil() - 1;
     } else {
       target = page.round();

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/features/library/album_crate.dart';
@@ -62,6 +63,27 @@ void main() {
     await tester.fling(find.text(list[2].name), const Offset(0, 60), 1000);
     await tester.pumpAndSettle();
     expect(find.text(list[1].name), findsOneWidget);
+  });
+
+  testWidgets('a slow, slightly crooked finger on the cover scrolls too (iPhone)', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final list = albums(4);
+    await tester.pumpWidget(app(list));
+
+    final finger = await tester.startGesture(tester.getCenter(find.byType(PageView)));
+    for (var i = 0; i < 40; i++) {
+      await finger.moveBy(Offset(i.isEven ? 2 : -1, -4)); // up, wobbling sideways
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(find.text(list[1].name), findsOneWidget);
+
+    // A sideways swipe still works.
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text(list[2].name), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('tapping the front record opens it', (tester) async {
