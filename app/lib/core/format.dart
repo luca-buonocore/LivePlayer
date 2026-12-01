@@ -9,5 +9,4 @@ String formatDuration(Duration? duration) {
   return '$minutes:$seconds';
 }
 
-String formatDurationMs(int? ms) =>
-    formatDuration(ms == null ? null : Duration(milliseconds: ms));
+String formatDurationMs(int? ms) => formatDuration(ms == null ? null : Duration(milliseconds: ms));

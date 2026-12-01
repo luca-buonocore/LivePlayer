@@ -49,11 +49,18 @@ class LibraryService {
   /// Deletes the song record (and its playlist entries) and its files.
   Future<void> deleteSong(Song song) async {
     final cover = song.coverPath;
-    final coverShared =
-        cover != null && await _songs.isCoverShared(cover, exceptSongId: song.id);
+    final coverShared = cover != null && await _songs.isCoverShared(cover, exceptSongId: song.id);
     await _songs.delete(song.id);
     await _deleteQuietly(_paths.absolute(song.filePath));
     if (cover != null && !coverShared) await _deleteQuietly(_paths.absolute(cover));
+  }
+
+  /// Deletes several songs (e.g. a whole album). Shared covers are removed
+  /// with the last song that uses them.
+  Future<void> deleteSongs(List<Song> songs) async {
+    for (final song in songs) {
+      await deleteSong(song);
+    }
   }
 
   /// "Artist - Title.mp3" → ("Title", "Artist"); otherwise unknown artist.
@@ -68,9 +75,7 @@ class LibraryService {
   static Future<Duration?> _probeDuration(String path) async {
     final player = AudioPlayer();
     try {
-      return await player
-          .setFilePath(path, preload: true)
-          .timeout(const Duration(seconds: 10));
+      return await player.setFilePath(path, preload: true).timeout(const Duration(seconds: 10));
     } catch (e) {
       debugPrint('Could not read duration of $path: $e');
       return null;

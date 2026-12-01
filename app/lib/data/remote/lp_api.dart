@@ -135,10 +135,8 @@ class HttpLpApi implements LpApi {
     return url;
   }
 
-  Uri _uri(String path, [Map<String, String>? query]) => baseUri.replace(
-    path: '${baseUri.path}$path',
-    queryParameters: query,
-  );
+  Uri _uri(String path, [Map<String, String>? query]) =>
+      baseUri.replace(path: '${baseUri.path}$path', queryParameters: query);
 
   Map<String, String> get _headers => {'X-Api-Key': apiKey};
 
@@ -184,9 +182,8 @@ class HttpLpApi implements LpApi {
   }
 
   @override
-  Future<TrackMetadata> metadata(String videoId) async => TrackMetadata.fromJson(
-    (await _getJson(_uri('/metadata/$videoId')))! as Map<String, Object?>,
-  );
+  Future<TrackMetadata> metadata(String videoId) async =>
+      TrackMetadata.fromJson((await _getJson(_uri('/metadata/$videoId')))! as Map<String, Object?>);
 
   @override
   Future<List<AlbumSummary>> searchAlbums(String query, {int limit = 8}) async {
@@ -223,8 +220,7 @@ class HttpLpApi implements LpApi {
 
   @override
   Future<AlbumInfo> album(String albumId) async => AlbumInfo.fromJson(
-    (await _getJson(_uri('/album/$albumId'), timeout: _longTimeout))!
-        as Map<String, Object?>,
+    (await _getJson(_uri('/album/$albumId'), timeout: _longTimeout))! as Map<String, Object?>,
   );
 
   @override
@@ -233,8 +229,7 @@ class HttpLpApi implements LpApi {
     File target, {
     ProgressCallback? onProgress,
   }) async {
-    final request = http.Request('GET', _uri('/download/$videoId'))
-      ..headers.addAll(_headers);
+    final request = http.Request('GET', _uri('/download/$videoId'))..headers.addAll(_headers);
     final http.StreamedResponse res;
     try {
       // The server answers only once it has the file: allow a long wait.

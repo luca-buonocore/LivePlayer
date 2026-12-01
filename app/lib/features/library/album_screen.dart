@@ -40,7 +40,27 @@ class AlbumScreen extends ConsumerWidget {
       color: tint,
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          actions: [
+            PopupMenuButton<String>(
+              tooltip: 'Altro',
+              icon: const Icon(Icons.more_vert_outlined),
+              onSelected: (_) async {
+                if (await deleteAlbumWithConfirm(context, ref, album) && context.mounted) {
+                  Navigator.of(context).maybePop();
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(album.isLoose ? 'Elimina tutti i brani singoli' : 'Elimina album'),
+                ),
+              ],
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.only(bottom: 16),
           children: [

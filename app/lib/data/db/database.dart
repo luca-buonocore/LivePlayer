@@ -6,9 +6,7 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(
-  tables: [Songs, Playlists, PlaylistSongs, QueueItems, PlayerSnapshots],
-)
+@DriftDatabase(tables: [Songs, Playlists, PlaylistSongs, QueueItems, PlayerSnapshots])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -16,9 +14,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(
     driftDatabase(
       name: 'liveplayer',
-      native: const DriftNativeOptions(
-        databaseDirectory: AppPaths.resolveRootDirectory,
-      ),
+      native: const DriftNativeOptions(databaseDirectory: AppPaths.resolveRootDirectory),
     ),
   );
 

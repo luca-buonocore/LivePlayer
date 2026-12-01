@@ -7,6 +7,7 @@ import '../providers.dart';
 import 'cover_art.dart';
 import 'dialogs.dart';
 import 'edit_song_dialog.dart';
+import '../features/library/library_logic.dart';
 
 /// Bottom sheet with the actions available on a song.
 ///
@@ -144,6 +145,31 @@ Future<void> showAddToPlaylistSheet(BuildContext context, WidgetRef ref, Song so
       },
     ),
   );
+}
+
+/// Deletes a whole library album (or all loose songs) after confirmation.
+/// Returns true if deleted.
+Future<bool> deleteAlbumWithConfirm(BuildContext context, WidgetRef ref, AlbumGroup album) async {
+  final count = album.songs.length;
+  final songs = count == 1 ? '1 brano' : '$count brani';
+  final ok = await showConfirmDialog(
+    context,
+    title: album.isLoose ? 'Eliminare tutti i brani singoli?' : "Eliminare l'album?",
+    message: album.isLoose
+        ? '$songs verranno rimossi dalla libreria, da tutte le playlist e dal dispositivo.'
+        : '"${album.name}" ($songs) verrà rimosso dalla libreria, da tutte le playlist '
+              'e dal dispositivo.',
+  );
+  if (!ok) return false;
+  final player = ref.read(playerControllerProvider.notifier);
+  for (final song in album.songs) {
+    await player.removeSong(song.id);
+  }
+  await ref.read(libraryServiceProvider).deleteSongs(album.songs);
+  if (context.mounted) {
+    showSnack(context, album.isLoose ? 'Brani eliminati' : 'Album eliminato ($songs)');
+  }
+  return true;
 }
 
 Future<void> deleteSongWithConfirm(BuildContext context, WidgetRef ref, Song song) async {

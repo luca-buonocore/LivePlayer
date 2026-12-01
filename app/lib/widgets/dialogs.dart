@@ -58,8 +58,17 @@ Future<bool> showConfirmDialog(
   return result ?? false;
 }
 
+/// Short message at the bottom. A new one replaces the previous at once
+/// (no exit animation), so repeated actions are not slowed down; short
+/// confirmations last 2 s, longer texts (errors) a bit more.
 void showSnack(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..removeCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: Duration(seconds: message.length > 60 ? 4 : 2),
+        dismissDirection: DismissDirection.horizontal,
+      ),
+    );
 }

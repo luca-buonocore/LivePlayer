@@ -34,10 +34,8 @@ class AppPaths {
   }
 
   /// Absolute path for a relative path stored in the database.
-  String absolute(String relative) =>
-      p.joinAll([root.path, ...p.posix.split(relative)]);
+  String absolute(String relative) => p.joinAll([root.path, ...p.posix.split(relative)]);
 
   /// Relative (database) path for a file name inside [folder].
-  static String relative(String folder, String fileName) =>
-      p.posix.join(folder, fileName);
+  static String relative(String folder, String fileName) => p.posix.join(folder, fileName);
 }

@@ -21,17 +21,11 @@ final playlistsRepositoryProvider = Provider<PlaylistsRepository>(
 );
 
 final songsRepositoryProvider = Provider<SongsRepository>(
-  (ref) => SongsRepository(
-    ref.watch(databaseProvider),
-    ref.watch(playlistsRepositoryProvider),
-  ),
+  (ref) => SongsRepository(ref.watch(databaseProvider), ref.watch(playlistsRepositoryProvider)),
 );
 
 final libraryServiceProvider = Provider<LibraryService>(
-  (ref) => LibraryService(
-    ref.watch(appPathsProvider),
-    ref.watch(songsRepositoryProvider),
-  ),
+  (ref) => LibraryService(ref.watch(appPathsProvider), ref.watch(songsRepositoryProvider)),
 );
 
 final songsProvider = StreamProvider<List<Song>>(

@@ -48,10 +48,8 @@ class Playlists extends Table {
 @TableIndex(name: 'playlist_songs_order', columns: {#playlistId, #position})
 class PlaylistSongs extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get playlistId =>
-      integer().references(Playlists, #id, onDelete: KeyAction.cascade)();
-  IntColumn get songId =>
-      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  IntColumn get playlistId => integer().references(Playlists, #id, onDelete: KeyAction.cascade)();
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
   IntColumn get position => integer()();
 }
 
@@ -59,8 +57,7 @@ class PlaylistSongs extends Table {
 class QueueItems extends Table {
   /// Index in play order.
   IntColumn get position => integer()();
-  IntColumn get songId =>
-      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
 
   /// Index in the unshuffled order.
   IntColumn get originalPosition => integer()();
