@@ -212,17 +212,22 @@ def _translate_error(exc: DownloadError) -> Exception:
 
 
 def needs_sign_in(exc: Exception) -> bool:
-    """YouTube wants a signed-in (adult) account for this video."""
+    """YouTube wants a signed-in account: an adult one for this video, or
+    any account at all when it takes the server for a bot (too many
+    requests from the same address, for a while)."""
     message = str(exc).lower()
-    return "confirm your age" in message or "age-restricted" in message
+    return any(
+        marker in message
+        for marker in ("confirm your age", "age-restricted", "not a bot", "sign in to confirm")
+    )
 
 
 class YtDlpSource:
     """AudioSource backed by the yt-dlp library.
 
     [cookie_file]: cookies of a YouTube account (Netscape format), used only
-    to retry the videos YouTube keeps for signed-in adults; everything else
-    goes without an account.
+    to retry what YouTube refuses without an account (age-restricted videos,
+    the "not a bot" check); everything else goes without an account.
     """
 
     def __init__(self, cookie_file: Path | None = None) -> None:
@@ -243,7 +248,7 @@ class YtDlpSource:
             cookies = self._cookies()
             if cookies is None or not needs_sign_in(exc):
                 raise
-            log.info("Age-restricted, retrying with the account: %s", url)
+            log.info("YouTube asks to sign in, retrying with the account: %s", url)
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / "cookies.txt"
             shutil.copyfile(cookies, copy)

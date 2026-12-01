@@ -30,6 +30,10 @@ class FakeYoutubeDL:
         )
         if "restricted" in url and not cookie:
             raise DownloadError("ERROR: [youtube] x: Sign in to confirm your age.")
+        if "botcheck" in url and not cookie:
+            raise DownloadError(
+                "ERROR: [youtube] x: Sign in to confirm you’re not a bot. Use --cookies"
+            )
         return {"id": "abcdefghijk", "title": "fuck 3x", "channel": "tha Supreme"}
 
 
@@ -60,3 +64,11 @@ def test_without_cookies_the_video_is_unavailable(tmp_path) -> None:
     with pytest.raises(TrackUnavailable):
         source.info("restricted")
     assert len(FakeYoutubeDL.calls) == 1
+
+
+def test_bot_check_is_retried_with_the_cookies(tmp_path) -> None:
+    cookies = tmp_path / "youtube_cookies.txt"
+    cookies.write_text("# Netscape HTTP Cookie File\n")
+    source = YtDlpSource(cookie_file=cookies)
+    assert source.info("botcheck").title == "fuck 3x"
+    assert [c["cookies"] is not None for c in FakeYoutubeDL.calls] == [False, True]
