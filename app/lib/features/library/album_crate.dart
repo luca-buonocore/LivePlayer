@@ -29,6 +29,13 @@ class _AlbumCrateState extends State<AlbumCrate> {
   /// Records visible behind the front one.
   static const _behind = 4;
 
+  /// Largest cover, for big windows.
+  static const _maxCover = 520.0;
+
+  /// How far each record behind peeks out, as a fraction of the cover.
+  static const _minPeek = 0.035;
+  static const _maxPeek = 0.09;
+
   @override
   void dispose() {
     _pages.dispose();
@@ -42,12 +49,17 @@ class _AlbumCrateState extends State<AlbumCrate> {
     final albums = widget.albums;
     return LayoutBuilder(
       builder: (context, c) {
-        // Stack (cover + peeking records) plus ~90 px of title and artist
-        // below must fit the height.
+        // Stack (cover + peeking records) plus the title and artist below
+        // must fit the height. The cover comes first: as wide as the screen
+        // allows (16 px margins on a phone); the records behind peek out
+        // with whatever height is left, from a sliver on a phone to a tenth
+        // of the cover on a large window.
+        const textBlock = 108.0; // with some air above the mini player
+        final room = c.maxHeight - textBlock;
         final cover = math
-            .min(math.min(c.maxWidth - 48, 400.0), (c.maxHeight - 110) / 1.36)
-            .clamp(80.0, 400.0);
-        final peek = cover * 0.09;
+            .min(math.min(c.maxWidth - 32, _maxCover), room / (1 + _behind * _minPeek))
+            .clamp(80.0, _maxCover);
+        final peek = ((room - cover) / _behind).clamp(cover * _minPeek, cover * _maxPeek);
         final stackHeight = cover + peek * _behind;
         final left = (c.maxWidth - cover) / 2;
 

@@ -106,9 +106,16 @@ void main() {
     }
   });
 
-  Future<void> shot(WidgetTester tester, String name, Widget app) async {
-    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+  Future<void> shot(
+    WidgetTester tester,
+    String name,
+    Widget app, {
+    Size size = const Size(390, 844),
+    EdgeInsets safeArea = EdgeInsets.zero,
+  }) async {
+    tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
+    tester.view.padding = FakeViewPadding(top: safeArea.top * 2, bottom: safeArea.bottom * 2);
     addTearDown(tester.view.reset);
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(key: key, child: app));
@@ -176,6 +183,25 @@ void main() {
       ProviderScope(overrides: overrides(queue), child: const LivePlayerApp()),
     );
   });
+
+  // Real phone sizes, with the notch and the home bar.
+  for (final (name, size, safe) in [
+    ('iphone16', const Size(393, 852), const EdgeInsets.only(top: 59, bottom: 34)),
+    ('iphone_se', const Size(375, 667), const EdgeInsets.only(top: 20)),
+    ('iphone16_pro_max', const Size(440, 956), const EdgeInsets.only(top: 62, bottom: 34)),
+    ('desktop', const Size(1100, 760), EdgeInsets.zero),
+  ]) {
+    testWidgets('library_$name', (tester) async {
+      final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+      await shot(
+        tester,
+        'library_$name',
+        ProviderScope(overrides: overrides(queue), child: const LivePlayerApp()),
+        size: size,
+        safeArea: safe,
+      );
+    });
+  }
 
   testWidgets('player_playing', (tester) async {
     final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
