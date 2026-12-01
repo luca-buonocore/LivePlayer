@@ -3,6 +3,8 @@ uvicorn[standard]>=0.55
 # [default] pulls in yt-dlp-ejs (YouTube JS challenge solver, used together with Deno)
 yt-dlp[default]>=2026.11.23
 python-dotenv>=1.2
+# ffmpeg binary, to turn YouTube's fragmented m4a into plain m4a (iOS)
+imageio-ffmpeg>=0.8.2
 
 # tests
 pytest>=9.2

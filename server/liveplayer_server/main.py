@@ -19,6 +19,7 @@ from fastapi import Depends, FastAPI, HTTPException, Path as PathParam, Query, R
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
+from .audio_fix import make_playable
 from . import __version__
 from .auth import require_api_key
 from .cache import AudioCache
@@ -214,6 +215,9 @@ def create_app(
                 cache.write_meta(track)
             else:
                 log.info("Serving %s from cache", video_id)
+            # YouTube's fragmented m4a confuses iOS (wrong, doubled duration):
+            # fix new downloads and, lazily, the ones cached before.
+            await run_in_threadpool(make_playable, path)
             cache.touch(video_id)
 
         media_type = (

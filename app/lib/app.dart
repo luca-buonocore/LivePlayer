@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme.dart';
+import 'features/downloads/audio_repair.dart';
 import 'features/library/library_screen.dart';
 import 'features/player/mini_player.dart';
 import 'features/player/player_controller.dart';
@@ -52,7 +53,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       if (songs != null) ref.read(playerControllerProvider.notifier).refreshSongs(songs);
     });
     // Library sync with the other devices of the account (kept alive here).
-    if (ref.read(syncAutoStartProvider)) ref.listen(syncEngineProvider, (_, _) {});
+    if (ref.read(syncAutoStartProvider)) {
+      ref.listen(syncEngineProvider, (_, _) {});
+      // Re-download songs saved as fragmented m4a (wrong length on iOS).
+      ref.listen(audioRepairProvider, (_, _) {});
+    }
 
     return PopScope(
       canPop: false,
