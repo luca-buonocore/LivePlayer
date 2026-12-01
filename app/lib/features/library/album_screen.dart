@@ -12,6 +12,7 @@ import '../../widgets/song_tile.dart';
 import '../../data/remote/remote_models.dart';
 import '../player/player_controller.dart';
 import '../search/remote_album_screen.dart';
+import '../../widgets/sleeve.dart';
 import 'album_actions.dart';
 import 'library_logic.dart';
 
@@ -33,6 +34,10 @@ class AlbumScreen extends ConsumerWidget {
     }
     final player = ref.read(playerControllerProvider.notifier);
     final list = album.songs;
+    final currentId = ref.watch(playerControllerProvider.select((q) => q.current?.item.id));
+    final albumPlaying =
+        (ref.watch(playerStateProvider).value?.playing ?? false) &&
+        list.any((s) => s.id == currentId);
     final minutes = (album.totalDurationMs / 60000).round();
     final coverPath = album.coverSong.coverPath;
     final tint = coverPath == null ? null : ref.watch(coverColorProvider(coverPath)).value;
@@ -64,26 +69,44 @@ class AlbumScreen extends ConsumerWidget {
           children: [
             Center(
               child: LayoutBuilder(
-                builder: (context, c) => GestureDetector(
-                  onTap: album.isLoose
-                      ? null
-                      : () => openCoverViewer(
-                          context,
-                          heroTag: 'cover-$albumKey',
-                          builder: (side) => CoverArt(song: album.coverSong, size: side, radius: 0),
+                builder: (context, c) {
+                  if (album.isLoose) {
+                    return CoverArt(
+                      song: album.coverSong,
+                      size: (c.maxWidth * 0.62).clamp(140.0, 280.0),
+                      radius: LpRadius.card,
+                    );
+                  }
+                  // Sleeve with the record pulled out: the cover is smaller so
+                  // that both fit.
+                  final coverSize = ((c.maxWidth - 32) / (1 + SleeveWithRecord.pulledOut)).clamp(
+                    120.0,
+                    260.0,
+                  );
+                  return SleeveWithRecord(
+                    song: album.coverSong,
+                    coverSize: coverSize,
+                    spinning: albumPlaying,
+                    sleeve: GestureDetector(
+                      onTap: () => openCoverViewer(
+                        context,
+                        heroTag: 'cover-$albumKey',
+                        builder: (side) => CoverArt(song: album.coverSong, size: side, radius: 0),
+                      ),
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.zoomIn,
+                        child: Hero(
+                          tag: 'cover-$albumKey',
+                          child: CoverArt(
+                            song: album.coverSong,
+                            size: coverSize,
+                            radius: LpRadius.small,
+                          ),
                         ),
-                  child: MouseRegion(
-                    cursor: album.isLoose ? MouseCursor.defer : SystemMouseCursors.zoomIn,
-                    child: Hero(
-                      tag: 'cover-$albumKey',
-                      child: CoverArt(
-                        song: album.coverSong,
-                        size: (c.maxWidth * 0.62).clamp(140.0, 280.0),
-                        radius: LpRadius.card,
                       ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
             Padding(
@@ -160,13 +183,15 @@ class AlbumScreen extends ConsumerWidget {
                   label: const Text('Album completo: scarica gli altri brani'),
                 ),
               ),
-            for (var i = 0; i < list.length; i++)
+            for (var i = 0; i < list.length; i++) ...[
+              if (!album.isLoose && (i == 0 || vinylSideCode(i, list.length) == 'B1'))
+                _SideHeader(vinylSideCode(i, list.length).startsWith('A') ? 'Lato A' : 'Lato B'),
               SongTile(
                 song: list[i],
                 leading: SizedBox(
                   width: 32,
                   child: Text(
-                    album.isLoose ? '${i + 1}' : '${list[i].trackNumber ?? i + 1}',
+                    album.isLoose ? '${i + 1}' : vinylSideCode(i, list.length),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: LpColors.textSecondary, fontSize: 15),
                   ),
@@ -175,9 +200,36 @@ class AlbumScreen extends ConsumerWidget {
                 onTap: () => player.playSongs(list, startIndex: i),
                 onMore: () => showSongActions(context, ref, list[i]),
               ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+/// "LATO A" with a thin line, above the songs of each side of the record.
+class _SideHeader extends StatelessWidget {
+  const _SideHeader(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+    child: Row(
+      children: [
+        Text(
+          text.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 2,
+            color: LpColors.textSecondary,
+          ),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(child: Divider()),
+      ],
+    ),
+  );
 }

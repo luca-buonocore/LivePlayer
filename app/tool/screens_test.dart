@@ -37,7 +37,10 @@ Future<void> _loadFonts() async {
   await load('Inter', [
     for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) 'assets/fonts/Inter-$w.ttf',
   ]);
-  await load('SpaceMono', ['assets/fonts/SpaceMono-Regular.ttf', 'assets/fonts/SpaceMono-Bold.ttf']);
+  await load('SpaceMono', [
+    'assets/fonts/SpaceMono-Regular.ttf',
+    'assets/fonts/SpaceMono-Bold.ttf',
+  ]);
   await load('MaterialIcons', ['$_flutterFonts/materialicons-regular.otf']);
 }
 
@@ -118,7 +121,7 @@ void main() {
     });
   }
 
-  List<Override> overrides(QueueState<Song> queue) => [
+  List<Override> overrides(QueueState<Song> queue, {bool playing = false}) => [
     appPathsProvider.overrideWithValue(AppPaths(root)),
     audioPlayerProvider.overrideWithValue(AudioPlayer()),
     songsProvider.overrideWith((ref) => Stream.value(songs)),
@@ -141,7 +144,9 @@ void main() {
       ]),
     ),
     playerControllerProvider.overrideWith(() => _FixedController(queue)),
-    playerStateProvider.overrideWith((ref) => Stream.value(PlayerState(false, ProcessingState.ready))),
+    playerStateProvider.overrideWith(
+      (ref) => Stream.value(PlayerState(playing, ProcessingState.ready)),
+    ),
     positionProvider.overrideWith((ref) => Stream.value(const Duration(seconds: 71))),
     durationProvider.overrideWith((ref) => Stream.value(const Duration(seconds: 198))),
   ];
@@ -164,6 +169,18 @@ void main() {
       tester,
       'library',
       ProviderScope(overrides: overrides(queue), child: const LivePlayerApp()),
+    );
+  });
+
+  testWidgets('player_playing', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    await shot(
+      tester,
+      'player_playing',
+      ProviderScope(
+        overrides: overrides(queue, playing: true),
+        child: const _Themed(child: PlayerScreen()),
+      ),
     );
   });
 

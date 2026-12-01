@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../widgets/cover_color.dart';
-import '../../widgets/vinyl_disc.dart';
+import '../../data/db/database.dart';
+import '../../widgets/turntable.dart';
 import '../../widgets/song_actions.dart';
 import '../queue/queue_screen.dart';
 import '../queue/queue_state.dart';
@@ -107,13 +108,10 @@ class PlayerScreen extends ConsumerWidget {
                                 if (v < -400 && queue.hasNext) skip(true);
                                 if (v > 400) skip(false);
                               },
-                              child: Hero(
-                                tag: 'lp-cover',
-                                child: VinylDisc(
-                                  song: song,
-                                  size: coverSize.clamp(120.0, constraints.maxHeight * 0.48),
-                                  spinning: playing,
-                                ),
+                              child: _PlayerTurntable(
+                                song: song,
+                                size: coverSize.clamp(120.0, constraints.maxHeight * 0.48),
+                                playing: playing,
                               ),
                             ),
                             const Spacer(),
@@ -220,6 +218,31 @@ class PlayerScreen extends ConsumerWidget {
                 ),
         ),
       ),
+    );
+  }
+}
+
+/// The turntable, following the song position (needle moves inwards).
+/// Its own widget, so only it rebuilds on every position tick.
+class _PlayerTurntable extends ConsumerWidget {
+  const _PlayerTurntable({required this.song, required this.size, required this.playing});
+  final Song song;
+  final double size;
+  final bool playing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final position = ref.watch(positionProvider).value ?? Duration.zero;
+    final duration = ref.watch(durationProvider).value ?? Duration.zero;
+    final progress = duration.inMilliseconds <= 0
+        ? 0.0
+        : position.inMilliseconds / duration.inMilliseconds;
+    return Turntable(
+      song: song,
+      size: size,
+      playing: playing,
+      progress: progress,
+      heroTag: 'lp-cover',
     );
   }
 }

@@ -6,7 +6,6 @@ import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../data/db/database.dart';
 import '../../providers.dart';
-import '../../widgets/cover_art.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/lp_logo.dart';
@@ -14,12 +13,13 @@ import '../downloads/downloads_screen.dart';
 import '../player/player_controller.dart';
 import '../settings/settings_screen.dart';
 import 'album_actions.dart';
+import 'album_crate.dart';
 import 'album_screen.dart';
 import 'library_logic.dart';
 
-/// The library as a grid of albums (a long flat song list does not scale;
-/// single songs are found with Search). Songs without an album are grouped
-/// in a "Brani singoli" card at the end.
+/// The library as a stack of records to flip through (a long flat song list
+/// does not scale; single songs are found with Search). Songs without an
+/// album are grouped in a "Brani singoli" record at the end.
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
 
@@ -49,7 +49,7 @@ class LibraryScreen extends ConsumerWidget {
       body: songs.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Errore: $e')),
-        data: (list) => list.isEmpty ? _empty(context, ref) : _grid(context, ref, list),
+        data: (list) => list.isEmpty ? _empty(context, ref) : _records(context, ref, list),
       ),
     );
   }
@@ -65,105 +65,36 @@ class LibraryScreen extends ConsumerWidget {
     ),
   );
 
-  Widget _grid(BuildContext context, WidgetRef ref, List<Song> songs) {
+  Widget _records(BuildContext context, WidgetRef ref, List<Song> songs) {
     final albums = groupAlbums(songs);
     final loose = looseSongs(songs);
     final groups = [...albums, ?loose];
     final player = ref.read(playerControllerProvider.notifier);
     final ordered = sortSongs(songs, SongSort.recent);
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: _PlayAllBar(
-            albums: albums.length,
-            songs: songs.length,
-            onPlay: () => player.playSongs(ordered, shuffle: false),
-            onShuffle: () => player.playSongs(
-              ordered,
-              startIndex: DateTime.now().microsecond % ordered.length,
-              shuffle: true,
-            ),
+    return Column(
+      children: [
+        _PlayAllBar(
+          albums: albums.length,
+          songs: songs.length,
+          onPlay: () => player.playSongs(ordered, shuffle: false),
+          onShuffle: () => player.playSongs(
+            ordered,
+            startIndex: DateTime.now().microsecond % ordered.length,
+            shuffle: true,
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          sliver: SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 220,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 16,
-              childAspectRatio: 0.78,
-            ),
-            itemCount: groups.length,
-            itemBuilder: (context, i) => _AlbumCard(album: groups[i]),
+        Expanded(
+          child: AlbumCrate(
+            albums: groups,
+            onOpen: (album) => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => AlbumScreen(albumKey: album.key))),
+            onActions: (album) => showAlbumActions(context, ref, album),
           ),
         ),
       ],
     );
   }
-}
-
-class _AlbumCard extends ConsumerWidget {
-  const _AlbumCard({required this.album});
-  final AlbumGroup album;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(LpRadius.card),
-      // Long press (or right click on PC): album actions.
-      onLongPress: () => _showActions(context, ref),
-      onSecondaryTap: () => _showActions(context, ref),
-      onTap: () =>
-          Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => AlbumScreen(albumKey: album.key))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LayoutBuilder(
-            builder: (context, c) => album.isLoose
-                ? _LooseCover(size: c.maxWidth)
-                : CoverArt(song: album.coverSong, size: c.maxWidth, radius: LpRadius.card),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            album.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          Text(
-            album.isLoose
-                ? '${album.songs.length} brani'
-                : [album.artist, if (album.year != null) '${album.year}'].join(' · '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: LpColors.textSecondary, fontSize: 13),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showActions(BuildContext context, WidgetRef ref) => showAlbumActions(context, ref, album);
-}
-
-class _LooseCover extends StatelessWidget {
-  const _LooseCover({required this.size});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: LpColors.surfaceHigh,
-      borderRadius: BorderRadius.circular(LpRadius.card),
-      border: Border.all(color: LpColors.divider),
-    ),
-    child: Icon(Icons.music_note_outlined, size: size * 0.35, color: LpColors.textSecondary),
-  );
 }
 
 class _PlayAllBar extends StatelessWidget {

@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15-intel  # arm64 runners often fail with "job was not acquired"
     timeout-minutes: 60
     defaults:
       run:

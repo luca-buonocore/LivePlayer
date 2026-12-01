@@ -181,3 +181,11 @@ String? catalogAlbumId(String albumKey) =>
 /// the online page must open, to download the rest.
 bool isIncomplete(AlbumGroup local, int catalogTrackCount) =>
     local.songs.length < catalogTrackCount;
+
+/// Position on the record of track [index] (0-based) of an album with
+/// [count] tracks: the first half on side A ("A1", "A2", ...), the rest on
+/// side B ("B1", ...), like the back of a vinyl.
+String vinylSideCode(int index, int count) {
+  final sideA = (count + 1) ~/ 2;
+  return index < sideA ? 'A${index + 1}' : 'B${index - sideA + 1}';
+}

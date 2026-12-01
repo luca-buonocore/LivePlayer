@@ -120,4 +120,11 @@ void main() {
     expect(searchLocalArtists(songs, 'sfera').single.songs.length, 4);
     expect([for (final a in groupArtists(songs)) a.name], ['Anna', 'Queen', 'Sfera Ebbasta']);
   });
+
+  test('tracks are split into side A and side B like a record', () {
+    expect([for (var i = 0; i < 5; i++) vinylSideCode(i, 5)], ['A1', 'A2', 'A3', 'B1', 'B2']);
+    expect([for (var i = 0; i < 4; i++) vinylSideCode(i, 4)], ['A1', 'A2', 'B1', 'B2']);
+    expect([for (var i = 0; i < 2; i++) vinylSideCode(i, 2)], ['A1', 'B1']);
+    expect(vinylSideCode(0, 1), 'A1');
+  });
 }
