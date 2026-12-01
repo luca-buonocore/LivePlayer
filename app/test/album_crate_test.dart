@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/features/library/album_crate.dart';
@@ -26,43 +27,73 @@ void main() {
     ),
   );
 
+  Future<void> pullDown(WidgetTester tester, {int records = 1}) async {
+    for (var i = 0; i < records; i++) {
+      await tester.drag(find.byType(PageView), const Offset(0, 160));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  int front(WidgetTester tester, List<AlbumGroup> list) =>
+      list.indexWhere((a) => find.text(a.name).evaluate().isNotEmpty);
+
   testWidgets('flipping keeps its place, also when the library changes', (tester) async {
     final list = albums(6);
     await tester.pumpWidget(app(list));
-    final first = list.first.name;
-    expect(find.text(first), findsOneWidget);
+    expect(front(tester, list), 0);
 
-    // Flip three records forward, one swipe at a time.
-    for (var i = 0; i < 3; i++) {
-      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
-      await tester.pumpAndSettle();
-    }
-    final third = list[3].name;
-    expect(find.text(third), findsOneWidget);
+    await pullDown(tester, records: 3);
+    expect(front(tester, list), 3);
 
     // A download finishes: the library rebuilds with one more album.
     await tester.pumpWidget(app([...list, ...albums(7).skip(6)]));
     await tester.pumpAndSettle();
-    expect(find.text(third), findsOneWidget);
-    expect(find.text(first), findsNothing);
+    expect(find.text(list[3].name), findsOneWidget);
+    expect(find.text(list[0].name), findsNothing);
   });
 
-  testWidgets('scrolling up and down flips the records', (tester) async {
+  testWidgets('pulling the front record down brings the next, pushing up the previous', (
+    tester,
+  ) async {
     final list = albums(5);
     await tester.pumpWidget(app(list));
 
-    // Scroll down (finger moving up): the next records come forward.
-    await tester.drag(find.byType(PageView), const Offset(0, -150));
+    await pullDown(tester);
+    expect(front(tester, list), 1);
+    // A gentle flick: one more.
+    await tester.fling(find.byType(PageView), const Offset(0, 60), 400);
     await tester.pumpAndSettle();
-    expect(find.text(list[1].name), findsOneWidget);
-    await tester.fling(find.byType(PageView), const Offset(0, -60), 1000);
-    await tester.pumpAndSettle();
-    expect(find.text(list[2].name), findsOneWidget);
+    expect(front(tester, list), 2);
 
-    // Scroll up: back to the previous one. Also from the title below.
-    await tester.fling(find.text(list[2].name), const Offset(0, 60), 1000);
+    // Up: back to the previous one, also from the title below.
+    await tester.fling(find.text(list[2].name), const Offset(0, -60), 400);
     await tester.pumpAndSettle();
-    expect(find.text(list[1].name), findsOneWidget);
+    expect(front(tester, list), 1);
+
+    // Sideways does nothing.
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(front(tester, list), 1);
+  });
+
+  testWidgets('a strong flick glides over many records, like a web page', (tester) async {
+    final list = albums(40);
+    await tester.pumpWidget(app(list));
+
+    await tester.fling(find.byType(PageView), const Offset(0, 200), 3000);
+    await tester.pumpAndSettle();
+    final after = front(tester, list);
+    expect(after, greaterThan(3));
+
+    // Flicking harder goes further.
+    await tester.fling(find.byType(PageView), const Offset(0, 200), 8000);
+    await tester.pumpAndSettle();
+    expect(front(tester, list) - after, greaterThan(after));
+
+    // And never past the last record.
+    await tester.fling(find.byType(PageView), const Offset(0, 400), 30000);
+    await tester.pumpAndSettle();
+    expect(front(tester, list), list.length - 1);
   });
 
   testWidgets('a slow, slightly crooked finger on the cover scrolls too (iPhone)', (tester) async {
@@ -72,17 +103,12 @@ void main() {
 
     final finger = await tester.startGesture(tester.getCenter(find.byType(PageView)));
     for (var i = 0; i < 40; i++) {
-      await finger.moveBy(Offset(i.isEven ? 2 : -1, -4)); // up, wobbling sideways
+      await finger.moveBy(Offset(i.isEven ? 2 : -1, 4)); // down, wobbling sideways
       await tester.pump(const Duration(milliseconds: 8));
     }
     await finger.up();
     await tester.pumpAndSettle();
-    expect(find.text(list[1].name), findsOneWidget);
-
-    // A sideways swipe still works.
-    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
-    await tester.pumpAndSettle();
-    expect(find.text(list[2].name), findsOneWidget);
+    expect(front(tester, list), 1);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -90,9 +116,29 @@ void main() {
     final list = albums(3);
     AlbumGroup? opened;
     await tester.pumpWidget(app(list, onOpen: (a) => opened = a));
-    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
-    await tester.pumpAndSettle();
+    await pullDown(tester);
     await tester.tap(find.byType(PageView));
     expect(opened?.name, list[1].name);
+  });
+
+  testWidgets('mouse wheel: notches add up', (tester) async {
+    final list = albums(10);
+    await tester.pumpWidget(app(list));
+    final center = tester.getCenter(find.byType(PageView));
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(center);
+    for (var i = 0; i < 4; i++) {
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(front(tester, list), 4);
+  });
+
+  test('momentum: faster flicks travel further, always at least one record', () {
+    expect(momentumTarget(page: 3, recordsPerSecond: 1), 4);
+    expect(momentumTarget(page: 3, recordsPerSecond: -1), 2);
+    expect(momentumTarget(page: 0, recordsPerSecond: 10), 5);
+    expect(momentumTarget(page: 0, recordsPerSecond: 20), 10);
+    expect(momentumTarget(page: 10, recordsPerSecond: -20), 0);
   });
 }

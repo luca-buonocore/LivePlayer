@@ -8,8 +8,8 @@ import '../../widgets/cover_art.dart';
 import 'library_logic.dart';
 
 /// The library as a stack of records: the front one shows its whole cover,
-/// the next ones peek out behind it. Swipe (drag or mouse wheel on PC) to
-/// flip through them; tap the front one to open it.
+/// the next ones peek out behind it. Scroll up and down (finger, mouse drag
+/// or wheel) to flip through them; tap the front one to open it.
 class AlbumCrate extends StatefulWidget {
   const AlbumCrate({super.key, required this.albums, required this.onOpen, this.onActions});
 
@@ -24,6 +24,7 @@ class AlbumCrate extends StatefulWidget {
 class _AlbumCrateState extends State<AlbumCrate> {
   final _pages = PageController();
   DateTime _lastWheel = DateTime.fromMillisecondsSinceEpoch(0);
+  int _wheelTarget = 0;
 
   /// Records visible behind the front one.
   static const _behind = 4;
@@ -35,15 +36,6 @@ class _AlbumCrateState extends State<AlbumCrate> {
   }
 
   double get _page => _pages.hasClients && _pages.position.haveDimensions ? _pages.page ?? 0 : 0;
-
-  void _flip(int by) {
-    final target = (_page.round() + by).clamp(0, widget.albums.length - 1);
-    _pages.animateToPage(
-      target,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,25 +52,35 @@ class _AlbumCrateState extends State<AlbumCrate> {
         final left = (c.maxWidth - cover) / 2;
 
         return Listener(
-          // Mouse wheel on PC: one record per notch.
+          // Mouse wheel on PC: one record per notch; notches add up, so a
+          // fast spin goes over many records.
           onPointerSignal: (event) {
-            if (event is! PointerScrollEvent) return;
+            if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
             final now = DateTime.now();
-            if (now.difference(_lastWheel) < const Duration(milliseconds: 180)) return;
+            final going = now.difference(_lastWheel) < const Duration(milliseconds: 350);
             _lastWheel = now;
-            _flip(event.scrollDelta.dy > 0 ? 1 : -1);
+            final from = going ? _wheelTarget : _page.round();
+            _wheelTarget = (from + (event.scrollDelta.dy > 0 ? 1 : -1)).clamp(
+              0,
+              widget.albums.length - 1,
+            );
+            _pages.animateToPage(
+              _wheelTarget,
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+            );
           },
-          // One gesture for both directions, anywhere on the page: scrolling
-          // up and down (the natural gesture on a phone; dragging up brings
-          // the next record forward, like scrolling down a list) and
-          // swiping sideways. The pager itself does not scroll, so no two
-          // gestures compete for the finger.
+          // Scrolling up and down, anywhere on the page. The front record
+          // follows the finger: pulled down, it slides out and the next one
+          // comes forward; pushed up, the previous one comes back. A long
+          // flick glides over many records, like scrolling a web page. The
+          // pager itself does not scroll: it only holds the position.
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onPanStart: (_) => _dragStart(),
-            onPanUpdate: (d) => _dragBy(d.delta, perRecord: cover * 0.6),
-            onPanEnd: (d) => _dragEnd(d.velocity.pixelsPerSecond),
-            onPanCancel: () => _dragEnd(Offset.zero),
+            onVerticalDragStart: (_) => _dragStart(),
+            onVerticalDragUpdate: (d) => _dragBy(d.delta.dy, perRecord: _perRecord = cover * 0.6),
+            onVerticalDragEnd: (d) => _dragEnd(d.velocity.pixelsPerSecond.dy),
+            onVerticalDragCancel: () => _dragEnd(0),
             child: Column(
               children: [
                 const Spacer(),
@@ -163,46 +165,40 @@ class _AlbumCrateState extends State<AlbumCrate> {
     );
   }
 
-  /// Which way the current drag goes, fixed by its first movement.
-  Axis? _axis;
+  /// Pixels of vertical drag per record (depends on the cover size).
+  double _perRecord = 200;
 
-  /// Grab the records: stop any flip still animating.
+  /// Grab the records: stop any glide still going.
   void _dragStart() {
-    _axis = null;
     if (_pages.hasClients) _pages.position.jumpTo(_pages.position.pixels);
   }
 
-  /// Follows the finger. Sideways one page per page width; up and down one
-  /// record every [perRecord] pixels.
-  void _dragBy(Offset delta, {required double perRecord}) {
-    if (!_pages.hasClients || delta == Offset.zero) return;
-    _axis ??= delta.dx.abs() > delta.dy.abs() ? Axis.horizontal : Axis.vertical;
+  /// Follows the finger: one record every [perRecord] pixels, downwards to
+  /// go forward.
+  void _dragBy(double dy, {required double perRecord}) {
+    if (!_pages.hasClients || dy == 0) return;
     final p = _pages.position;
-    final pixels = _axis == Axis.horizontal
-        ? p.pixels - delta.dx
-        : p.pixels - delta.dy * p.viewportDimension / perRecord;
+    final pixels = p.pixels + dy * p.viewportDimension / perRecord;
     p.jumpTo(pixels.clamp(p.minScrollExtent, p.maxScrollExtent));
   }
 
-  /// Settles on a record: a quick flick goes on to the next one, a slow
-  /// release snaps to the nearest.
-  void _dragEnd(Offset velocity) {
+  /// Settles on a record. After a flick the stack keeps going, like a
+  /// scrolled web page: the faster the flick, the more records go by,
+  /// slowing down to a stop. A slow release snaps to the nearest record.
+  void _dragEnd(double velocityY) {
     if (!_pages.hasClients) return;
-    final v = _axis == Axis.horizontal ? velocity.dx : velocity.dy;
-    _axis = null;
     final page = _page;
-    final int target;
-    if (v < -250) {
-      target = page.floor() + 1;
-    } else if (v > 250) {
-      target = page.ceil() - 1;
-    } else {
-      target = page.round();
-    }
+    final target =
+        (velocityY.abs() > 250
+                ? momentumTarget(page: page, recordsPerSecond: velocityY / _perRecord)
+                : page.round())
+            .clamp(0, widget.albums.length - 1);
+    final distance = (target - page).abs();
     _pages.animateToPage(
-      target.clamp(0, widget.albums.length - 1),
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
+      target,
+      // Long glides take longer, but never drag on.
+      duration: Duration(milliseconds: (260 + 110 * distance).clamp(260, 1500).round()),
+      curve: distance > 1.5 ? Curves.decelerate : Curves.easeOutCubic,
     );
   }
 
@@ -230,16 +226,16 @@ class _AlbumCrateState extends State<AlbumCrate> {
           ),
         );
       } else {
-        // Flipped forward and out to the left.
+        // Pulled forward and down, out of the stack.
         records.add(
           Positioned(
             key: ValueKey(i),
-            left: left + d * c.maxWidth * 0.9,
-            top: peek * _behind,
+            left: left,
+            top: peek * _behind - d * cover * 0.9,
             child: Opacity(
               opacity: (1 + d).clamp(0.0, 1.0),
-              child: Transform.rotate(
-                angle: d * 0.25,
+              child: Transform.scale(
+                scale: 1 - d * 0.04,
                 child: _Record(album: albums[i], size: cover, shade: 0),
               ),
             ),
@@ -287,4 +283,16 @@ class _Record extends StatelessWidget {
           )
         : CoverArt(song: album.coverSong, size: size, radius: LpRadius.small),
   );
+}
+
+/// Where a flick at [recordsPerSecond] ends, from [page]: the stack glides
+/// on and slows down like a scrolled page (friction), then stops on a whole
+/// record, at least one away from where the finger left it.
+int momentumTarget({required double page, required double recordsPerSecond}) {
+  // A friction simulation with drag 0.135 travels velocity / ln(1/0.135),
+  // about half a second of the starting speed.
+  final glide = recordsPerSecond / 2.0;
+  final target = (page + glide).round();
+  if (recordsPerSecond > 0) return math.max(target, page.floor() + 1);
+  return math.min(target, page.ceil() - 1);
 }
