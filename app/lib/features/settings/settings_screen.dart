@@ -199,6 +199,7 @@ class _Header extends StatelessWidget {
     child: Text(
       text.toUpperCase(),
       style: const TextStyle(
+        fontFamily: LpFonts.label,
         fontSize: 12,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.2,

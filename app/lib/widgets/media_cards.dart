@@ -156,7 +156,7 @@ class SectionHeader extends StatelessWidget {
           child: Text(
             text.toUpperCase(),
             style: const TextStyle(
-              fontFamily: LpFonts.display,
+              fontFamily: LpFonts.label,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.4,

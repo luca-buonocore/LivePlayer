@@ -116,7 +116,11 @@ class AlbumScreen extends ConsumerWidget {
                   Text(
                     album.name,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontFamily: LpFonts.display,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   if (!album.isLoose)
@@ -221,8 +225,9 @@ class _SideHeader extends StatelessWidget {
         Text(
           text.toUpperCase(),
           style: const TextStyle(
+            fontFamily: LpFonts.label,
             fontSize: 12,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             letterSpacing: 2,
             color: LpColors.textSecondary,
           ),

@@ -15,6 +15,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/lp_logo.dart';
 import '../../widgets/artist_picture.dart';
 import '../../widgets/media_cards.dart';
+import '../../widgets/record_card.dart';
 import '../../widgets/song_actions.dart';
 import '../../widgets/song_tile.dart';
 import '../../data/repositories/playlists_repository.dart';
@@ -380,6 +381,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   List<Widget> _recentCards() {
     final songs = ref.watch(songsProvider).value ?? const <Song>[];
     final playlists = ref.watch(playlistsProvider).value ?? const <PlaylistSummary>[];
+    final currentId = ref.watch(playerControllerProvider.select((q) => q.current?.item.id));
+    final playing = ref.watch(playerStateProvider).value?.playing ?? false;
     final cards = <Widget>[];
     for (final play in ref.watch(recentPlaysProvider)) {
       if (cards.length == _recentShown) break;
@@ -387,12 +390,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         final album = findAlbum(songs, key);
         if (album == null || album.isLoose) continue;
         cards.add(
-          AlbumCard(
+          RecordCard(
             key: ValueKey('recent-$key'),
-            width: null,
             title: album.name,
             subtitle: album.artist,
-            image: CoverArt(song: album.coverSong, size: 200, radius: 0),
+            sleeve: CoverArt(song: album.coverSong, size: 200, radius: 0),
+            labelSong: album.coverSong,
+            spinning: playing && album.songs.any((s) => s.id == currentId),
             onTap: () => _push(AlbumScreen(albumKey: key)),
             onLongPress: () => showAlbumActions(context, ref, album),
           ),
@@ -401,12 +405,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         final summary = playlists.where((p) => p.playlist.id == id).firstOrNull;
         if (summary == null) continue;
         cards.add(
-          AlbumCard(
+          RecordCard(
             key: ValueKey('recent-playlist-$id'),
-            width: null,
             title: summary.playlist.name,
             subtitle: 'Playlist',
-            image: PlaylistCover(playlist: summary.playlist, size: 200, radius: 0),
+            sleeve: PlaylistCover(playlist: summary.playlist, size: 200, radius: 0),
+            labelSong: null,
             onTap: () => _push(PlaylistDetailScreen(playlistId: id)),
           ),
         );

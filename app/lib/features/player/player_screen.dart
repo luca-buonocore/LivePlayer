@@ -72,7 +72,7 @@ class PlayerScreen extends ConsumerWidget {
             title: const Text(
               'IN RIPRODUZIONE',
               style: TextStyle(
-                fontFamily: LpFonts.display,
+                fontFamily: LpFonts.label,
                 fontSize: 12,
                 letterSpacing: 1.4,
                 fontWeight: FontWeight.w700,
@@ -301,7 +301,7 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
       maxMs > 0 ? maxMs : 0.0,
     );
     const timeStyle = TextStyle(
-      fontFamily: LpFonts.display,
+      fontFamily: LpFonts.label,
       fontSize: 12,
       color: LpColors.textSecondary,
       fontFeatures: [FontFeature.tabularFigures()],

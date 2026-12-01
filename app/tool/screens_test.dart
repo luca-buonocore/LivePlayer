@@ -14,11 +14,13 @@ import 'package:liveplayer/core/app_paths.dart';
 import 'package:liveplayer/core/theme.dart';
 import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/data/repositories/playlists_repository.dart';
+import 'package:liveplayer/features/home/recent_plays.dart';
 import 'package:liveplayer/features/library/album_screen.dart';
 import 'package:liveplayer/features/player/player_controller.dart';
 import 'package:liveplayer/features/playlists/playlists_screen.dart';
 import 'package:liveplayer/features/player/player_screen.dart';
 import 'package:liveplayer/features/queue/queue_state.dart';
+import 'package:liveplayer/features/search/search_screen.dart';
 import 'package:liveplayer/providers.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,8 +36,11 @@ Future<void> _loadFonts() async {
     await loader.load();
   }
 
-  await load('Inter', [
-    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) 'assets/fonts/Inter-$w.ttf',
+  await load('Manrope', [
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) 'assets/fonts/Manrope-$w.ttf',
+  ]);
+  await load('Syne', [
+    for (final w in ['SemiBold', 'Bold', 'ExtraBold']) 'assets/fonts/Syne-$w.ttf',
   ]);
   await load('SpaceMono', [
     'assets/fonts/SpaceMono-Regular.ttf',
@@ -196,6 +201,21 @@ void main() {
     );
   });
 
+  testWidgets('home', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    await shot(
+      tester,
+      'home',
+      ProviderScope(
+        overrides: [
+          ...overrides(queue, playing: true),
+          recentPlaysProvider.overrideWith(_FixedRecent.new),
+        ],
+        child: const _Themed(child: SearchScreen()),
+      ),
+    );
+  });
+
   testWidgets('playlists', (tester) async {
     await shot(
       tester,
@@ -214,4 +234,13 @@ class _Themed extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       MaterialApp(theme: buildTheme(), debugShowCheckedModeBanner: false, home: child);
+}
+
+class _FixedRecent extends RecentPlays {
+  @override
+  List<RecentPlay> build() => const [
+    RecentPlay.album('id:0'),
+    RecentPlay.playlist(2),
+    RecentPlay.album('id:1'),
+  ];
 }

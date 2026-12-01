@@ -79,14 +79,24 @@ flutter:
   # Brand fonts (SIL Open Font License, from Google Fonts): Inter for text,
   # Space Mono for titles, numbers and the wordmark.
   fonts:
-    - family: Inter
+    # Syne and Manrope: SIL Open Font License (assets/fonts/OFL-*.txt),
+    # static weights cut from the Google Fonts variable files.
+    - family: Syne
       fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
+        - asset: assets/fonts/Syne-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Inter-Bold.ttf
+        - asset: assets/fonts/Syne-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Syne-ExtraBold.ttf
+          weight: 800
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Regular.ttf
+        - asset: assets/fonts/Manrope-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Manrope-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-Bold.ttf
           weight: 700
     - family: SpaceMono
       fonts:

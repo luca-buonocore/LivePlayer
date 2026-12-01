@@ -137,7 +137,11 @@ class _AlbumCrateState extends State<AlbumCrate> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                            style: const TextStyle(
+                              fontFamily: LpFonts.display,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(

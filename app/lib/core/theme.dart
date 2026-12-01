@@ -31,11 +31,15 @@ abstract final class LpColors {
 
 /// Brand typefaces (bundled in assets/fonts).
 abstract final class LpFonts {
-  /// Inter: body text, lists, buttons.
-  static const body = 'Inter';
+  /// Manrope: body text, lists, buttons.
+  static const body = 'Manrope';
 
-  /// Space Mono: titles, numbers, the wordmark.
-  static const display = 'SpaceMono';
+  /// Syne: titles (screens, albums, songs on the player), the wordmark.
+  static const display = 'Syne';
+
+  /// Space Mono: small uppercase labels ("LATO A") and times, like the
+  /// label of a record.
+  static const label = 'SpaceMono';
 }
 
 /// Brand corner radii.
