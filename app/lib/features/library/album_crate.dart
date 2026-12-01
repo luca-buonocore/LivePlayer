@@ -68,86 +68,131 @@ class _AlbumCrateState extends State<AlbumCrate> {
             _lastWheel = now;
             _flip(event.scrollDelta.dy > 0 ? 1 : -1);
           },
-          child: Column(
-            children: [
-              const Spacer(),
-              SizedBox(
-                height: stackHeight,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    // The records change in number as you flip, so they live
-                    // in their own Stack: the pager below must never be
-                    // swapped with one of them (it would lose its position).
-                    Positioned.fill(
-                      child: AnimatedBuilder(
-                        animation: _pages,
-                        builder: (context, _) => Stack(
-                          clipBehavior: Clip.none,
-                          children: _records(cover, peek, left, c),
-                        ),
-                      ),
-                    ),
-                    // Gestures: an invisible pager on top of everything.
-                    Positioned.fill(
-                      child: ScrollConfiguration(
-                        // Drag with the mouse too, not only touch.
-                        behavior: ScrollConfiguration.of(context)
-                            .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
-                        child: PageView.builder(
-                          controller: _pages,
-                          itemCount: albums.length,
-                          itemBuilder: (context, i) => GestureDetector(
-                            behavior: HitTestBehavior.translucent,
-                            onTap: () => widget.onOpen(albums[i]),
-                            onLongPress: widget.onActions == null
-                                ? null
-                                : () => widget.onActions!(albums[i]),
-                            onSecondaryTap: widget.onActions == null
-                                ? null
-                                : () => widget.onActions!(albums[i]),
+          // Scrolling up and down flips the records too (the natural
+          // gesture on a phone), anywhere on the page: dragging up brings
+          // the next record forward, like scrolling down a list.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragStart: (_) => _dragStart(),
+            onVerticalDragUpdate: (d) => _dragBy(d.delta.dy, perRecord: cover * 0.6),
+            onVerticalDragEnd: (d) => _dragEnd(d.velocity.pixelsPerSecond.dy),
+            child: Column(
+              children: [
+                const Spacer(),
+                SizedBox(
+                  height: stackHeight,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // The records change in number as you flip, so they live
+                      // in their own Stack: the pager below must never be
+                      // swapped with one of them (it would lose its position).
+                      Positioned.fill(
+                        child: AnimatedBuilder(
+                          animation: _pages,
+                          builder: (context, _) => Stack(
+                            clipBehavior: Clip.none,
+                            children: _records(cover, peek, left, c),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      // Gestures: an invisible pager on top of everything.
+                      Positioned.fill(
+                        child: ScrollConfiguration(
+                          // Drag with the mouse too, not only touch.
+                          behavior: ScrollConfiguration.of(context)
+                              .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+                          child: PageView.builder(
+                            controller: _pages,
+                            itemCount: albums.length,
+                            itemBuilder: (context, i) => GestureDetector(
+                              behavior: HitTestBehavior.translucent,
+                              onTap: () => widget.onOpen(albums[i]),
+                              onLongPress: widget.onActions == null
+                                  ? null
+                                  : () => widget.onActions!(albums[i]),
+                              onSecondaryTap: widget.onActions == null
+                                  ? null
+                                  : () => widget.onActions!(albums[i]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              AnimatedBuilder(
-                animation: _pages,
-                builder: (context, _) {
-                  final album = albums[_page.round().clamp(0, albums.length - 1)];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      children: [
-                        Text(
-                          album.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          album.isLoose
-                              ? '${album.songs.length} brani'
-                              : [album.artist, if (album.year != null) '${album.year}'].join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16, color: LpColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              const Spacer(),
-            ],
+                const SizedBox(height: 22),
+                AnimatedBuilder(
+                  animation: _pages,
+                  builder: (context, _) {
+                    final album = albums[_page.round().clamp(0, albums.length - 1)];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        children: [
+                          Text(
+                            album.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            album.isLoose
+                                ? '${album.songs.length} brani'
+                                : [
+                                    album.artist,
+                                    if (album.year != null) '${album.year}',
+                                  ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16, color: LpColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const Spacer(),
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+
+  /// Grab the records: stop any flip still animating.
+  void _dragStart() {
+    if (_pages.hasClients) _pages.position.jumpTo(_pages.position.pixels);
+  }
+
+  /// Follows the finger: [perRecord] pixels of vertical drag move one record.
+  void _dragBy(double dy, {required double perRecord}) {
+    if (!_pages.hasClients) return;
+    final p = _pages.position;
+    final pixels = p.pixels - dy * p.viewportDimension / perRecord;
+    p.jumpTo(pixels.clamp(p.minScrollExtent, p.maxScrollExtent));
+  }
+
+  /// Settles on a record: a quick flick goes on to the next one, a slow
+  /// release snaps to the nearest.
+  void _dragEnd(double velocityY) {
+    if (!_pages.hasClients) return;
+    final page = _page;
+    final int target;
+    if (velocityY < -250) {
+      target = page.floor() + 1;
+    } else if (velocityY > 250) {
+      target = page.ceil() - 1;
+    } else {
+      target = page.round();
+    }
+    _pages.animateToPage(
+      target.clamp(0, widget.albums.length - 1),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
     );
   }
 

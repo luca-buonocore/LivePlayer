@@ -46,6 +46,24 @@ void main() {
     expect(find.text(first), findsNothing);
   });
 
+  testWidgets('scrolling up and down flips the records', (tester) async {
+    final list = albums(5);
+    await tester.pumpWidget(app(list));
+
+    // Scroll down (finger moving up): the next records come forward.
+    await tester.drag(find.byType(PageView), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    expect(find.text(list[1].name), findsOneWidget);
+    await tester.fling(find.byType(PageView), const Offset(0, -60), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text(list[2].name), findsOneWidget);
+
+    // Scroll up: back to the previous one. Also from the title below.
+    await tester.fling(find.text(list[2].name), const Offset(0, 60), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text(list[1].name), findsOneWidget);
+  });
+
   testWidgets('tapping the front record opens it', (tester) async {
     final list = albums(3);
     AlbumGroup? opened;
