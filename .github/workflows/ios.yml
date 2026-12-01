@@ -1,0 +1,62 @@
+# GitHub Actions: builds the iPhone app on a GitHub-hosted Mac, without
+# signing. Same result as codemagic.yaml: LivePlayer.ipa, signed and
+# installed from Windows with Sideloadly (see docs/INSTALL_IPHONE.md).
+#
+# Start it from the "Actions" tab ("Run workflow"), or push a tag like v1.2.0.
+# It does not run on every push: macOS minutes are the expensive ones.
+name: iPhone (IPA non firmato)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # The app needs Dart 3.14+ (pubspec.yaml). Pin a version here
+          # (flutter-version: 3.50.1) if a future stable ever breaks the build.
+          channel: stable
+          cache: true
+
+      - name: Flutter packages
+        run: flutter pub get
+
+      - name: Analyze and test
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build iOS (no code signing)
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+
+      - name: Package IPA
+        run: |
+          set -e
+          cd build/ios/iphoneos
+          test -d Runner.app
+          rm -rf Payload LivePlayer.ipa
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry LivePlayer.ipa Payload
+          ls -lh LivePlayer.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LivePlayer-ipa
+          path: app/build/ios/iphoneos/LivePlayer.ipa
+          if-no-files-found: error
+          retention-days: 30

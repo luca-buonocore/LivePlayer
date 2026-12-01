@@ -4,7 +4,7 @@ Il Mac lo fa Codemagic nel cloud: compila l'app e produce `LivePlayer.ipa`, **no
 La firma la fa Sideloadly su Windows, con il tuo Apple ID gratuito.
 
 ```
-GitHub (codice) ──► Codemagic (build iOS) ──► LivePlayer.ipa ──► Sideloadly (firma) ──► iPhone
+GitHub (codice) ──► GitHub Actions o Codemagic (build iOS) ──► LivePlayer.ipa ──► Sideloadly (firma) ──► iPhone
 ```
 
 > **La regola più importante:** per aggiornare o rinnovare l'app, **installa sopra quella
@@ -52,6 +52,22 @@ API key del server): la chiave non finisce su GitHub.
    - compila con `flutter build ios --release --no-codesign`;
    - mette `Runner.app` in `Payload/` e lo comprime in `LivePlayer.ipa`.
 3. A build finita, nella sezione **Artifacts** scarica `LivePlayer.ipa`.
+
+## 3b. In alternativa: GitHub Actions (senza Codemagic)
+
+Il repository contiene anche `.github/workflows/ios.yml`, che fa la stessa build su un Mac di
+GitHub. Non serve nessun account in più: basta il repository su GitHub.
+
+1. Su GitHub apri il repository → scheda **Actions** → **iPhone (IPA non firmato)** →
+   **Run workflow** → branch `main` → **Run workflow**.
+   (Anche qui un tag `v…` la avvia da sola.)
+2. Dura circa 10–20 minuti. A build verde, in fondo alla pagina della build, sezione
+   **Artifacts**, scarica **LivePlayer-ipa**: è uno `.zip` che contiene `LivePlayer.ipa`
+   (estrailo prima di darlo a Sideloadly). L'artifact resta scaricabile per 30 giorni.
+
+Minuti: con un repository privato il piano gratuito di GitHub include 2000 minuti al mese, ma
+quelli su Mac contano 10 volte, quindi sono circa **200 minuti Mac al mese**: una decina di
+build. Per questo il workflow parte solo a mano o con un tag, non a ogni push.
 
 ## 4. Una volta sola: preparare Windows e l'iPhone
 
@@ -115,7 +131,7 @@ Limiti dell'account gratuito da sapere:
 ## 7. Aggiornare l'app dopo una modifica al codice
 
 1. `git commit` e `git push` delle modifiche.
-2. Nuova build su Codemagic (punto 3), scarica il nuovo `LivePlayer.ipa`.
+2. Nuova build su GitHub Actions o Codemagic (punto 3 o 3b), scarica il nuovo `LivePlayer.ipa`.
 3. Installalo con Sideloadly **sopra** quella esistente (punto 5). I dati restano.
 
 Il database dell'app si aggiorna da solo alle nuove versioni (migrazioni di Drift):
@@ -125,8 +141,9 @@ non serve fare nulla.
 
 | Problema | Soluzione |
 |---|---|
-| La build Codemagic si ferma ai test | Apri il log del passo *Analyze and test*: lo stesso errore si vede sul PC con `flutter test` nella cartella `app`. |
-| Errore CocoaPods / SwiftPM nella build | Fissa la versione di Flutter in `codemagic.yaml` (`flutter: 3.50.1`, quella usata in sviluppo) e rilancia. |
+| La build Codemagic resta in *waiting* | Coda dei Mac gratuiti di Codemagic: usa GitHub Actions (punto 3b). |
+| La build si ferma ai test | Apri il log del passo *Analyze and test*: lo stesso errore si vede sul PC con `flutter test` nella cartella `app`. |
+| Errore CocoaPods / SwiftPM nella build | Fissa la versione di Flutter (`flutter: 3.50.1` in `codemagic.yaml`, `flutter-version: 3.50.1` in `.github/workflows/ios.yml`, quella usata in sviluppo) e rilancia. |
 | Sideloadly non vede l'iPhone | Cavo dati (non solo ricarica), iPhone sbloccato, "Autorizza" accettato, iTunes installato dal sito Apple. |
 | "Unable to verify app" / l'app non si apre | La firma è scaduta (7 giorni) o il profilo non è autorizzato: reinstalla con Sideloadly e controlla *VPN e gestione dispositivi*. |
 | "Maximum number of apps" | Hai già 3 app firmate con l'account gratuito: rimuovine una che non usi (non LivePlayer). |
