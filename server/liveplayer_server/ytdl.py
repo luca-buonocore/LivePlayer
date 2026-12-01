@@ -271,13 +271,13 @@ class YtDlpSource:
         if not results:
             # YouTube answers nothing for some names it takes for adult
             # content ("XNX"); YouTube Music does not filter them.
-            results = self._music_search(query, limit)
+            results = self.music_search(query, limit)
         return results
 
     # Details of a few YouTube Music results only: one request each.
     _MUSIC_DETAILS = 6
 
-    def _music_search(self, query: str, limit: int) -> list[SearchResult]:
+    def music_search(self, query: str, limit: int) -> list[SearchResult]:
         """Songs from YouTube Music. Its results only have title and id, so
         the first ones are completed with their video details (channel,
         duration). Never fails: an empty list instead."""

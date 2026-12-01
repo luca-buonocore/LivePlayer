@@ -232,3 +232,20 @@ def test_artist_picture_endpoint(client, source):
     assert client.get("/artist/picture", params={"name": "Nobody"}).json() == {
         "pictureUrl": None
     }
+
+
+def test_album_track_falls_back_to_youtube_music(catalog):
+    from liveplayer_server.catalog import MetadataService
+
+    catalog.albums["600"] = album("600", "Disco", [
+        track("1", "SCUSA", artist="Rondodasosa", duration=187),
+    ], artist="Rondodasosa")
+    # The only video has a long intro; YouTube Music has the album audio.
+    video = SearchResult(videoId="video000001", title="Rondo X SCUSA (Official Visual Video)",
+                         channel="Rondodasosa", durationSec=214, thumbnailUrl="t")
+    audio = SearchResult(videoId="audio000001", title="SCUSA", channel="Rondodasosa",
+                         durationSec=187, thumbnailUrl="t")
+    service = MetadataService(catalog, lambda q, n: [video], lambda q, n: [audio])
+    assert [t.videoId for t in service.album("600").tracks] == ["audio000001"]
+    without = MetadataService(catalog, lambda q, n: [video])
+    assert [t.videoId for t in without.album("600").tracks] == [None]

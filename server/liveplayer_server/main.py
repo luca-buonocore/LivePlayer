@@ -82,6 +82,7 @@ def create_app(
     metadata_service = MetadataService(
         catalog or DeezerClient(),
         lambda query, limit: source.search(query, limit),
+        getattr(source, "music_search", None),
     )
     sync_store = SyncStore(settings.sync_dir)
     searches = SearchCache()  # same search again: answered at once

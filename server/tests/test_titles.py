@@ -21,6 +21,12 @@ from liveplayer_server.titles import clean_artist, clean_title
         ("Song (prod. Charlie Charles)", "", "Song (prod. Charlie Charles)"),
         # a dash that is not "Artist - Title" is left alone
         ("Hey - Ho", "Sfera Ebbasta", "Hey - Ho"),
+        # "Artist X Title", also with a short form of the name
+        ("Rondo X TOKYO (Official Visual Video)", "Rondodasosa", "TOKYO"),
+        ("RONDO X TRENCHES BABY", "Rondodasosa", "TRENCHES BABY"),
+        # but not someone else, nor a dash title
+        ("Malcolm X Song", "Sfera Ebbasta", "Malcolm X Song"),
+        ("Sfera X Rvssian - Song", "Sfera Ebbasta", "Sfera X Rvssian - Song"),
         # never empty
         ("(Official Video)", "", "(Official Video)"),
     ],

@@ -15,7 +15,7 @@ import unicodedata
 _NOISE_WORDS = {
     "official", "officiel", "oficial", "ufficiale", "ufficial",
     "audio", "video", "videoclip", "clip", "music", "musica",
-    "lyric", "lyrics", "testo", "con", "visualizer", "visualiser",
+    "lyric", "lyrics", "testo", "con", "visual", "visualizer", "visualiser",
     "hd", "hq", "4k", "mv", "explicit", "audio/video", "&", "+", "/",
 }
 
@@ -39,13 +39,27 @@ def _is_noise(segment: str) -> bool:
     return all(w in _NOISE_WORDS or _YEAR.match(w) for w in words)
 
 
+def _is_artist(left: str, artist: str) -> bool:
+    """The artist's name, or a short form of it ("Rondo" for "Rondodasosa")."""
+    nl, na = normalize(left), normalize(artist)
+    return bool(nl and na) and (nl == na or nl.startswith(na) or na.startswith(nl))
+
+
 def strip_artist_prefix(title: str, artist: str) -> str:
-    """"Artist - Title" → "Title", only when the prefix really is the artist."""
+    """"Artist - Title" → "Title", only when the prefix really is the artist.
+    Also "Artist X Title", as many rappers name their videos ("Rondo X
+    TOKYO"), when nothing else in the title is separated by a dash."""
     for sep in (" - ", " – ", " — "):
         if sep in title:
             left, right = title.split(sep, 1)
-            nl, na = normalize(left), normalize(artist)
-            if nl and na and (nl == na or nl.startswith(na) or na.startswith(nl)):
+            if _is_artist(left, artist):
+                return right.strip()
+    if any(sep in title for sep in (" - ", " – ", " — ")):
+        return title
+    for sep in (" X ", " x ", " × "):
+        if sep in title:
+            left, right = title.split(sep, 1)
+            if len(normalize(left)) >= 3 and _is_artist(left, artist):
                 return right.strip()
     return title
 

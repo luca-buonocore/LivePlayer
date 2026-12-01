@@ -272,6 +272,7 @@ def own_releases(artist_id: str, albums: list[CatalogAlbum]) -> list[CatalogAlbu
     ]
 
 _BRACKETED = re.compile(r"\s*[\(\[][^\)\]]*[\)\]]")
+_FEAT = re.compile(r"\s+(feat|ft|featuring)\b.*$", re.IGNORECASE)
 
 
 def _similarity(a: str, b: str) -> float:
@@ -284,9 +285,13 @@ def _similarity(a: str, b: str) -> float:
 def _title_score(candidate: str, wanted: str) -> float:
     # Catalog titles may carry "(feat. X)" that YouTube titles do not, and
     # vice versa ("(Prod. X)"): compare with and without brackets.
+    # Guests may also follow without brackets, in another order ("KILLY
+    # DEMON feat. Russ Million, Gazo"): compare without them too.
+    bare_candidate, bare_wanted = _BRACKETED.sub("", candidate), _BRACKETED.sub("", wanted)
     return max(
         _similarity(candidate, wanted),
-        _similarity(_BRACKETED.sub("", candidate), _BRACKETED.sub("", wanted)),
+        _similarity(bare_candidate, bare_wanted),
+        _similarity(_FEAT.sub("", bare_candidate), _FEAT.sub("", bare_wanted)),
     )
 
 
@@ -390,7 +395,7 @@ _VERSIONS = (
     ("acoustic", "acustica", "unplugged"),
     ("instrumental", "strumentale"),
     ("slowed",),
-    ("sped up",),
+    ("sped up", "speed up"),
 )
 
 
@@ -426,7 +431,7 @@ def best_youtube_match(
         if own_channel:
             score += 0.1  # the artist's own channel ("tha Supreme", "thaSupreme")
         lowered = r.title.lower()
-        for bad in ("live", "cover", "karaoke", "instrumental", "remix", "rmx", "slowed", "sped up"):
+        for bad in ("live", "cover", "karaoke", "instrumental", "remix", "rmx", "slowed", "sped up", "speed up"):
             if bad in lowered and bad not in wanted:
                 score -= 0.3
         # And the other way round: a remix or live track is not its
@@ -454,9 +459,18 @@ class SearchFn(Protocol):
 class MetadataService:
     """Caches results in memory: catalog APIs are rate limited."""
 
-    def __init__(self, catalog: CatalogClient, youtube_search: SearchFn) -> None:
+    def __init__(
+        self,
+        catalog: CatalogClient,
+        youtube_search: SearchFn,
+        music_search: SearchFn | None = None,
+    ) -> None:
         self._catalog = catalog
         self._search = youtube_search
+        # Second chance for album tracks with no match on YouTube: YouTube
+        # Music has the album audio even when the only video has a long
+        # intro ("SCUSA" by Rondodasosa: 214 s video, 187 s song).
+        self._music_search = music_search
         self._metadata: dict[str, TrackMetadata] = {}
         self._catalog_albums: dict[str, CatalogAlbum | None] = {}
         self._albums: dict[str, AlbumInfo] = {}
@@ -559,11 +573,21 @@ class MetadataService:
             index, item = indexed
             artist = item.artist or catalog_album.artist
             match = None
+            query = f"{artist} {search_query(item.title)}"
             try:
-                candidates = self._search(f"{artist} {search_query(item.title)}", 6)
                 match = best_youtube_match(
-                    candidates, title=item.title, artist=artist, duration_sec=item.duration_sec
+                    self._search(query, 6),
+                    title=item.title,
+                    artist=artist,
+                    duration_sec=item.duration_sec,
                 )
+                if match is None and self._music_search is not None:
+                    match = best_youtube_match(
+                        self._music_search(query, 6),
+                        title=item.title,
+                        artist=artist,
+                        duration_sec=item.duration_sec,
+                    )
             except Exception as exc:
                 log.warning("YouTube search failed for %r: %s", item.title, exc)
             return AlbumTrack(

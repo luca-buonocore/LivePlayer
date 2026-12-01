@@ -38,7 +38,7 @@ def test_empty_answer_is_retried_without_the_blocked_word(monkeypatch) -> None:
         ]
 
     monkeypatch.setattr(source, "_search", fake_search)
-    monkeypatch.setattr(source, "_music_search", lambda q, n: [])
+    monkeypatch.setattr(source, "music_search", lambda q, n: [])
     results = source.search("tha supreme fuck 3x", 2)
     assert asked == ["tha supreme fuck 3x", "tha supreme 3x"]
     assert [r.videoId for r in results] == ["bbbbbbbbbbb", "ccccccccccc"]
@@ -48,7 +48,7 @@ def test_normal_searches_are_not_retried(monkeypatch) -> None:
     source = YtDlpSource()
     asked = []
     monkeypatch.setattr(source, "_search", lambda q, n: asked.append(q) or [])
-    monkeypatch.setattr(source, "_music_search", lambda q, n: [])
+    monkeypatch.setattr(source, "music_search", lambda q, n: [])
     assert source.search("sfera ebbasta", 5) == []
     assert asked == ["sfera ebbasta"]
 
@@ -104,7 +104,7 @@ def test_youtube_music_answers_when_youtube_does_not(monkeypatch) -> None:
     source = YtDlpSource()
     monkeypatch.setattr(source, "_search", lambda q, n: [])  # "XNX": filtered
     monkeypatch.setattr(
-        source, "_music_search", lambda q, n: [_result("JnBcrXAgQnA", "XNX (RMX)")]
+        source, "music_search", lambda q, n: [_result("JnBcrXAgQnA", "XNX (RMX)")]
     )
     assert [r.title for r in source.search("Sfera Ebbasta XNX rmx", 6)] == ["XNX (RMX)"]
 
@@ -130,3 +130,30 @@ def test_the_topic_upload_is_preferred() -> None:
     ]
     match = best_youtube_match(results, title="fuck 3x", artist="tha Supreme", duration_sec=161)
     assert match is not None and match.videoId == "topicvideo0"
+
+
+def _video(video_id: str, title: str, channel: str, seconds: int) -> SearchResult:
+    return SearchResult(
+        videoId=video_id, title=title, channel=channel, durationSec=seconds, thumbnailUrl=""
+    )
+
+
+def test_artist_x_title_and_unbracketed_guests_match() -> None:
+    from liveplayer_server.catalog import best_youtube_match
+
+    official = _video("a", "Rondo X KILLY DEMON feat. Russ Million, Gazo (Official Visual Video)",
+                      "Rondodasosa", 165)
+    lyrics = _video("b", "Rondodasosa X KILLY DEMON (TESTO)", "CASHFLOW", 166)
+    match = best_youtube_match([lyrics, official], title="KILLY DEMON (feat. Gazo, Russ Millions)",
+                               artist="Rondodasosa", duration_sec=165)
+    assert match is official
+
+
+def test_speed_up_is_not_the_original() -> None:
+    from liveplayer_server.catalog import best_youtube_match
+
+    fast = _video("a", "Rondodasosa - Fashion Nova (Speed Up)", "Kororia", 142)
+    real = _video("b", "Rondo X FASHION NOVA (Official Visual Video)", "Rondodasosa", 150)
+    match = best_youtube_match([fast, real], title="FASHION NOVA", artist="Rondodasosa",
+                               duration_sec=142)
+    assert match is real
