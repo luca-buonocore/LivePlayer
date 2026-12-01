@@ -1,0 +1,55 @@
+# Codemagic: builds the iPhone app on a cloud Mac, without signing.
+# The resulting LivePlayer.ipa is signed and installed from Windows with
+# Sideloadly (see docs/INSTALL_IPHONE.md).
+#
+# Start it by hand from the Codemagic dashboard ("Start new build"), or push a
+# tag like v1.2.0 to start it automatically.
+workflows:
+  ios-unsigned:
+    name: iPhone (IPA non firmato)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      # The app needs Dart 3.14+ (pubspec.yaml). Pin a version here (e.g.
+      # 3.50.1) if a future stable release ever breaks the build.
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*'
+      cancel_previous_builds: true
+    scripts:
+      - name: Flutter packages
+        script: |
+          cd app
+          flutter pub get
+
+      - name: Analyze and test
+        script: |
+          cd app
+          flutter analyze
+          flutter test
+
+      - name: Build iOS (no code signing)
+        script: |
+          cd app
+          # Build number = Codemagic build number: every IPA is distinguishable.
+          flutter build ios --release --no-codesign \
+            --build-number="${BUILD_NUMBER:-1}"
+
+      - name: Package IPA
+        script: |
+          set -e
+          cd app/build/ios/iphoneos
+          test -d Runner.app
+          rm -rf Payload LivePlayer.ipa
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry LivePlayer.ipa Payload
+          ls -lh LivePlayer.ipa
+
+    artifacts:
+      - app/build/ios/iphoneos/LivePlayer.ipa

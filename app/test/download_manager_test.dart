@@ -1,0 +1,171 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liveplayer/core/app_paths.dart';
+import 'package:liveplayer/data/db/database.dart';
+import 'package:liveplayer/data/remote/remote_models.dart';
+import 'package:liveplayer/features/downloads/download_manager.dart';
+import 'package:liveplayer/features/settings/settings.dart';
+import 'package:liveplayer/providers.dart';
+
+import 'fake_api.dart';
+
+void main() {
+  late Directory root;
+  late AppDatabase db;
+  late FakeLpApi api;
+  late ProviderContainer container;
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('lp_test');
+    await Directory('${root.path}/songs').create();
+    await Directory('${root.path}/covers').create();
+    db = AppDatabase(NativeDatabase.memory());
+    api = FakeLpApi();
+    container = ProviderContainer(
+      overrides: [
+        appPathsProvider.overrideWithValue(AppPaths(root)),
+        databaseProvider.overrideWithValue(db),
+        apiProvider.overrideWithValue(api),
+      ],
+    );
+  });
+
+  tearDown(() async {
+    container.dispose();
+    await db.close();
+    await root.delete(recursive: true);
+  });
+
+  DownloadManager manager() => container.read(downloadManagerProvider.notifier);
+  List<DownloadJob> jobs() => container.read(downloadManagerProvider);
+
+  Future<void> settle() async {
+    for (var i = 0; i < 400 && jobs().any((j) => j.isActive); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  }
+
+  Future<List<Song>> songs() => db.select(db.songs).get();
+
+  test('downloads, saves metadata and keeps the original title', () async {
+    expect(await manager().enqueue(meta('aaaaaaaaaaa', track: 7)), isTrue);
+    await settle();
+
+    expect(jobs().single.status, DownloadStatus.done);
+    final song = (await songs()).single;
+    expect(song.youtubeId, 'aaaaaaaaaaa');
+    expect(song.title, 'Brano aaaaaaaaaaa');
+    expect(song.sourceTitle, 'Artista - Brano aaaaaaaaaaa (Official Audio)');
+    expect(song.album, 'Disco');
+    expect(song.trackNumber, 7);
+    expect(song.year, 2026);
+    expect(song.durationMs, 200000);
+    expect(song.filePath, 'songs/yt_aaaaaaaaaaa.m4a');
+    expect(song.coverPath, 'covers/album_500.jpg');
+    expect(File('${root.path}/songs/yt_aaaaaaaaaaa.m4a').lengthSync(), 1000);
+    expect(File('${root.path}/songs/yt_aaaaaaaaaaa.part').existsSync(), isFalse);
+  });
+
+  test('songs of the same album share one cover file', () async {
+    await manager().enqueueAll([meta('aaaaaaaaaaa'), meta('bbbbbbbbbbb', track: 2)]);
+    await settle();
+    expect({for (final s in await songs()) s.coverPath}, {'covers/album_500.jpg'});
+    expect(api.imageCalls, 1);
+  });
+
+  test('songs already in the library or in the queue are skipped', () async {
+    await manager().enqueue(meta('aaaaaaaaaaa'));
+    await settle();
+    expect(await manager().enqueue(meta('aaaaaaaaaaa')), isFalse);
+    final added = await manager().enqueueAll([
+      meta('bbbbbbbbbbb'),
+      meta('bbbbbbbbbbb'),
+      meta('aaaaaaaaaaa'),
+    ]);
+    expect(added, 1);
+    await settle();
+    expect(api.downloadCalls, ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+  });
+
+  test('a failed download leaves no file and can be retried', () async {
+    api.failingVideos.add('ccccccccccc');
+    await manager().enqueueAll([meta('ccccccccccc'), meta('ddddddddddd')]);
+    await settle();
+
+    final failed = jobs().firstWhere((j) => j.videoId == 'ccccccccccc');
+    expect(failed.status, DownloadStatus.failed);
+    expect(failed.error, isNotNull);
+    expect([for (final s in await songs()) s.youtubeId], ['ddddddddddd']); // queue went on
+    expect(File('${root.path}/songs/yt_ccccccccccc.part').existsSync(), isFalse);
+
+    api.failingVideos.clear();
+    manager().retry('ccccccccccc');
+    await settle();
+    expect(jobs().every((j) => j.status == DownloadStatus.done), isTrue);
+    expect((await songs()).length, 2);
+  });
+
+  test('a missing cover does not fail the download', () async {
+    api.imagesFail = true;
+    await manager().enqueue(meta('eeeeeeeeeee', albumId: null));
+    await settle();
+    final song = (await songs()).single;
+    expect(song.coverPath, isNull);
+    expect(song.album, isNull);
+  });
+
+  test('clearFinished keeps failed jobs', () async {
+    api.failingVideos.add('ccccccccccc');
+    await manager().enqueueAll([meta('ccccccccccc'), meta('ddddddddddd')]);
+    await settle();
+    manager().clearFinished();
+    expect([for (final j in jobs()) j.videoId], ['ccccccccccc']);
+  });
+
+  TrackMetadata named(String videoId, String title, String artist) => TrackMetadata(
+    videoId: videoId,
+    title: title,
+    artist: artist,
+    rawTitle: '$artist - $title (Official Video)',
+  );
+
+  test('same title and artist from another video is blocked', () async {
+    await manager().enqueue(named('aaaaaaaaaaa', 'Moonlight', 'Sfera Ebbasta'));
+    await settle();
+
+    final other = named('zzzzzzzzzzz', '  MOONLIGHT ', 'sfera  ebbasta');
+    expect(await manager().findInLibrary(other), isNotNull);
+    expect(await manager().enqueue(other), isFalse);
+    // Same title, other artist: a different song.
+    expect(await manager().findInLibrary(named('yyyyyyyyyyy', 'Moonlight', 'Altro')), isNull);
+    expect(api.downloadCalls, ['aaaaaaaaaaa']);
+  });
+
+  test('duplicates inside one album batch are queued once', () async {
+    final added = await manager().enqueueAll([
+      named('aaaaaaaaaaa', 'Tran Tran', 'Sfera Ebbasta'),
+      named('bbbbbbbbbbb', 'Tran Tran', 'Sfera Ebbasta'), // other edition
+      named('ccccccccccc', 'Bang Bang', 'Sfera Ebbasta'),
+    ]);
+    expect(added, 2);
+    await settle();
+    expect((await songs()).length, 2);
+  });
+
+  test('a queued song that reaches the library meanwhile is skipped', () async {
+    await db.into(db.songs).insert(
+      SongsCompanion.insert(title: 'Moonlight', artist: 'Sfera Ebbasta', filePath: 'songs/x.m4a'),
+    );
+    // Bypass the enqueue check to simulate the race.
+    container.read(downloadManagerProvider.notifier).state = [
+      DownloadJob(meta: named('aaaaaaaaaaa', 'Moonlight', 'Sfera Ebbasta')),
+    ];
+    await manager().enqueue(named('bbbbbbbbbbb', 'Altra', 'X')); // starts the worker
+    await settle();
+    expect(jobs().first.status, DownloadStatus.duplicate);
+    expect(api.downloadCalls, ['bbbbbbbbbbb']);
+  });
+}

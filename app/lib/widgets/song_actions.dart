@@ -1,0 +1,161 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/db/database.dart';
+import '../features/player/player_controller.dart';
+import '../providers.dart';
+import 'cover_art.dart';
+import 'dialogs.dart';
+import 'edit_song_dialog.dart';
+
+/// Bottom sheet with the actions available on a song.
+///
+/// [onRemoveFromPlaylist] adds a "remove from this playlist" entry.
+Future<void> showSongActions(
+  BuildContext context,
+  WidgetRef ref,
+  Song song, {
+  VoidCallback? onRemoveFromPlaylist,
+}) {
+  final player = ref.read(playerControllerProvider.notifier);
+  return showModalBottomSheet<void>(
+    context: context,
+    builder: (sheetContext) {
+      void close() => Navigator.pop(sheetContext);
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: CoverArt(song: song),
+              title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                [song.artist, if (song.album != null) song.album!].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.queue_play_next_outlined),
+              title: const Text('Riproduci dopo'),
+              onTap: () {
+                close();
+                player.playNext(song);
+                showSnack(context, 'Verrà riprodotto dopo');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.add_to_queue_outlined),
+              title: const Text('Aggiungi in coda'),
+              onTap: () {
+                close();
+                player.addToQueue(song);
+                showSnack(context, 'Aggiunto in coda');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.playlist_add_outlined),
+              title: const Text('Aggiungi a playlist'),
+              onTap: () {
+                close();
+                showAddToPlaylistSheet(context, ref, song);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Modifica info'),
+              onTap: () {
+                close();
+                showEditSongDialog(context, ref, song);
+              },
+            ),
+            if (onRemoveFromPlaylist != null)
+              ListTile(
+                leading: const Icon(Icons.playlist_remove_outlined),
+                title: const Text('Rimuovi da questa playlist'),
+                onTap: () {
+                  close();
+                  onRemoveFromPlaylist();
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_outlined, color: Colors.redAccent),
+              title: const Text('Elimina dalla libreria'),
+              onTap: () {
+                close();
+                deleteSongWithConfirm(context, ref, song);
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+Future<void> showAddToPlaylistSheet(BuildContext context, WidgetRef ref, Song song) {
+  final repo = ref.read(playlistsRepositoryProvider);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) => Consumer(
+      builder: (sheetContext, ref, _) {
+        final playlists = ref.watch(playlistsProvider).value ?? const [];
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.add_outlined),
+                  title: const Text('Nuova playlist'),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    final name = await showTextInputDialog(
+                      context,
+                      title: 'Nuova playlist',
+                      confirmLabel: 'Crea',
+                    );
+                    if (name == null) return;
+                    final id = await repo.create(name);
+                    await repo.addSong(id, song.id);
+                    if (context.mounted) showSnack(context, 'Aggiunto a "$name"');
+                  },
+                ),
+                for (final summary in playlists)
+                  ListTile(
+                    leading: const Icon(Icons.queue_music_outlined),
+                    title: Text(summary.playlist.name),
+                    subtitle: Text('${summary.songCount} brani'),
+                    onTap: () async {
+                      Navigator.pop(sheetContext);
+                      await repo.addSong(summary.playlist.id, song.id);
+                      if (context.mounted) {
+                        showSnack(context, 'Aggiunto a "${summary.playlist.name}"');
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+Future<void> deleteSongWithConfirm(BuildContext context, WidgetRef ref, Song song) async {
+  final ok = await showConfirmDialog(
+    context,
+    title: 'Eliminare il brano?',
+    message:
+        '"${song.title}" verrà rimosso dalla libreria, da tutte le playlist '
+        'e dal dispositivo.',
+  );
+  if (!ok) return;
+  await ref.read(playerControllerProvider.notifier).removeSong(song.id);
+  await ref.read(libraryServiceProvider).deleteSong(song);
+  if (context.mounted) showSnack(context, 'Brano eliminato');
+}

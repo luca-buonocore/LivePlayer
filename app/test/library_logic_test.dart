@@ -1,0 +1,120 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liveplayer/data/db/database.dart';
+import 'package:liveplayer/data/repositories/playlists_repository.dart';
+import 'package:liveplayer/data/repositories/songs_repository.dart';
+import 'package:liveplayer/features/library/library_logic.dart';
+
+/// [minute] = when it was added. Album downloads arrive one track at a time,
+/// so the last track is the newest.
+Song song(
+  int id,
+  String title, {
+  String artist = 'Sfera Ebbasta',
+  String? album,
+  String? albumId,
+  int? track,
+  int minute = 0,
+}) => Song(
+  id: id,
+  title: title,
+  artist: artist,
+  filePath: 'songs/$id.m4a',
+  addedAt: DateTime(2026, 12, 1, 10, minute),
+  album: album,
+  albumId: albumId,
+  trackNumber: track,
+);
+
+void main() {
+  final library = [
+    song(1, 'Vecchia', artist: 'Queen', minute: 0),
+    song(2, 'Purosangue', album: 'PUROSANGUE', albumId: '9', track: 1, minute: 1),
+    song(3, '800 cv', album: 'PUROSANGUE', albumId: '9', track: 2, minute: 2),
+    song(4, 'Moonlight', album: 'PUROSANGUE', albumId: '9', track: 7, minute: 3),
+    song(5, 'Singola', artist: 'Anna', minute: 4),
+  ];
+  List<String> titles(List<Song> s) => [for (final x in s) x.title];
+
+  test('recent: newest first, albums kept together in track order', () {
+    expect(titles(sortSongs(library, SongSort.recent)), [
+      'Singola',
+      'Purosangue',
+      '800 cv',
+      'Moonlight',
+      'Vecchia',
+    ]);
+  });
+
+  test('title and artist sorting', () {
+    expect(titles(sortSongs(library, SongSort.title)).first, '800 cv');
+    expect(titles(sortSongs(library, SongSort.artist)), [
+      'Singola', // Anna
+      'Vecchia', // Queen
+      'Purosangue',
+      '800 cv',
+      'Moonlight',
+    ]);
+  });
+
+  test('albums are grouped by id, or by name and artist', () {
+    final albums = groupAlbums([
+      ...library,
+      song(6, 'B', album: 'Mio disco', track: 2, minute: 5),
+      song(7, 'A', album: 'mio  DISCO', minute: 6), // no track number: last
+      song(8, 'C', album: 'Mio disco', artist: 'Altro', minute: 7),
+    ]);
+    expect([for (final a in albums) '${a.name}/${a.artist}'], [
+      'Mio disco/Altro', // same name, other artist: separate album
+      'Mio disco/Sfera Ebbasta', // name from its first track
+      'PUROSANGUE/Sfera Ebbasta',
+    ]);
+    expect(titles(albums[1].songs), ['B', 'A']);
+    expect(titles(albums.last.songs), ['Purosangue', '800 cv', 'Moonlight']);
+  });
+
+  test('renaming the album detaches the song from the catalog album', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = SongsRepository(db, PlaylistsRepository(db));
+    final s = await repo.insert(
+      SongsCompanion.insert(
+        title: 'X',
+        artist: 'A',
+        filePath: 'songs/x.m4a',
+        album: const Value('Disco'),
+        albumId: const Value('9'),
+      ),
+    );
+    await repo.updateInfo(s.id, title: 'Y', artist: 'A', album: 'Disco');
+    expect((await repo.getById(s.id))!.albumId, '9');
+    await repo.updateInfo(s.id, title: 'Y', artist: 'A', album: 'Altro');
+    expect((await repo.getById(s.id))!.albumId, isNull);
+    await db.close();
+  });
+
+  test('songs without album are grouped as loose songs', () {
+    final loose = looseSongs(library)!;
+    expect(loose.isLoose, isTrue);
+    expect(loose.name, 'Brani singoli');
+    expect(titles(loose.songs), ['Singola', 'Vecchia']);
+    expect(findAlbum(library, looseSongsKey)!.songs.length, 2);
+    expect(findAlbum(library, 'id:9')!.name, 'PUROSANGUE');
+    expect(looseSongs(library.where((s) => s.album != null).toList()), isNull);
+  });
+
+  test('local album and artist search, exact album name first', () {
+    final songs = [
+      ...library,
+      song(10, 'Equilibrio', album: 'Sfera Ebbasta', albumId: '1', track: 1),
+    ];
+    expect(
+      [for (final a in searchLocalAlbums(songs, 'sfera ebbasta')) a.name],
+      ['Sfera Ebbasta', 'PUROSANGUE'],
+    );
+    expect([for (final a in searchLocalAlbums(songs, 'puro')) a.name], ['PUROSANGUE']);
+    expect([for (final a in searchLocalArtists(songs, 'sfera')) a.name], ['Sfera Ebbasta']);
+    expect(searchLocalArtists(songs, 'sfera').single.songs.length, 4);
+    expect([for (final a in groupArtists(songs)) a.name], ['Anna', 'Queen', 'Sfera Ebbasta']);
+  });
+}

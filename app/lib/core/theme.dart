@@ -1,0 +1,186 @@
+import 'package:material_ui/material_ui.dart';
+
+/// LivePlayer brand palette (dark theme).
+abstract final class LpColors {
+  /// Nero Carbone.
+  static const background = Color(0xFF121212);
+
+  /// Antracite Calda.
+  static const surface = Color(0xFF1D1D1D);
+  static const surfaceHigh = Color(0xFF262626);
+
+  /// Rosso Ossido: used for fills (play button, indicators, selection).
+  static const accent = Color(0xFF821D1D);
+
+  /// Lighter tint of the accent for small text/icons on dark backgrounds,
+  /// where the pure accent would not be legible.
+  static const accentBright = Color(0xFFD0574F);
+
+  /// Bianco Crema.
+  static const textPrimary = Color(0xFFF5F5F5);
+
+  /// Grigio Medio.
+  static const textSecondary = Color(0xFFAAAAAA);
+
+  /// Grigio Ardesia.
+  static const divider = Color(0xFF333333);
+
+  /// Verde Conferma (download completed / available offline).
+  static const success = Color(0xFF4CAF50);
+}
+
+/// Brand typefaces (bundled in assets/fonts).
+abstract final class LpFonts {
+  /// Inter: body text, lists, buttons.
+  static const body = 'Inter';
+
+  /// Space Mono: titles, numbers, the wordmark.
+  static const display = 'SpaceMono';
+}
+
+/// Brand corner radii.
+abstract final class LpRadius {
+  static const small = 4.0;
+  static const image = 8.0;
+  static const card = 12.0;
+  static const sheet = 16.0;
+}
+
+ThemeData buildTheme() {
+  final scheme = ColorScheme.fromSeed(seedColor: LpColors.accent, brightness: Brightness.dark)
+      .copyWith(
+        primary: LpColors.accent,
+        onPrimary: LpColors.textPrimary,
+        secondary: LpColors.accentBright,
+        onSecondary: LpColors.textPrimary,
+        surface: LpColors.surface,
+        onSurface: LpColors.textPrimary,
+        onSurfaceVariant: LpColors.textSecondary,
+        surfaceContainerHighest: LpColors.surfaceHigh,
+        outline: LpColors.divider,
+        outlineVariant: LpColors.divider,
+      );
+
+  final base = ThemeData(brightness: Brightness.dark, fontFamily: LpFonts.body).textTheme;
+  TextStyle? display(TextStyle? s) => s?.copyWith(fontFamily: LpFonts.display);
+
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    fontFamily: LpFonts.body,
+    textTheme: base.copyWith(
+      displayLarge: display(base.displayLarge),
+      displayMedium: display(base.displayMedium),
+      displaySmall: display(base.displaySmall),
+      headlineLarge: display(base.headlineLarge),
+      headlineMedium: display(base.headlineMedium),
+      headlineSmall: display(base.headlineSmall),
+    ),
+    scaffoldBackgroundColor: LpColors.background,
+    dividerTheme: const DividerThemeData(color: LpColors.divider, space: 1),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: LpColors.background,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+      titleTextStyle: TextStyle(
+        fontFamily: LpFonts.display,
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.5,
+        color: LpColors.textPrimary,
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: LpColors.background,
+      indicatorColor: LpColors.accent.withValues(alpha: 0.45),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? LpColors.textPrimary
+              : LpColors.textSecondary,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: states.contains(WidgetState.selected)
+              ? LpColors.textPrimary
+              : LpColors.textSecondary,
+        ),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: LpColors.surface,
+      selectedColor: LpColors.accent,
+      side: const BorderSide(color: LpColors.divider),
+      labelStyle: const TextStyle(fontWeight: FontWeight.w600, color: LpColors.textPrimary),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.sheet)),
+    ),
+    iconTheme: const IconThemeData(color: LpColors.textPrimary),
+    listTileTheme: const ListTileThemeData(
+      iconColor: LpColors.textSecondary,
+      contentPadding: EdgeInsets.symmetric(horizontal: 16),
+    ),
+    cardTheme: CardThemeData(
+      color: LpColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.card)),
+    ),
+    sliderTheme: SliderThemeData(
+      activeTrackColor: LpColors.textPrimary,
+      inactiveTrackColor: LpColors.divider,
+      thumbColor: LpColors.textPrimary,
+      overlayColor: LpColors.accent.withValues(alpha: 0.25),
+      trackHeight: 3,
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: LpColors.accent,
+        foregroundColor: LpColors.textPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.card)),
+      ),
+    ),
+    // The pure accent is too dark for text on charcoal: outlined and text
+    // buttons use light colors.
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: LpColors.textPrimary,
+        side: const BorderSide(color: LpColors.divider),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.card)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: LpColors.accentBright),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: LpColors.accent,
+      foregroundColor: LpColors.textPrimary,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: LpColors.surface,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(LpRadius.sheet)),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: LpColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.sheet)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: LpColors.surface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(LpRadius.card),
+        borderSide: BorderSide.none,
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: LpColors.surfaceHigh,
+      contentTextStyle: const TextStyle(color: LpColors.textPrimary),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.card)),
+    ),
+  );
+}

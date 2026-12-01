@@ -1,0 +1,348 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:audio_service/audio_service.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio/just_audio.dart';
+
+import '../../core/app_paths.dart';
+import '../../data/db/database.dart';
+import '../../providers.dart';
+import '../queue/queue_persistence.dart';
+import '../queue/queue_state.dart';
+import 'audio_handler.dart';
+
+/// The single audio player instance of the app.
+final audioPlayerProvider = Provider<AudioPlayer>((ref) {
+  final player = AudioPlayer();
+  ref.onDispose(player.dispose);
+  return player;
+});
+
+/// Lock screen / notification bridge. Overridden in main with the instance
+/// registered with the operating system.
+final audioHandlerProvider = Provider<LpAudioHandler>((ref) {
+  final handler = LpAudioHandler(ref.watch(audioPlayerProvider));
+  ref.onDispose(handler.dispose);
+  return handler;
+});
+
+/// Where the queue is saved between launches; null = not saved (tests).
+final queueStoreProvider = Provider<QueueStore?>((ref) => null);
+
+final playerStateProvider = StreamProvider<PlayerState>(
+  (ref) => ref.watch(audioPlayerProvider).playerStateStream,
+);
+
+final positionProvider = StreamProvider<Duration>(
+  (ref) => ref.watch(audioPlayerProvider).positionStream,
+);
+
+final durationProvider = StreamProvider<Duration?>(
+  (ref) => ref.watch(audioPlayerProvider).durationStream,
+);
+
+final playerControllerProvider = NotifierProvider<PlayerController, QueueState<Song>>(
+  PlayerController.new,
+);
+
+/// Owns the queue and drives the [AudioPlayer] one track at a time.
+///
+/// Queue rules (next/previous/shuffle/repeat) live in the pure [QueueState];
+/// this class only loads the current entry into the player and reacts to
+/// track completion. It also publishes the current song to the lock screen
+/// and saves the queue so the next launch starts where the user left.
+class PlayerController extends Notifier<QueueState<Song>> implements PlayerCommands {
+  static const _restartThreshold = Duration(seconds: 3);
+
+  /// While playing, the position is saved this often (the app can be killed
+  /// without warning).
+  static const _positionSaveInterval = Duration(seconds: 10);
+
+  late AudioPlayer _player;
+  late AppPaths _paths;
+  late LpAudioHandler _handler;
+  QueueStore? _store;
+  final _random = Random();
+
+  Timer? _saveTimer;
+  Future<void> _saving = Future.value();
+  bool _restoring = false;
+
+  /// Entry id currently loaded into the player.
+  int? _loadedEntryId;
+
+  /// Increases on every load, so a slow load cannot override a newer one.
+  int _loadToken = 0;
+  int _consecutiveFailures = 0;
+
+  @override
+  QueueState<Song> build() {
+    _player = ref.watch(audioPlayerProvider);
+    _paths = ref.watch(appPathsProvider);
+    _handler = ref.watch(audioHandlerProvider)..commands = this;
+    _store = ref.watch(queueStoreProvider);
+    final sub = _player.processingStateStream.listen((s) {
+      if (s == ProcessingState.completed) unawaited(_onCompleted());
+    });
+    // Some platforms (e.g. Windows) cannot read the duration at import time:
+    // store it the first time the song is actually played.
+    final durationSub = _player.durationStream.listen((duration) {
+      final song = state.current?.item;
+      if (duration == null || song == null || song.durationMs != null) return;
+      if (duration.inMilliseconds <= 0) return;
+      unawaited(
+        ref.read(songsRepositoryProvider).setDurationIfMissing(song.id, duration.inMilliseconds),
+      );
+      _publishMediaItem();
+    });
+    final playingSub = _player.playingStream.listen((_) => _scheduleSave());
+    final positionTimer = Timer.periodic(_positionSaveInterval, (_) {
+      if (_player.playing) _scheduleSave();
+    });
+    // Save right away when the app goes to the background or is closed.
+    final lifecycle = _store == null
+        ? null
+        : AppLifecycleListener(onHide: _saveNow, onPause: _saveNow, onDetach: _saveNow);
+    listenSelf((_, _) {
+      _publishMediaItem();
+      _scheduleSave();
+    });
+    ref.onDispose(() {
+      sub.cancel();
+      durationSub.cancel();
+      playingSub.cancel();
+      positionTimer.cancel();
+      lifecycle?.dispose();
+      _saveTimer?.cancel();
+      if (identical(_handler.commands, this)) _handler.commands = null;
+    });
+    if (_store != null) unawaited(_restore());
+    return const QueueState<Song>();
+  }
+
+  bool get _isPlaying => _player.playing;
+
+  // -- starting playback --------------------------------------------------------
+
+  Future<void> playSongs(List<Song> songs, {int startIndex = 0, bool? shuffle}) async {
+    if (songs.isEmpty) return;
+    var base = state;
+    if (shuffle != null) base = base.withShuffle(shuffle, random: _random);
+    await _apply(
+      base.replace(songs, startIndex: startIndex, random: _random),
+      play: true,
+      forceReload: true,
+    );
+  }
+
+  Future<void> playNext(Song song) async {
+    final wasEmpty = state.isEmpty;
+    await _apply(state.playNext(song), play: wasEmpty);
+  }
+
+  Future<void> addToQueue(Song song) async {
+    final wasEmpty = state.isEmpty;
+    await _apply(state.add(song), play: wasEmpty);
+  }
+
+  // -- transport ----------------------------------------------------------------
+
+  @override
+  Future<void> resume() async {
+    if (!_isPlaying) await togglePlay();
+  }
+
+  @override
+  Future<void> pause() => _player.pause();
+
+  Future<void> togglePlay() async {
+    if (_isPlaying) return _player.pause();
+    if (state.current == null) return;
+    if (_loadedEntryId != state.current!.id) {
+      await _apply(state, play: true, forceReload: true);
+    } else {
+      unawaited(_player.play());
+    }
+  }
+
+  @override
+  Future<void> next() async {
+    final s = state.next();
+    if (s != null) await _apply(s, play: true, forceReload: true);
+  }
+
+  @override
+  Future<void> previous() async {
+    if (_player.position > _restartThreshold) return _player.seek(Duration.zero);
+    final s = state.previous();
+    if (s == null) return;
+    if (s.currentIndex == state.currentIndex) return _player.seek(Duration.zero);
+    await _apply(s, play: true, forceReload: true);
+  }
+
+  @override
+  Future<void> seek(Duration position) => _player.seek(position);
+
+  Future<void> jumpTo(int index) => _apply(state.jumpTo(index), play: true, forceReload: true);
+
+  void toggleShuffle() => state = state.withShuffle(!state.shuffle, random: _random);
+
+  void cycleRepeat() => state = state.withRepeat(state.repeat.next);
+
+  // -- queue editing ------------------------------------------------------------
+
+  Future<void> removeAt(int index) => _apply(state.removeAt(index));
+
+  void move(int from, int to) => state = state.move(from, to);
+
+  /// Called before a song is deleted from the library.
+  Future<void> removeSong(int songId) => _apply(state.removeWhere((s) => s.id == songId));
+
+  /// Keeps the song objects in the queue up to date (e.g. after a rename).
+  void refreshSongs(List<Song> songs) {
+    final byId = {for (final s in songs) s.id: s};
+    if (state.entries.every((e) => identical(byId[e.item.id], e.item))) return;
+    state = QueueState<Song>(
+      entries: [for (final e in state.entries) QueueEntry(e.id, byId[e.item.id] ?? e.item)],
+      originalOrder: state.originalOrder,
+      currentIndex: state.currentIndex,
+      shuffle: state.shuffle,
+      repeat: state.repeat,
+      nextId: state.nextId,
+    );
+  }
+
+  // -- lock screen ----------------------------------------------------------------
+
+  /// Shows the current song (title, artist, album, cover) on the lock screen,
+  /// in Control Center and in the Android notification.
+  void _publishMediaItem() {
+    final song = state.current?.item;
+    if (song == null) {
+      if (_handler.mediaItem.value != null) _handler.mediaItem.add(null);
+      return;
+    }
+    final cover = song.coverPath;
+    _handler.mediaItem.add(
+      MediaItem(
+        id: '${song.id}',
+        title: song.title,
+        artist: song.artist,
+        album: song.album,
+        duration: song.durationMs != null
+            ? Duration(milliseconds: song.durationMs!)
+            : _player.duration,
+        artUri: cover == null ? null : Uri.file(_paths.absolute(cover)),
+      ),
+    );
+  }
+
+  // -- saving the queue -------------------------------------------------------------
+
+  void _scheduleSave() {
+    if (_store == null || _restoring) return;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 500), _saveNow);
+  }
+
+  void _saveNow() {
+    _saveTimer?.cancel();
+    final store = _store;
+    if (store == null || _restoring) return;
+    final snapshot = state.isEmpty
+        ? null
+        : QueueSnapshot.of(state, (Song s) => s.id, position: _player.position);
+    // One write at a time, in order.
+    _saving = _saving.then((_) => store.save(snapshot));
+  }
+
+  /// Puts back the queue of the last session, paused where it was.
+  Future<void> _restore() async {
+    _restoring = true;
+    try {
+      final snapshot = await _store!.load();
+      if (snapshot == null || !ref.mounted || !state.isEmpty) return;
+      final songs = await ref.read(songsRepositoryProvider).getByIds({
+        for (final (_, songId) in snapshot.entries) songId,
+      });
+      if (!ref.mounted || !state.isEmpty) return; // the user already chose
+      final restored = snapshot.restore({for (final s in songs) s.id: s});
+      if (restored == null) return;
+      final (queue, position) = restored;
+      state = queue;
+      final entry = queue.current!;
+      final token = ++_loadToken;
+      _loadedEntryId = entry.id;
+      try {
+        await _player.setFilePath(_paths.absolute(entry.item.filePath), initialPosition: position);
+      } catch (e) {
+        debugPrint('Cannot restore "${entry.item.title}": $e');
+        if (token == _loadToken) _loadedEntryId = null; // loaded again on play
+      }
+    } finally {
+      _restoring = false;
+    }
+  }
+
+  // -- internals ----------------------------------------------------------------
+
+  Future<void> _onCompleted() async {
+    final s = state.onTrackCompleted();
+    if (s == null) {
+      // End of the queue: stop on the last track, ready to replay.
+      await _player.pause();
+      await _player.seek(Duration.zero);
+      return;
+    }
+    if (s.current?.id == _loadedEntryId) {
+      await _player.seek(Duration.zero); // repeat one
+      unawaited(_player.play());
+      return;
+    }
+    await _apply(s, play: true, forceReload: true);
+  }
+
+  /// Sets [newState] and (re)loads the player if the current entry changed.
+  Future<void> _apply(
+    QueueState<Song> newState, {
+    bool play = false,
+    bool forceReload = false,
+  }) async {
+    final keepPlaying = play || _isPlaying;
+    state = newState;
+    final current = newState.current;
+    if (current == null) {
+      _loadedEntryId = null;
+      await _player.stop();
+      return;
+    }
+    if (!forceReload && current.id == _loadedEntryId) return;
+    await _load(current, play: keepPlaying);
+  }
+
+  Future<void> _load(QueueEntry<Song> entry, {required bool play}) async {
+    final token = ++_loadToken;
+    _loadedEntryId = entry.id;
+    try {
+      await _player.setFilePath(_paths.absolute(entry.item.filePath));
+      if (token != _loadToken) return;
+      _consecutiveFailures = 0;
+      if (play) unawaited(_player.play());
+    } catch (e) {
+      if (token != _loadToken) return;
+      debugPrint('Cannot play "${entry.item.title}": $e');
+      _loadedEntryId = null;
+      // Skip the broken track, but never loop forever over broken files.
+      if (++_consecutiveFailures >= state.length) {
+        _consecutiveFailures = 0;
+        return;
+      }
+      final s = state.next();
+      if (s != null && s.current?.id != entry.id) {
+        await _apply(s, play: play, forceReload: true);
+      }
+    }
+  }
+}

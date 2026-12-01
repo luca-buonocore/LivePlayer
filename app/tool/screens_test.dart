@@ -1,0 +1,200 @@
+// Renders the main screens to PNG (build/screens/) with the real fonts, to
+// review the look without a phone.  Run:  flutter test tool/screens_test.dart
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:liveplayer/app.dart';
+import 'package:liveplayer/core/app_paths.dart';
+import 'package:liveplayer/core/theme.dart';
+import 'package:liveplayer/data/db/database.dart';
+import 'package:liveplayer/data/repositories/playlists_repository.dart';
+import 'package:liveplayer/features/library/album_screen.dart';
+import 'package:liveplayer/features/player/player_controller.dart';
+import 'package:liveplayer/features/playlists/playlists_screen.dart';
+import 'package:liveplayer/features/player/player_screen.dart';
+import 'package:liveplayer/features/queue/queue_state.dart';
+import 'package:liveplayer/providers.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _flutterFonts = r'C:\Users\Luca\dev\flutter\bin\cache\artifacts\material_fonts';
+
+Future<void> _loadFonts() async {
+  Future<void> load(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      final bytes = File(f).readAsBytesSync();
+      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await loader.load();
+  }
+
+  await load('Inter', [
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) 'assets/fonts/Inter-$w.ttf',
+  ]);
+  await load('SpaceMono', ['assets/fonts/SpaceMono-Regular.ttf', 'assets/fonts/SpaceMono-Bold.ttf']);
+  await load('MaterialIcons', ['$_flutterFonts/materialicons-regular.otf']);
+}
+
+/// A fake cover: two diagonal color bands.
+Future<void> _cover(File file, Color a, Color b) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  const r = Rect.fromLTWH(0, 0, 300, 300);
+  canvas.drawRect(r, Paint()..shader = LinearGradient(colors: [a, b]).createShader(r));
+  canvas.drawCircle(const Offset(150, 150), 60, Paint()..color = const Color(0xFF111111));
+  final image = await recorder.endRecording().toImage(300, 300);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  await file.writeAsBytes(png!.buffer.asUint8List());
+}
+
+class _FixedController extends PlayerController {
+  _FixedController(this.initial);
+  final QueueState<Song> initial;
+  @override
+  QueueState<Song> build() => initial;
+}
+
+void main() {
+  late Directory root;
+  late List<Song> songs;
+
+  setUpAll(() async {
+    await _loadFonts();
+    root = Directory.systemTemp.createTempSync('lp_screens');
+    Directory('${root.path}/covers').createSync();
+    final colors = [
+      (const Color(0xFFB71C1C), const Color(0xFFFF8A65)),
+      (const Color(0xFF1A237E), const Color(0xFF4FC3F7)),
+      (const Color(0xFF1B5E20), const Color(0xFFDCE775)),
+    ];
+    final albums = ['LOCURA', 'SIRIO', 'Re Mida'];
+    songs = [];
+    for (var a = 0; a < albums.length; a++) {
+      final cover = File('${root.path}/covers/c$a.png');
+      await _cover(cover, colors[a].$1, colors[a].$2);
+      for (var t = 0; t < 4; t++) {
+        songs.add(
+          Song(
+            id: a * 10 + t,
+            title: ['CENERE', 'MOLOTOV', '100 MESSAGGI', 'ZONDA'][t],
+            artist: 'Lazza',
+            album: albums[a],
+            albumId: '$a',
+            trackNumber: t + 1,
+            year: 2022 + a,
+            durationMs: 180000 + t * 9000,
+            filePath: 'songs/x$a$t.m4a',
+            coverPath: 'covers/c$a.png',
+            addedAt: DateTime(2026, 1, a + 1),
+          ),
+        );
+      }
+    }
+  });
+
+  Future<void> shot(WidgetTester tester, String name, Widget app) async {
+    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key: key, child: app));
+    // Let file images and cover colors load (real IO).
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    await tester.runAsync(() async {
+      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 2);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      final out = File('build/screens/$name.png')..createSync(recursive: true);
+      out.writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  List<Override> overrides(QueueState<Song> queue) => [
+    appPathsProvider.overrideWithValue(AppPaths(root)),
+    audioPlayerProvider.overrideWithValue(AudioPlayer()),
+    songsProvider.overrideWith((ref) => Stream.value(songs)),
+    playlistsProvider.overrideWith(
+      (ref) => Stream.value([
+        PlaylistSummary(
+          Playlist(id: 1, name: 'Palestra', createdAt: DateTime(2026), updatedAt: DateTime(2026)),
+          24,
+        ),
+        PlaylistSummary(
+          Playlist(
+            id: 2,
+            name: 'Notte in macchina',
+            coverPath: 'covers/c1.png',
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+          12,
+        ),
+      ]),
+    ),
+    playerControllerProvider.overrideWith(() => _FixedController(queue)),
+    playerStateProvider.overrideWith((ref) => Stream.value(PlayerState(false, ProcessingState.ready))),
+    positionProvider.overrideWith((ref) => Stream.value(const Duration(seconds: 71))),
+    durationProvider.overrideWith((ref) => Stream.value(const Duration(seconds: 198))),
+  ];
+
+  testWidgets('player', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    await shot(
+      tester,
+      'player',
+      ProviderScope(
+        overrides: overrides(queue),
+        child: const _Themed(child: PlayerScreen()),
+      ),
+    );
+  });
+
+  testWidgets('library', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+    await shot(
+      tester,
+      'library',
+      ProviderScope(overrides: overrides(queue), child: const LivePlayerApp()),
+    );
+  });
+
+  testWidgets('album', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    await shot(
+      tester,
+      'album',
+      ProviderScope(
+        overrides: overrides(queue),
+        child: const _Themed(child: AlbumScreen(albumKey: 'id:0')),
+      ),
+    );
+  });
+
+  testWidgets('playlists', (tester) async {
+    await shot(
+      tester,
+      'playlists',
+      ProviderScope(
+        overrides: overrides(const QueueState<Song>()),
+        child: const _Themed(child: PlaylistsScreen()),
+      ),
+    );
+  });
+}
+
+class _Themed extends StatelessWidget {
+  const _Themed({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) =>
+      MaterialApp(theme: buildTheme(), debugShowCheckedModeBanner: false, home: child);
+}

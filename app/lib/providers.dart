@@ -1,0 +1,51 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'core/app_paths.dart';
+import 'data/db/database.dart';
+import 'data/library_service.dart';
+import 'data/repositories/playlists_repository.dart';
+import 'data/repositories/songs_repository.dart';
+
+/// Overridden in main() once the storage root has been resolved.
+final appPathsProvider = Provider<AppPaths>(
+  (ref) => throw UnimplementedError('appPathsProvider must be overridden'),
+);
+
+/// Overridden in main() (and with an in-memory database in tests).
+final databaseProvider = Provider<AppDatabase>(
+  (ref) => throw UnimplementedError('databaseProvider must be overridden'),
+);
+
+final playlistsRepositoryProvider = Provider<PlaylistsRepository>(
+  (ref) => PlaylistsRepository(ref.watch(databaseProvider)),
+);
+
+final songsRepositoryProvider = Provider<SongsRepository>(
+  (ref) => SongsRepository(
+    ref.watch(databaseProvider),
+    ref.watch(playlistsRepositoryProvider),
+  ),
+);
+
+final libraryServiceProvider = Provider<LibraryService>(
+  (ref) => LibraryService(
+    ref.watch(appPathsProvider),
+    ref.watch(songsRepositoryProvider),
+  ),
+);
+
+final songsProvider = StreamProvider<List<Song>>(
+  (ref) => ref.watch(songsRepositoryProvider).watchAll(),
+);
+
+final playlistsProvider = StreamProvider<List<PlaylistSummary>>(
+  (ref) => ref.watch(playlistsRepositoryProvider).watchPlaylists(),
+);
+
+final playlistProvider = StreamProvider.family<Playlist?, int>(
+  (ref, id) => ref.watch(playlistsRepositoryProvider).watchPlaylist(id),
+);
+
+final playlistEntriesProvider = StreamProvider.family<List<PlaylistEntry>, int>(
+  (ref, id) => ref.watch(playlistsRepositoryProvider).watchEntries(id),
+);

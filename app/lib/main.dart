@@ -1,0 +1,78 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app.dart';
+import 'core/app_paths.dart';
+import 'data/db/database.dart';
+import 'features/player/audio_handler.dart';
+import 'features/player/player_controller.dart';
+import 'features/queue/queue_persistence.dart';
+import 'features/settings/settings.dart';
+import 'providers.dart';
+import 'widgets/disk_cached_image.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final paths = await AppPaths.init();
+  final database = AppDatabase.open();
+  final settingsStore = SettingsStore();
+  final settings = await settingsStore.load();
+
+  try {
+    // Tells iOS/Android this is a music app (ducking, interruptions, ...).
+    final session = await AudioSession.instance;
+    await session.configure(const AudioSessionConfiguration.music());
+  } catch (e) {
+    // Not available on every desktop platform: playback still works.
+    debugPrint('Audio session not configured: $e');
+  }
+
+  DiskCachedImage.directory = await Directory(
+    '${paths.root.path}${Platform.pathSeparator}image_cache',
+  ).create();
+  unawaited(DiskCachedImage.trim());
+
+  final player = AudioPlayer();
+  final handler = LpAudioHandler(player);
+  if (Platform.isIOS || Platform.isAndroid) {
+    try {
+      // Background playback, lock screen, Control Center, notification,
+      // headphone and car buttons.
+      await AudioService.init(
+        builder: () => handler,
+        config: const AudioServiceConfig(
+          androidNotificationChannelId: 'com.luca.liveplayer.playback',
+          androidNotificationChannelName: 'Riproduzione',
+          androidNotificationIcon: 'mipmap/ic_launcher',
+          androidStopForegroundOnPause: false,
+        ),
+      );
+    } catch (e) {
+      debugPrint('Audio service not started: $e');
+    }
+  }
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        appPathsProvider.overrideWithValue(paths),
+        databaseProvider.overrideWithValue(database),
+        settingsStoreProvider.overrideWithValue(settingsStore),
+        initialSettingsProvider.overrideWithValue(settings),
+        audioPlayerProvider.overrideWithValue(player),
+        audioHandlerProvider.overrideWithValue(handler),
+        queueStoreProvider.overrideWithValue(
+          QueueStore(File('${paths.root.path}${Platform.pathSeparator}queue.json')),
+        ),
+      ],
+      child: const LivePlayerApp(),
+    ),
+  );
+}

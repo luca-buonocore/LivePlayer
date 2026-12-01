@@ -1,0 +1,205 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme.dart';
+import '../../data/remote/lp_api.dart';
+import '../downloads/download_flow.dart';
+import 'settings.dart';
+
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+enum _Check { idle, running, ok, failed }
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  late final TextEditingController _url;
+  late final TextEditingController _key;
+  bool _showKey = false;
+  _Check _check = _Check.idle;
+  String _checkMessage = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final s = ref.read(settingsProvider);
+    _url = TextEditingController(text: s.serverUrl);
+    _key = TextEditingController(text: s.apiKey);
+  }
+
+  @override
+  void dispose() {
+    _url.dispose();
+    _key.dispose();
+    super.dispose();
+  }
+
+  bool get _dirty {
+    final s = ref.read(settingsProvider);
+    return HttpLpApi.normalizeBaseUrl(_url.text) != s.serverUrl || _key.text.trim() != s.apiKey;
+  }
+
+  Future<void> _saveAndTest() async {
+    FocusScope.of(context).unfocus();
+    await ref.read(settingsProvider.notifier).setServer(_url.text, _key.text);
+    _url.text = ref.read(settingsProvider).serverUrl;
+    setState(() => _check = _Check.running);
+    try {
+      await ref.read(apiProvider).checkConnection();
+      if (mounted) {
+        setState(() {
+          _check = _Check.ok;
+          _checkMessage = 'Server collegato.';
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _check = _Check.failed;
+          _checkMessage = e is ApiException && e.kind == ApiErrorKind.unreachable
+              ? 'Server non raggiungibile. È acceso? Indirizzo e porta sono giusti?'
+              : apiErrorMessage(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final albumPrompt = ref.watch(settingsProvider.select((s) => s.albumPrompt));
+    return Scaffold(
+      appBar: AppBar(title: const Text('Impostazioni')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          const _Header('Server'),
+          const Text(
+            'Il server di casa cerca e scarica la musica. Indirizzo di esempio: '
+            'http://100.101.102.103:8787 (Tailscale) oppure 10.0.2.2:8787 '
+            "dall'emulatore Android.",
+            style: TextStyle(color: LpColors.textSecondary, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _url,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: const InputDecoration(labelText: 'Indirizzo del server'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _key,
+            obscureText: !_showKey,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              labelText: 'Chiave API',
+              suffixIcon: IconButton(
+                icon: Icon(_showKey ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                onPressed: () => setState(() => _showKey = !_showKey),
+              ),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              FilledButton(
+                onPressed:
+                    _check == _Check.running || _url.text.trim().isEmpty || _key.text.trim().isEmpty
+                    ? null
+                    : _saveAndTest,
+                child: Text(_dirty ? 'Salva e prova' : 'Prova connessione'),
+              ),
+              const SizedBox(width: 16),
+              Expanded(child: _CheckResult(_check, _checkMessage)),
+            ],
+          ),
+          const SizedBox(height: 28),
+          const _Header('Album'),
+          const Text(
+            'Quando scarichi un brano che fa parte di un album:',
+            style: TextStyle(color: LpColors.textSecondary),
+          ),
+          RadioGroup<AlbumPrompt>(
+            groupValue: albumPrompt,
+            onChanged: (v) {
+              if (v != null) ref.read(settingsProvider.notifier).setAlbumPrompt(v);
+            },
+            child: const Column(
+              children: [
+                RadioListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: AlbumPrompt.ask,
+                  title: Text('Chiedi ogni volta'),
+                ),
+                RadioListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: AlbumPrompt.single,
+                  title: Text('Scarica solo il brano'),
+                ),
+                RadioListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: AlbumPrompt.album,
+                  title: Text("Scarica tutto l'album"),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CheckResult extends StatelessWidget {
+  const _CheckResult(this.check, this.message);
+  final _Check check;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => switch (check) {
+    _Check.idle => const SizedBox.shrink(),
+    _Check.running => const Align(
+      alignment: Alignment.centerLeft,
+      child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+    ),
+    _Check.ok => Row(
+      children: [
+        const Icon(Icons.check_circle_outlined, color: LpColors.success, size: 20),
+        const SizedBox(width: 6),
+        Flexible(child: Text(message)),
+      ],
+    ),
+    _Check.failed => Row(
+      children: [
+        const Icon(Icons.error_outline_outlined, color: Colors.redAccent, size: 20),
+        const SizedBox(width: 6),
+        Flexible(child: Text(message)),
+      ],
+    ),
+  };
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text.toUpperCase(),
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.2,
+        color: LpColors.textSecondary,
+      ),
+    ),
+  );
+}

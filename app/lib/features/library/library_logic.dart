@@ -1,0 +1,183 @@
+import '../../data/db/database.dart';
+import '../search/search_logic.dart';
+
+enum SongSort {
+  /// Newest first, but songs of the same album stay together in track order.
+  recent('Aggiunti di recente'),
+  title('Titolo'),
+  artist('Artista');
+
+  const SongSort(this.label);
+  final String label;
+}
+
+/// Groups songs of the same album: by catalog id, else by album + artist name.
+String? albumKey(Song song) {
+  if (song.albumId != null) return 'id:${song.albumId}';
+  final album = song.album;
+  if (album == null || album.trim().isEmpty) return null;
+  return 'name:${normalizeForSearch(album)}|${normalizeForSearch(song.artist)}';
+}
+
+/// Track order inside an album: track number, then title.
+int compareTracks(Song a, Song b) {
+  final ta = a.trackNumber, tb = b.trackNumber;
+  if (ta != tb) {
+    if (ta == null) return 1;
+    if (tb == null) return -1;
+    return ta.compareTo(tb);
+  }
+  return _compareText(a.title, b.title);
+}
+
+int _compareText(String a, String b) => normalizeForSearch(a).compareTo(normalizeForSearch(b));
+
+List<Song> sortSongs(List<Song> songs, SongSort sort) {
+  switch (sort) {
+    case SongSort.title:
+      return [...songs]..sort((a, b) {
+        final c = _compareText(a.title, b.title);
+        return c != 0 ? c : _compareText(a.artist, b.artist);
+      });
+    case SongSort.artist:
+      return [...songs]..sort((a, b) {
+        var c = _compareText(a.artist, b.artist);
+        if (c != 0) return c;
+        c = _compareText(a.album ?? '', b.album ?? '');
+        return c != 0 ? c : compareTracks(a, b);
+      });
+    case SongSort.recent:
+      // Each album is a block placed at the time of its latest song.
+      final groups = <String, List<Song>>{};
+      for (final s in songs) {
+        groups.putIfAbsent(albumKey(s) ?? 'song:${s.id}', () => []).add(s);
+      }
+      final blocks = groups.values.toList();
+      for (final b in blocks) {
+        b.sort(compareTracks);
+      }
+      DateTime latest(List<Song> b) =>
+          b.map((s) => s.addedAt).reduce((x, y) => x.isAfter(y) ? x : y);
+      int newestId(List<Song> b) => b.map((s) => s.id).reduce((x, y) => x > y ? x : y);
+      blocks.sort((a, b) {
+        final c = latest(b).compareTo(latest(a));
+        return c != 0 ? c : newestId(b).compareTo(newestId(a));
+      });
+      return [for (final b in blocks) ...b];
+  }
+}
+
+/// Key of the pseudo-album holding the songs without an album.
+const looseSongsKey = 'loose';
+
+class AlbumGroup {
+  AlbumGroup(this.key, List<Song> songs, {this.displayName})
+    : songs = [...songs]..sort(compareTracks);
+
+  final String key;
+  final String? displayName;
+
+  /// In track order.
+  final List<Song> songs;
+
+  bool get isLoose => key == looseSongsKey;
+
+  Song get _first => songs.first;
+  String get name => displayName ?? _first.album ?? '';
+  String get artist => _first.artist;
+  int? get year => songs.map((s) => s.year).firstWhere((y) => y != null, orElse: () => null);
+
+  /// Any song with a cover (they normally share the same file).
+  Song get coverSong => songs.firstWhere((s) => s.coverPath != null, orElse: () => _first);
+
+  int get totalDurationMs => songs.fold(0, (sum, s) => sum + (s.durationMs ?? 0));
+
+  DateTime get lastAdded => songs.map((s) => s.addedAt).reduce((a, b) => a.isAfter(b) ? a : b);
+}
+
+/// Albums in the library, most recently added first.
+List<AlbumGroup> groupAlbums(List<Song> songs) {
+  final groups = <String, List<Song>>{};
+  for (final s in songs) {
+    final key = albumKey(s);
+    if (key != null) groups.putIfAbsent(key, () => []).add(s);
+  }
+  final albums = [for (final e in groups.entries) AlbumGroup(e.key, e.value)];
+  albums.sort((a, b) {
+    final c = b.lastAdded.compareTo(a.lastAdded);
+    return c != 0 ? c : _compareText(a.name, b.name);
+  });
+  return albums;
+}
+
+/// Songs without an album (imported files, singles not in the catalog),
+/// or null when there are none.
+AlbumGroup? looseSongs(List<Song> songs) {
+  final loose = [
+    for (final s in songs)
+      if (albumKey(s) == null) s,
+  ];
+  if (loose.isEmpty) return null;
+  return AlbumGroup(looseSongsKey, loose, displayName: 'Brani singoli');
+}
+
+/// Album (or the loose-songs group) with [key], if it still exists.
+AlbumGroup? findAlbum(List<Song> songs, String key) => key == looseSongsKey
+    ? looseSongs(songs)
+    : groupAlbums(songs).where((a) => a.key == key).firstOrNull;
+
+class ArtistGroup {
+  ArtistGroup(this.name, this.songs);
+  final String name;
+  final List<Song> songs;
+
+  /// Any song with a cover, to give the artist a face.
+  Song get coverSong => songs.firstWhere((s) => s.coverPath != null, orElse: () => songs.first);
+}
+
+/// Artists in the library (by exact name, accent/case-insensitive).
+List<ArtistGroup> groupArtists(List<Song> songs) {
+  final groups = <String, List<Song>>{};
+  for (final s in songs) {
+    groups.putIfAbsent(normalizeForSearch(s.artist), () => []).add(s);
+  }
+  final artists = [for (final g in groups.values) ArtistGroup(g.first.artist, g)];
+  artists.sort((a, b) => _compareText(a.name, b.name));
+  return artists;
+}
+
+/// Library albums whose name or artist match every word of [query].
+List<AlbumGroup> searchLocalAlbums(List<Song> songs, String query) {
+  final q = normalizeForSearch(query);
+  if (q.isEmpty) return const [];
+  final words = q.split(' ');
+  return groupAlbums(songs).where((a) {
+    final haystack = normalizeForSearch('${a.name} ${a.artist}');
+    return words.every(haystack.contains);
+  }).toList()..sort((a, b) {
+    // Exact album name first ("Sfera Ebbasta" by Sfera Ebbasta).
+    final ea = normalizeForSearch(a.name) == q ? 0 : 1;
+    final eb = normalizeForSearch(b.name) == q ? 0 : 1;
+    return ea - eb;
+  });
+}
+
+/// Library artists whose name contains every word of [query].
+List<ArtistGroup> searchLocalArtists(List<Song> songs, String query) {
+  final q = normalizeForSearch(query);
+  if (q.isEmpty) return const [];
+  final words = q.split(' ');
+  return groupArtists(songs)
+      .where((a) => words.every(normalizeForSearch(a.name).contains))
+      .toList();
+}
+
+/// The catalog id of a library album downloaded from the online catalog
+/// (key `id:<albumId>`); null for albums grouped by name.
+String? catalogAlbumId(String albumKey) =>
+    albumKey.startsWith('id:') && albumKey.length > 3 ? albumKey.substring(3) : null;
+
+/// True when the library has fewer songs of the album than the catalog lists:
+/// the online page must open, to download the rest.
+bool isIncomplete(AlbumGroup local, int catalogTrackCount) =>
+    local.songs.length < catalogTrackCount;

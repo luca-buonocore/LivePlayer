@@ -1,0 +1,646 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/strings.dart';
+import '../../core/theme.dart';
+import '../../data/db/database.dart';
+import '../../data/remote/lp_api.dart';
+import '../../data/remote/remote_models.dart';
+import '../../providers.dart';
+import '../../widgets/cover_art.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/lp_logo.dart';
+import '../../widgets/artist_picture.dart';
+import '../../widgets/media_cards.dart';
+import '../../widgets/song_actions.dart';
+import '../../widgets/song_tile.dart';
+import '../downloads/download_flow.dart';
+import '../downloads/download_manager.dart';
+import '../downloads/downloads_screen.dart';
+import '../library/album_screen.dart';
+import '../library/library_logic.dart';
+import '../player/player_controller.dart';
+import '../settings/settings.dart';
+import '../settings/settings_screen.dart';
+import 'artist_screen.dart';
+import 'remote_album_screen.dart';
+import 'search_history.dart';
+import 'search_logic.dart';
+
+enum SearchFilter {
+  all('Tutto'),
+  songs('Brani'),
+  artists('Artisti'),
+  albums('Album');
+
+  const SearchFilter(this.label);
+  final String label;
+}
+
+/// Unified search over the library (instant, offline) and, via the home
+/// server, YouTube (songs) and the music catalog (artists, albums). Filters
+/// narrow it down: "Tutto" shows a short preview of each kind.
+class SearchScreen extends ConsumerStatefulWidget {
+  const SearchScreen({super.key});
+
+  @override
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends ConsumerState<SearchScreen> {
+  static const _debounce = Duration(milliseconds: 600);
+
+  /// Previews in "Tutto"; the filters show everything.
+  static const _previewSongs = 3;
+  static const _previewYoutube = 5;
+
+  final _controller = TextEditingController();
+  Timer? _timer;
+  String _query = '';
+  SearchFilter _filter = SearchFilter.all;
+
+  /// Query of the last online search (null = none yet).
+  String? _remoteQuery;
+  List<RemoteResult> _songs = const [];
+  List<AlbumSummary> _albums = const [];
+  List<ArtistSummary> _artists = const [];
+  bool _loading = false;
+
+  /// Artists and albums come from the music catalog, separately from the
+  /// YouTube songs: they are fast and are shown as soon as they arrive.
+  bool _catalogLoading = false;
+  Object? _catalogError;
+  Object? _error;
+  int _requestId = 0;
+
+  /// Results whose metadata is being resolved (before the download starts).
+  final _resolving = <String>{};
+
+  /// Results recognised as songs already in the library: locked.
+  final _locked = <String>{};
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    setState(() => _query = value);
+    _timer?.cancel();
+    if (value.trim().isEmpty) {
+      _requestId++;
+      setState(() {
+        _songs = const [];
+        _albums = const [];
+        _artists = const [];
+        _remoteQuery = null;
+        _error = null;
+        _loading = false;
+      });
+      return;
+    }
+    _timer = Timer(_debounce, () => _searchRemote(value));
+  }
+
+  Future<void> _searchRemote(String value) async {
+    _timer?.cancel();
+    final q = value.trim();
+    if (q.isEmpty || (q == _remoteQuery && _error == null)) return;
+    final id = ++_requestId;
+    setState(() {
+      _remoteQuery = q;
+      _loading = true;
+      _error = null;
+      _catalogLoading = true;
+      _catalogError = null;
+    });
+    final api = ref.read(apiProvider);
+    unawaited(_searchCatalog(api, q, id));
+    try {
+      final songs = await api.search(q, limit: 20);
+      if (!mounted || id != _requestId) return;
+      setState(() {
+        _songs = songs;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || id != _requestId) return;
+      setState(() {
+        _songs = const [];
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _searchCatalog(LpApi api, String q, int id) async {
+    final albums = api.searchAlbums(q, limit: 20);
+    final artists = api.searchArtists(q, limit: 10);
+    try {
+      final a = await albums;
+      final b = await artists;
+      if (!mounted || id != _requestId) return;
+      setState(() {
+        _albums = a;
+        _artists = b;
+        _catalogLoading = false;
+      });
+    } catch (e) {
+      artists.ignore();
+      if (!mounted || id != _requestId) return;
+      setState(() {
+        _albums = const [];
+        _artists = const [];
+        _catalogError = e;
+        _catalogLoading = false;
+      });
+    }
+  }
+
+  /// Why artists/albums from the catalog are missing, if they are.
+  Widget? _catalogNotice({required bool spinner}) {
+    if (_remoteQuery == null || _error != null) return null; // server issue shown below
+    if (_catalogLoading) return spinner ? _spinner() : null;
+    final error = _catalogError;
+    if (error == null) return null;
+    final outdated = error is ApiException && error.kind == ApiErrorKind.notFound;
+    return _Notice(
+      icon: outdated ? Icons.update_outlined : Icons.cloud_off_outlined,
+      text: outdated
+          ? 'Artisti e album online non disponibili: il server è una versione '
+                'vecchia, riavvialo.'
+          : 'Artisti e album online non disponibili. ${apiErrorMessage(error)}',
+      actionLabel: 'Riprova',
+      onAction: () {
+        final api = ref.read(apiProvider);
+        setState(() {
+          _catalogLoading = true;
+          _catalogError = null;
+        });
+        _searchCatalog(api, _remoteQuery!, _requestId);
+      },
+    );
+  }
+
+  Future<void> _download(RemoteResult r) async {
+    _remember();
+    setState(() => _resolving.add(r.videoId));
+    try {
+      final outcome = await downloadSearchResult(context, ref, r);
+      if (outcome == DownloadOutcome.alreadyInLibrary && mounted) {
+        setState(() => _locked.add(r.videoId));
+      }
+    } finally {
+      if (mounted) setState(() => _resolving.remove(r.videoId));
+    }
+  }
+
+  void _push(Widget page) {
+    _remember();
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  /// Saves the current search in the history: called when the user commits
+  /// to it (enter, or opening/playing/downloading a result), not while typing.
+  void _remember() {
+    if (_query.trim().isNotEmpty) ref.read(searchHistoryProvider.notifier).add(_query);
+  }
+
+  /// Runs a search from the history.
+  void _searchAgain(String query) {
+    _controller.text = query;
+    _controller.selection = TextSelection.collapsed(offset: query.length);
+    _onChanged(query);
+    _remember();
+    _searchRemote(query);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final configured = ref.watch(settingsProvider.select((s) => s.isServerConfigured));
+    return Scaffold(
+      appBar: AppBar(
+        title: const LpTitle('Cerca'),
+        actions: const [DownloadsButton(), SizedBox(width: 4)],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: TextField(
+              controller: _controller,
+              textInputAction: TextInputAction.search,
+              onChanged: _onChanged,
+              onSubmitted: (value) {
+                _remember();
+                _searchRemote(value);
+              },
+              decoration: InputDecoration(
+                hintText: 'Brani, artisti, album…',
+                prefixIcon: const Icon(Icons.search_outlined),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_outlined),
+                        onPressed: () {
+                          _controller.clear();
+                          _onChanged('');
+                        },
+                      ),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              children: [
+                for (final f in SearchFilter.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(f.label),
+                      selected: _filter == f,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _filter = f),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _query.trim().isEmpty && ref.watch(searchHistoryProvider).isNotEmpty
+                ? _history()
+                : _query.trim().isEmpty
+                ? EmptyState(
+                    iconWidget: const LpLogo(size: 72),
+                    title: 'Cerca nella tua musica',
+                    body: configured
+                        ? 'E online: brani da YouTube, artisti e album dal catalogo.'
+                        : 'Collega il tuo server per cercare anche online.',
+                    action: configured
+                        ? null
+                        : OutlinedButton(
+                            onPressed: () => _push(const SettingsScreen()),
+                            child: const Text('Impostazioni'),
+                          ),
+                  )
+                : _results(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _history() {
+    final history = ref.watch(searchHistoryProvider);
+    final notifier = ref.read(searchHistoryProvider.notifier);
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 16),
+      children: [
+        SectionHeader(
+          'Ricerche recenti',
+          trailing: TextButton(onPressed: notifier.clear, child: const Text('Cancella')),
+        ),
+        for (final q in history)
+          ListTile(
+            leading: const Icon(Icons.history_outlined, color: LpColors.textSecondary),
+            title: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: IconButton(
+              tooltip: 'Rimuovi',
+              icon: const Icon(Icons.close_outlined, size: 20),
+              onPressed: () => notifier.remove(q),
+            ),
+            onTap: () => _searchAgain(q),
+          ),
+      ],
+    );
+  }
+
+  Widget _results(BuildContext context) {
+    final songs = ref.watch(songsProvider).value ?? const <Song>[];
+    final all = _filter == SearchFilter.all;
+    final children = <Widget>[];
+
+    // -- artists --------------------------------------------------------------
+    if (all || _filter == SearchFilter.artists) {
+      final local = searchLocalArtists(songs, _query);
+      final localKeys = {for (final a in local) normalizeForSearch(a.name)};
+      final cards = <Widget>[
+        for (final a in local)
+          ArtistAvatar(
+            name: a.name,
+            subtitle: 'Nella libreria',
+            image: ArtistPicture(
+              name: a.name,
+              size: 104,
+              fallback: CoverArt(song: a.coverSong, size: 104, radius: 0),
+            ),
+            onTap: () => _push(ArtistScreen(name: a.name, artist: _matchArtist(a.name))),
+          ),
+        for (final a in _artists)
+          if (!localKeys.contains(normalizeForSearch(a.name)))
+            ArtistAvatar(
+              name: a.name,
+              subtitle: a.albumCount == null ? null : '${a.albumCount} uscite',
+              image: ArtistPicture(
+                name: a.name,
+                size: 104,
+                fallback: NetImage(a.pictureUrl, size: 104),
+              ),
+              onTap: () => _push(ArtistScreen(name: a.name, artist: a)),
+            ),
+      ];
+      if (cards.isNotEmpty) {
+        children
+          ..add(const SectionHeader('Artisti'))
+          ..add(all ? _row(cards.take(8).toList(), 172) : _grid(cards, 140, 0.8));
+      }
+    }
+
+    // -- albums ---------------------------------------------------------------
+    if (all || _filter == SearchFilter.albums) {
+      final cards = _albumCards(songs, fill: !all);
+      if (cards.isNotEmpty) {
+        children
+          ..add(const SectionHeader('Album'))
+          ..add(all ? _row(cards.take(10).toList(), 196) : _grid(cards, 200, 0.78));
+      }
+    }
+
+    final catalogNotice = _catalogNotice(spinner: !all);
+    if (catalogNotice != null && (all || _filter != SearchFilter.songs)) {
+      children.add(catalogNotice);
+    }
+
+    // -- songs ----------------------------------------------------------------
+    if (all || _filter == SearchFilter.songs) {
+      final local = searchLocal(songs, _query);
+      final player = ref.read(playerControllerProvider.notifier);
+      final shown = all ? local.take(_previewSongs).toList() : local;
+      if (local.isNotEmpty) {
+        children.add(
+          SectionHeader(
+            'Nella tua libreria',
+            trailing: all && local.length > _previewSongs
+                ? TextButton(
+                    onPressed: () => setState(() => _filter = SearchFilter.songs),
+                    child: Text('Tutti (${local.length})'),
+                  )
+                : null,
+          ),
+        );
+        for (var i = 0; i < shown.length; i++) {
+          children.add(
+            SongTile(
+              song: shown[i],
+              onTap: () {
+                _remember();
+                player.playSongs(local, startIndex: i);
+              },
+              onMore: () => showSongActions(context, ref, shown[i]),
+            ),
+          );
+        }
+      }
+      children.add(
+        SectionHeader(
+          'Brani su YouTube',
+          trailing: all && _songs.length > _previewYoutube
+              ? TextButton(
+                  onPressed: () => setState(() => _filter = SearchFilter.songs),
+                  child: const Text('Altri'),
+                )
+              : null,
+        ),
+      );
+      children.addAll(_youtubeSection(songs, player, all ? _previewYoutube : null));
+    } else if (_loading) {
+      children.add(_spinner());
+    } else if (_error != null) {
+      children.add(_errorNotice());
+    }
+
+    if (children.isEmpty && !_catalogLoading) {
+      return const EmptyState(icon: Icons.search_off_outlined, title: LpStrings.noResults);
+    }
+    return ListView(padding: const EdgeInsets.only(bottom: 16), children: children);
+  }
+
+  /// The catalog artist with exactly this name, if the online search found it.
+  ArtistSummary? _matchArtist(String name) {
+    final key = normalizeForSearch(name);
+    return _artists.where((a) => normalizeForSearch(a.name) == key).firstOrNull;
+  }
+
+  /// Library albums first (they work offline), then catalog albums that are
+  /// not in the library.
+  List<Widget> _albumCards(List<Song> songs, {required bool fill}) {
+    final local = searchLocalAlbums(songs, _query);
+    final localKeys = {for (final a in local) a.key};
+    final owned = {for (final a in groupAlbums(songs)) a.key};
+    final width = fill ? null : 140.0;
+    final catalogById = {for (final r in _albums) 'id:${r.albumId}': r};
+    return [
+      for (final a in local)
+        if (catalogById[a.key] case final r? when isIncomplete(a, r.trackCount))
+          AlbumCard(
+            width: width,
+            title: a.name,
+            subtitle: '${a.artist} · in parte scaricato',
+            image: CoverArt(song: a.coverSong, size: 200, radius: 0),
+            onTap: () => _push(RemoteAlbumScreen(summary: r)),
+          )
+        else
+          AlbumCard(
+            width: width,
+            title: a.name,
+            subtitle: '${a.artist} · nella libreria',
+            image: CoverArt(song: a.coverSong, size: 200, radius: 0),
+            onTap: () => _push(AlbumScreen(albumKey: a.key)),
+          ),
+      for (final r in _albums)
+        if (!localKeys.contains('id:${r.albumId}'))
+          AlbumCard(
+            width: width,
+            title: r.name,
+            subtitle: [
+              r.artist,
+              if (owned.contains('id:${r.albumId}')) 'in parte scaricato' else r.kindLabel,
+            ].join(' · '),
+            image: NetImage(r.artworkUrl, size: 200),
+            onTap: () => _push(RemoteAlbumScreen(summary: r)),
+          ),
+    ];
+  }
+
+  List<Widget> _youtubeSection(List<Song> library, PlayerController player, int? limit) {
+    if (_loading) return [_spinner()];
+    if (_error != null) return [_errorNotice()];
+    if (_remoteQuery == null) {
+      return const [_Notice(icon: Icons.more_horiz_outlined, text: 'Premi invio per cercare.')];
+    }
+    if (_songs.isEmpty) {
+      return const [_Notice(icon: Icons.search_off_outlined, text: LpStrings.noResults)];
+    }
+    final byYoutubeId = {
+      for (final s in library)
+        if (s.youtubeId != null) s.youtubeId!: s,
+    };
+    final results = limit == null ? _songs : _songs.take(limit);
+    return [
+      for (final r in results)
+        _RemoteTile(
+          result: r,
+          librarySong: byYoutubeId[r.videoId],
+          resolving: _resolving.contains(r.videoId),
+          locked: _locked.contains(r.videoId),
+          onDownload: () => _download(r),
+          onPlay: (song) {
+            _remember();
+            player.playSongs([song]);
+          },
+        ),
+    ];
+  }
+
+  Widget _spinner() => const Padding(
+    padding: EdgeInsets.all(24),
+    child: Center(child: CircularProgressIndicator()),
+  );
+
+  Widget _errorNotice() {
+    final error = _error!;
+    final notConfigured = error is ApiException && error.kind == ApiErrorKind.notConfigured;
+    return _Notice(
+      icon: notConfigured ? Icons.dns_outlined : Icons.cloud_off_outlined,
+      text: apiErrorMessage(error),
+      actionLabel: notConfigured ? 'Impostazioni' : 'Riprova',
+      onAction: notConfigured ? () => _push(const SettingsScreen()) : () => _searchRemote(_query),
+    );
+  }
+
+  static Widget _row(List<Widget> children, double height) =>
+      HorizontalScroller(height: height, children: children);
+
+  static Widget _grid(List<Widget> children, double maxExtent, double aspect) => GridView.builder(
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: maxExtent,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 16,
+      childAspectRatio: aspect,
+    ),
+    itemCount: children.length,
+    itemBuilder: (_, i) => children[i],
+  );
+}
+
+class _RemoteTile extends ConsumerWidget {
+  const _RemoteTile({
+    required this.result,
+    required this.librarySong,
+    required this.resolving,
+    required this.locked,
+    required this.onDownload,
+    required this.onPlay,
+  });
+
+  final RemoteResult result;
+  final Song? librarySong;
+  final bool resolving;
+  final bool locked;
+  final VoidCallback onDownload;
+  final ValueChanged<Song> onPlay;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final job = ref.watch(
+      downloadManagerProvider.select(
+        (jobs) => jobs.where((j) => j.videoId == result.videoId).firstOrNull,
+      ),
+    );
+    final song = librarySong;
+    final busy = resolving || (job != null && job.isActive);
+
+    Widget trailing;
+    if (song != null) {
+      trailing = const Padding(
+        padding: EdgeInsets.all(12),
+        child: Icon(Icons.offline_pin_outlined, color: LpColors.success),
+      );
+    } else if (locked) {
+      trailing = const Padding(
+        padding: EdgeInsets.all(12),
+        child: Icon(Icons.lock_outline, color: LpColors.textSecondary),
+      );
+    } else if (busy) {
+      trailing = Padding(
+        padding: const EdgeInsets.all(14),
+        child: SizedBox.square(
+          dimension: 20,
+          child: CircularProgressIndicator(strokeWidth: 2, value: job?.progress),
+        ),
+      );
+    } else {
+      trailing = IconButton(
+        tooltip: 'Scarica',
+        icon: Icon(
+          job?.status == DownloadStatus.failed ? Icons.refresh_outlined : Icons.download_outlined,
+        ),
+        onPressed: onDownload,
+      );
+    }
+
+    final duration = result.durationSec == null ? null : Duration(seconds: result.durationSec!);
+    return ListTile(
+      onTap: song != null ? () => onPlay(song) : (busy || locked ? null : onDownload),
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(LpRadius.image),
+        child: SizedBox(width: 64, height: 48, child: NetImage(result.thumbnailUrl)),
+      ),
+      title: Text(result.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        song != null
+            ? LpStrings.downloadDone
+            : locked
+            ? 'Brano già scaricato'
+            : '${result.channel} · ${formatDuration(duration)}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: trailing,
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice({required this.icon, required this.text, this.actionLabel, this.onAction});
+  final IconData icon;
+  final String text;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+    child: Row(
+      children: [
+        Icon(icon, color: LpColors.textSecondary, size: 20),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(text, style: const TextStyle(color: LpColors.textSecondary)),
+        ),
+        if (actionLabel != null) TextButton(onPressed: onAction, child: Text(actionLabel!)),
+      ],
+    ),
+  );
+}
