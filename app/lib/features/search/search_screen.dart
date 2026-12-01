@@ -51,7 +51,8 @@ class SearchScreen extends ConsumerStatefulWidget {
 }
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
-  static const _debounce = Duration(milliseconds: 600);
+  // Short: the search starts soon after the last letter (Enter: at once).
+  static const _debounce = Duration(milliseconds: 300);
 
   /// Previews in "Tutto"; the filters show everything.
   static const _previewSongs = 3;
@@ -138,28 +139,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
   }
 
+  /// Albums and artists, each shown as soon as it arrives (they are faster
+  /// than YouTube, and do not wait for each other).
   Future<void> _searchCatalog(LpApi api, String q, int id) async {
-    final albums = api.searchAlbums(q, limit: 20);
-    final artists = api.searchArtists(q, limit: 10);
-    try {
-      final a = await albums;
-      final b = await artists;
-      if (!mounted || id != _requestId) return;
+    Object? error;
+    var pending = 2;
+    void done() {
+      if (--pending > 0 || !mounted || id != _requestId) return;
       setState(() {
-        _albums = a;
-        _artists = b;
         _catalogLoading = false;
-      });
-    } catch (e) {
-      artists.ignore();
-      if (!mounted || id != _requestId) return;
-      setState(() {
-        _albums = const [];
-        _artists = const [];
-        _catalogError = e;
-        _catalogLoading = false;
+        _catalogError = error;
       });
     }
+
+    Future<void> load<T>(Future<List<T>> request, void Function(List<T>) show) async {
+      try {
+        final found = await request;
+        if (mounted && id == _requestId) setState(() => show(found));
+      } catch (e) {
+        error ??= e;
+        if (mounted && id == _requestId) setState(() => show(const []));
+      }
+      done();
+    }
+
+    await Future.wait([
+      load(api.searchAlbums(q, limit: 20), (a) => _albums = a),
+      load(api.searchArtists(q, limit: 10), (a) => _artists = a),
+    ]);
   }
 
   /// Why artists/albums from the catalog are missing, if they are.

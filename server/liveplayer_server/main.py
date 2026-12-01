@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
 from .audio_fix import make_playable
+from .search_cache import SearchCache
 from . import __version__
 from .auth import require_api_key
 from .cache import AudioCache
@@ -76,6 +77,7 @@ def create_app(
         lambda query, limit: source.search(query, limit),
     )
     sync_store = SyncStore(settings.sync_dir)
+    searches = SearchCache()  # same search again: answered at once
     pictures = ArtistPictures(
         lambda query, limit: source.search(query, limit),
         lambda channel_id: source.channel_avatar(channel_id),
@@ -123,7 +125,9 @@ def create_app(
         limit: int = Query(default=10, ge=1, le=25),
     ) -> list[SearchResult]:
         try:
-            return await run_in_threadpool(source.search, q.strip(), limit)
+            return await run_in_threadpool(
+                searches.get_or_compute, "songs", q, limit, lambda: source.search(q.strip(), limit)
+            )
         except (TrackUnavailable, UpstreamError) as exc:
             raise _http_error(exc) from exc
 
@@ -134,7 +138,13 @@ def create_app(
     ) -> list[AlbumSummary]:
         """Albums from the music catalog (YouTube has no real albums)."""
         try:
-            return await run_in_threadpool(metadata_service.search_albums, q.strip(), limit)
+            return await run_in_threadpool(
+                searches.get_or_compute,
+                "albums",
+                q,
+                limit,
+                lambda: metadata_service.search_albums(q.strip(), limit),
+            )
         except Exception as exc:
             raise HTTPException(status_code=502, detail=f"Catalog error: {exc}") from exc
 
@@ -144,7 +154,13 @@ def create_app(
         limit: int = Query(default=8, ge=1, le=25),
     ) -> list[ArtistSummary]:
         try:
-            return await run_in_threadpool(metadata_service.search_artists, q.strip(), limit)
+            return await run_in_threadpool(
+                searches.get_or_compute,
+                "artists",
+                q,
+                limit,
+                lambda: metadata_service.search_artists(q.strip(), limit),
+            )
         except Exception as exc:
             raise HTTPException(status_code=502, detail=f"Catalog error: {exc}") from exc
 

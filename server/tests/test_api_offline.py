@@ -177,3 +177,16 @@ def test_info_mapping_prefers_music_metadata():
     t = info_to_track({"id": "abcdefghijk", "title": "Vlog", "uploader": "Someone"})
     assert (t.title, t.artist, t.durationSec) == ("Vlog", "Someone", None)
     assert t.thumbnailUrl.endswith("/abcdefghijk/hqdefault.jpg")
+
+
+def test_same_search_twice_asks_youtube_once(client, source, monkeypatch):
+    calls = []
+    original = source.search
+    monkeypatch.setattr(source, "search", lambda q, n: calls.append(q) or original(q, n))
+    first = client.get("/search", params={"q": "Lazza Cenere"}).json()
+    again = client.get("/search", params={"q": "lazza  cenere"}).json()
+    assert first == again
+    assert calls == ["Lazza Cenere"]
+    # A failed search is not remembered.
+    assert client.get("/search", params={"q": "boom"}).status_code == 502
+    assert client.get("/search", params={"q": "boom"}).status_code == 502
