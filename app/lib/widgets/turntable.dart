@@ -150,16 +150,16 @@ class HalfDiscStage extends StatelessWidget {
   final Object? heroTag;
 
   /// The cover on the record, as a fraction of it.
-  static const labelFraction = 0.38;
+  static const labelFraction = 0.34;
 
   /// The record diameter, as a fraction of the screen width (at most).
   static const discWidthFactor = 1.3;
 
   /// The sleeve, as a fraction of the screen width.
-  static const sleeveWidthFactor = 0.46;
+  static const sleeveWidthFactor = 0.5;
 
   /// How crooked the sleeve lies (radians).
-  static const sleeveTilt = 58 * math.pi / 180;
+  static const sleeveTilt = -32 * math.pi / 180;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
