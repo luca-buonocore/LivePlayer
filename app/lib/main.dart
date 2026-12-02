@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'core/app_paths.dart';
 import 'data/db/database.dart';
+import 'features/player/audio_engine.dart';
 import 'features/player/audio_handler.dart';
+import 'features/player/hot_restart_fix.dart';
 import 'features/player/player_controller.dart';
 import 'features/queue/queue_persistence.dart';
 import 'features/settings/settings.dart';
@@ -21,6 +23,10 @@ import 'widgets/disk_cached_image.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The audio engine (libmpv), the same on every platform. In debug on
+  // Windows, the player of the run before a hot restart is let go first.
+  detachPlayersOfPreviousRun();
+  MediaKit.ensureInitialized();
   // Phones stay upright: the app is laid out for portrait only.
   if (Platform.isIOS || Platform.isAndroid) {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -45,7 +51,7 @@ Future<void> main() async {
   ).create();
   unawaited(DiskCachedImage.trim());
 
-  final player = AudioPlayer();
+  final player = MediaKitEngine();
   final handler = LpAudioHandler(player);
   if (Platform.isIOS || Platform.isAndroid) {
     try {

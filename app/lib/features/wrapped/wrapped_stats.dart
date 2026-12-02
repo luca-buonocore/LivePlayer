@@ -1,0 +1,245 @@
+import 'package:flutter/foundation.dart';
+
+import '../../data/db/database.dart';
+import '../search/search_logic.dart';
+
+/// A song in the recap: how many times and how long it was listened to.
+@immutable
+class WrappedSong {
+  const WrappedSong({
+    required this.title,
+    required this.artist,
+    required this.song,
+    required this.plays,
+    required this.ms,
+  });
+
+  final String title;
+  final String artist;
+
+  /// The song in the library, if still there (for the cover).
+  final Song? song;
+  final int plays;
+  final int ms;
+}
+
+@immutable
+class WrappedArtist {
+  const WrappedArtist({required this.name, required this.ms, required this.plays, this.song});
+  final String name;
+  final int ms;
+  final int plays;
+
+  /// Their most listened song still in the library (for a cover).
+  final Song? song;
+}
+
+@immutable
+class WrappedAlbum {
+  const WrappedAlbum({
+    required this.name,
+    required this.artist,
+    required this.ms,
+    required this.plays,
+    this.song,
+  });
+  final String name;
+  final String artist;
+  final int ms;
+  final int plays;
+
+  /// One of its songs still in the library (for the cover).
+  final Song? song;
+}
+
+/// Everything the yearly recap shows.
+@immutable
+class WrappedStats {
+  const WrappedStats({
+    required this.year,
+    required this.totalMs,
+    required this.plays,
+    required this.topSongs,
+    required this.topArtists,
+    required this.topAlbums,
+    required this.busiestMonth,
+    required this.busiestMonthMs,
+    required this.recordDay,
+    required this.recordDayMs,
+    required this.songCount,
+    required this.artistCount,
+    required this.discovered,
+    required this.partial,
+  });
+
+  final int year;
+  final int totalMs;
+  final int plays;
+  final List<WrappedSong> topSongs;
+  final List<WrappedArtist> topArtists;
+  final List<WrappedAlbum> topAlbums;
+
+  /// 1 to 12.
+  final int busiestMonth;
+  final int busiestMonthMs;
+  final DateTime recordDay;
+  final int recordDayMs;
+
+  /// Different songs and artists listened to.
+  final int songCount;
+  final int artistCount;
+
+  /// Songs added to the library this year and listened to.
+  final int discovered;
+
+  /// The year is not over: the recap so far.
+  final bool partial;
+
+  int get minutes => totalMs ~/ 60000;
+}
+
+const _top = 5;
+
+/// The recap of [year] from its [plays]; null when nothing was listened to.
+/// [library] gives covers and tells which songs are new this year. Songs are
+/// ranked by how many times they were played, artists and albums by time.
+WrappedStats? computeWrapped(
+  List<Play> plays,
+  int year, {
+  required List<Song> library,
+  DateTime? now,
+}) {
+  final ofYear = plays.where((p) => p.playedAt.year == year).toList();
+  if (ofYear.isEmpty) return null;
+  final byId = {for (final s in library) s.id: s};
+
+  // Songs: by library id, or by title and artist once deleted.
+  String songKey(Play p) => p.songId != null && byId.containsKey(p.songId)
+      ? 'id:${p.songId}'
+      : 'name:${normalizeForSearch('${p.artist} ${p.title}')}';
+  final songs = <String, ({Play first, int plays, int ms})>{};
+  final artists = <String, ({String name, int plays, int ms})>{};
+  final albums = <String, ({String name, String artist, int plays, int ms, Song? song})>{};
+  final months = List.filled(13, 0);
+  final days = <DateTime, int>{};
+  var total = 0;
+
+  for (final p in ofYear) {
+    total += p.listenedMs;
+    final k = songKey(p);
+    final s = songs[k];
+    songs[k] = (first: s?.first ?? p, plays: (s?.plays ?? 0) + 1, ms: (s?.ms ?? 0) + p.listenedMs);
+
+    final ak = normalizeForSearch(p.artist);
+    final a = artists[ak];
+    artists[ak] = (
+      name: a?.name ?? p.artist,
+      plays: (a?.plays ?? 0) + 1,
+      ms: (a?.ms ?? 0) + p.listenedMs,
+    );
+
+    if (p.album case final album? when album.isNotEmpty) {
+      final lk = normalizeForSearch('$album ${p.artist}');
+      final l = albums[lk];
+      albums[lk] = (
+        name: l?.name ?? album,
+        artist: l?.artist ?? p.artist,
+        plays: (l?.plays ?? 0) + 1,
+        ms: (l?.ms ?? 0) + p.listenedMs,
+        song: l?.song ?? byId[p.songId],
+      );
+    }
+
+    months[p.playedAt.month] += p.listenedMs;
+    final day = DateTime(p.playedAt.year, p.playedAt.month, p.playedAt.day);
+    days[day] = (days[day] ?? 0) + p.listenedMs;
+  }
+
+  final topSongs =
+      songs.values
+          .map(
+            (s) => WrappedSong(
+              title: s.first.title,
+              artist: s.first.artist,
+              song: byId[s.first.songId],
+              plays: s.plays,
+              ms: s.ms,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => b.plays != a.plays ? b.plays - a.plays : b.ms - a.ms);
+
+  Song? coverOf(String artistKey) => topSongs
+      .where((s) => s.song != null && normalizeForSearch(s.artist) == artistKey)
+      .firstOrNull
+      ?.song;
+  final topArtists =
+      artists.entries
+          .map(
+            (e) => WrappedArtist(
+              name: e.value.name,
+              ms: e.value.ms,
+              plays: e.value.plays,
+              song: coverOf(e.key),
+            ),
+          )
+          .toList()
+        ..sort((a, b) => b.ms - a.ms);
+  final topAlbums =
+      albums.values
+          .map(
+            (a) => WrappedAlbum(
+              name: a.name,
+              artist: a.artist,
+              ms: a.ms,
+              plays: a.plays,
+              song: a.song,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => b.ms - a.ms);
+
+  var busiest = 1;
+  for (var m = 2; m <= 12; m++) {
+    if (months[m] > months[busiest]) busiest = m;
+  }
+  final record = days.entries.reduce((a, b) => b.value > a.value ? b : a);
+
+  final heard = {for (final p in ofYear) p.songId};
+  final discovered = library.where((s) => s.addedAt.year == year && heard.contains(s.id)).length;
+  final today = now ?? DateTime.now();
+
+  return WrappedStats(
+    year: year,
+    totalMs: total,
+    plays: ofYear.length,
+    topSongs: topSongs.take(_top).toList(),
+    topArtists: topArtists.take(_top).toList(),
+    topAlbums: topAlbums.take(_top).toList(),
+    busiestMonth: busiest,
+    busiestMonthMs: months[busiest],
+    recordDay: record.key,
+    recordDayMs: record.value,
+    songCount: songs.length,
+    artistCount: artists.length,
+    discovered: discovered,
+    partial: year >= today.year,
+  );
+}
+
+/// Italian month names, for the recap.
+const monthNames = [
+  '',
+  'gennaio',
+  'febbraio',
+  'marzo',
+  'aprile',
+  'maggio',
+  'giugno',
+  'luglio',
+  'agosto',
+  'settembre',
+  'ottobre',
+  'novembre',
+  'dicembre',
+];

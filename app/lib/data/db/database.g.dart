@@ -2327,6 +2327,408 @@ class SyncTombstonesCompanion extends UpdateCompanion<SyncTombstone> {
   }
 }
 
+class $PlaysTable extends Plays with TableInfo<$PlaysTable, Play> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaysTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+  );
+  static const VerificationMeta _songIdMeta = const VerificationMeta('songId');
+  @override
+  late final GeneratedColumn<int> songId = GeneratedColumn<int>(
+    'song_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _artistMeta = const VerificationMeta('artist');
+  @override
+  late final GeneratedColumn<String> artist = GeneratedColumn<String>(
+    'artist',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _albumMeta = const VerificationMeta('album');
+  @override
+  late final GeneratedColumn<String> album = GeneratedColumn<String>(
+    'album',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _playedAtMeta = const VerificationMeta('playedAt');
+  @override
+  late final GeneratedColumn<DateTime> playedAt = GeneratedColumn<DateTime>(
+    'played_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _listenedMsMeta = const VerificationMeta('listenedMs');
+  @override
+  late final GeneratedColumn<int> listenedMs = GeneratedColumn<int>(
+    'listened_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, songId, title, artist, album, playedAt, listenedMs];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plays';
+  @override
+  VerificationContext validateIntegrity(Insertable<Play> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('song_id')) {
+      context.handle(_songIdMeta, songId.isAcceptableOrUnknown(data['song_id']!, _songIdMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(_titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('artist')) {
+      context.handle(_artistMeta, artist.isAcceptableOrUnknown(data['artist']!, _artistMeta));
+    } else if (isInserting) {
+      context.missing(_artistMeta);
+    }
+    if (data.containsKey('album')) {
+      context.handle(_albumMeta, album.isAcceptableOrUnknown(data['album']!, _albumMeta));
+    }
+    if (data.containsKey('played_at')) {
+      context.handle(
+        _playedAtMeta,
+        playedAt.isAcceptableOrUnknown(data['played_at']!, _playedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_playedAtMeta);
+    }
+    if (data.containsKey('listened_ms')) {
+      context.handle(
+        _listenedMsMeta,
+        listenedMs.isAcceptableOrUnknown(data['listened_ms']!, _listenedMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_listenedMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Play map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Play(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      songId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}song_id'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      artist: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artist'],
+      )!,
+      album: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}album'],
+      ),
+      playedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}played_at'],
+      )!,
+      listenedMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}listened_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaysTable createAlias(String alias) {
+    return $PlaysTable(attachedDatabase, alias);
+  }
+}
+
+class Play extends DataClass implements Insertable<Play> {
+  final int id;
+
+  /// The song in the library (no foreign key: it may be deleted later).
+  final int? songId;
+  final String title;
+  final String artist;
+  final String? album;
+  final DateTime playedAt;
+  final int listenedMs;
+  const Play({
+    required this.id,
+    this.songId,
+    required this.title,
+    required this.artist,
+    this.album,
+    required this.playedAt,
+    required this.listenedMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || songId != null) {
+      map['song_id'] = Variable<int>(songId);
+    }
+    map['title'] = Variable<String>(title);
+    map['artist'] = Variable<String>(artist);
+    if (!nullToAbsent || album != null) {
+      map['album'] = Variable<String>(album);
+    }
+    map['played_at'] = Variable<DateTime>(playedAt);
+    map['listened_ms'] = Variable<int>(listenedMs);
+    return map;
+  }
+
+  PlaysCompanion toCompanion(bool nullToAbsent) {
+    return PlaysCompanion(
+      id: Value(id),
+      songId: songId == null && nullToAbsent ? const Value.absent() : Value(songId),
+      title: Value(title),
+      artist: Value(artist),
+      album: album == null && nullToAbsent ? const Value.absent() : Value(album),
+      playedAt: Value(playedAt),
+      listenedMs: Value(listenedMs),
+    );
+  }
+
+  factory Play.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Play(
+      id: serializer.fromJson<int>(json['id']),
+      songId: serializer.fromJson<int?>(json['songId']),
+      title: serializer.fromJson<String>(json['title']),
+      artist: serializer.fromJson<String>(json['artist']),
+      album: serializer.fromJson<String?>(json['album']),
+      playedAt: serializer.fromJson<DateTime>(json['playedAt']),
+      listenedMs: serializer.fromJson<int>(json['listenedMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'songId': serializer.toJson<int?>(songId),
+      'title': serializer.toJson<String>(title),
+      'artist': serializer.toJson<String>(artist),
+      'album': serializer.toJson<String?>(album),
+      'playedAt': serializer.toJson<DateTime>(playedAt),
+      'listenedMs': serializer.toJson<int>(listenedMs),
+    };
+  }
+
+  Play copyWith({
+    int? id,
+    Value<int?> songId = const Value.absent(),
+    String? title,
+    String? artist,
+    Value<String?> album = const Value.absent(),
+    DateTime? playedAt,
+    int? listenedMs,
+  }) => Play(
+    id: id ?? this.id,
+    songId: songId.present ? songId.value : this.songId,
+    title: title ?? this.title,
+    artist: artist ?? this.artist,
+    album: album.present ? album.value : this.album,
+    playedAt: playedAt ?? this.playedAt,
+    listenedMs: listenedMs ?? this.listenedMs,
+  );
+  Play copyWithCompanion(PlaysCompanion data) {
+    return Play(
+      id: data.id.present ? data.id.value : this.id,
+      songId: data.songId.present ? data.songId.value : this.songId,
+      title: data.title.present ? data.title.value : this.title,
+      artist: data.artist.present ? data.artist.value : this.artist,
+      album: data.album.present ? data.album.value : this.album,
+      playedAt: data.playedAt.present ? data.playedAt.value : this.playedAt,
+      listenedMs: data.listenedMs.present ? data.listenedMs.value : this.listenedMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Play(')
+          ..write('id: $id, ')
+          ..write('songId: $songId, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('album: $album, ')
+          ..write('playedAt: $playedAt, ')
+          ..write('listenedMs: $listenedMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, songId, title, artist, album, playedAt, listenedMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Play &&
+          other.id == this.id &&
+          other.songId == this.songId &&
+          other.title == this.title &&
+          other.artist == this.artist &&
+          other.album == this.album &&
+          other.playedAt == this.playedAt &&
+          other.listenedMs == this.listenedMs);
+}
+
+class PlaysCompanion extends UpdateCompanion<Play> {
+  final Value<int> id;
+  final Value<int?> songId;
+  final Value<String> title;
+  final Value<String> artist;
+  final Value<String?> album;
+  final Value<DateTime> playedAt;
+  final Value<int> listenedMs;
+  const PlaysCompanion({
+    this.id = const Value.absent(),
+    this.songId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.artist = const Value.absent(),
+    this.album = const Value.absent(),
+    this.playedAt = const Value.absent(),
+    this.listenedMs = const Value.absent(),
+  });
+  PlaysCompanion.insert({
+    this.id = const Value.absent(),
+    this.songId = const Value.absent(),
+    required String title,
+    required String artist,
+    this.album = const Value.absent(),
+    required DateTime playedAt,
+    required int listenedMs,
+  }) : title = Value(title),
+       artist = Value(artist),
+       playedAt = Value(playedAt),
+       listenedMs = Value(listenedMs);
+  static Insertable<Play> custom({
+    Expression<int>? id,
+    Expression<int>? songId,
+    Expression<String>? title,
+    Expression<String>? artist,
+    Expression<String>? album,
+    Expression<DateTime>? playedAt,
+    Expression<int>? listenedMs,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (songId != null) 'song_id': songId,
+      if (title != null) 'title': title,
+      if (artist != null) 'artist': artist,
+      if (album != null) 'album': album,
+      if (playedAt != null) 'played_at': playedAt,
+      if (listenedMs != null) 'listened_ms': listenedMs,
+    });
+  }
+
+  PlaysCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? songId,
+    Value<String>? title,
+    Value<String>? artist,
+    Value<String?>? album,
+    Value<DateTime>? playedAt,
+    Value<int>? listenedMs,
+  }) {
+    return PlaysCompanion(
+      id: id ?? this.id,
+      songId: songId ?? this.songId,
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+      album: album ?? this.album,
+      playedAt: playedAt ?? this.playedAt,
+      listenedMs: listenedMs ?? this.listenedMs,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (songId.present) {
+      map['song_id'] = Variable<int>(songId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (artist.present) {
+      map['artist'] = Variable<String>(artist.value);
+    }
+    if (album.present) {
+      map['album'] = Variable<String>(album.value);
+    }
+    if (playedAt.present) {
+      map['played_at'] = Variable<DateTime>(playedAt.value);
+    }
+    if (listenedMs.present) {
+      map['listened_ms'] = Variable<int>(listenedMs.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaysCompanion(')
+          ..write('id: $id, ')
+          ..write('songId: $songId, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('album: $album, ')
+          ..write('playedAt: $playedAt, ')
+          ..write('listenedMs: $listenedMs')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2336,6 +2738,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $QueueItemsTable queueItems = $QueueItemsTable(this);
   late final $PlayerSnapshotsTable playerSnapshots = $PlayerSnapshotsTable(this);
   late final $SyncTombstonesTable syncTombstones = $SyncTombstonesTable(this);
+  late final $PlaysTable plays = $PlaysTable(this);
   late final Index playlistSongsOrder = Index(
     'playlist_songs_order',
     'CREATE INDEX playlist_songs_order ON playlist_songs (playlist_id, position)',
@@ -2351,6 +2754,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     queueItems,
     playerSnapshots,
     syncTombstones,
+    plays,
     playlistSongsOrder,
   ];
   @override
@@ -4008,6 +4412,200 @@ typedef $$SyncTombstonesTableProcessedTableManager =
       SyncTombstone,
       PrefetchHooks Function()
     >;
+typedef $$PlaysTableCreateCompanionBuilder = PlaysCompanion Function({
+  Value<int> id,
+  Value<int?> songId,
+  required String title,
+  required String artist,
+  Value<String?> album,
+  required DateTime playedAt,
+  required int listenedMs,
+});
+typedef $$PlaysTableUpdateCompanionBuilder = PlaysCompanion Function({
+  Value<int> id,
+  Value<int?> songId,
+  Value<String> title,
+  Value<String> artist,
+  Value<String?> album,
+  Value<DateTime> playedAt,
+  Value<int> listenedMs,
+});
+
+class $$PlaysTableFilterComposer extends Composer<_$AppDatabase, $PlaysTable> {
+  $$PlaysTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get songId =>
+      $composableBuilder(column: $table.songId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get artist =>
+      $composableBuilder(column: $table.artist, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get album =>
+      $composableBuilder(column: $table.album, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get playedAt =>
+      $composableBuilder(column: $table.playedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get listenedMs =>
+      $composableBuilder(column: $table.listenedMs, builder: (column) => ColumnFilters(column));
+}
+
+class $$PlaysTableOrderingComposer extends Composer<_$AppDatabase, $PlaysTable> {
+  $$PlaysTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get songId =>
+      $composableBuilder(column: $table.songId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get artist =>
+      $composableBuilder(column: $table.artist, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get album =>
+      $composableBuilder(column: $table.album, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get playedAt =>
+      $composableBuilder(column: $table.playedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get listenedMs =>
+      $composableBuilder(column: $table.listenedMs, builder: (column) => ColumnOrderings(column));
+}
+
+class $$PlaysTableAnnotationComposer extends Composer<_$AppDatabase, $PlaysTable> {
+  $$PlaysTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get songId =>
+      $composableBuilder(column: $table.songId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get artist =>
+      $composableBuilder(column: $table.artist, builder: (column) => column);
+
+  GeneratedColumn<String> get album =>
+      $composableBuilder(column: $table.album, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get playedAt =>
+      $composableBuilder(column: $table.playedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get listenedMs =>
+      $composableBuilder(column: $table.listenedMs, builder: (column) => column);
+}
+
+class $$PlaysTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlaysTable,
+          Play,
+          $$PlaysTableFilterComposer,
+          $$PlaysTableOrderingComposer,
+          $$PlaysTableAnnotationComposer,
+          $$PlaysTableCreateCompanionBuilder,
+          $$PlaysTableUpdateCompanionBuilder,
+          (Play, BaseReferences<_$AppDatabase, $PlaysTable, Play>),
+          Play,
+          PrefetchHooks Function()
+        > {
+  $$PlaysTableTableManager(_$AppDatabase db, $PlaysTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$PlaysTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$PlaysTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$PlaysTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> songId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> artist = const Value.absent(),
+                Value<String?> album = const Value.absent(),
+                Value<DateTime> playedAt = const Value.absent(),
+                Value<int> listenedMs = const Value.absent(),
+              }) => PlaysCompanion(
+                id: id,
+                songId: songId,
+                title: title,
+                artist: artist,
+                album: album,
+                playedAt: playedAt,
+                listenedMs: listenedMs,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> songId = const Value.absent(),
+                required String title,
+                required String artist,
+                Value<String?> album = const Value.absent(),
+                required DateTime playedAt,
+                required int listenedMs,
+              }) => PlaysCompanion.insert(
+                id: id,
+                songId: songId,
+                title: title,
+                artist: artist,
+                album: album,
+                playedAt: playedAt,
+                listenedMs: listenedMs,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlaysTable, Play>(table),
+                  BaseReferences<_$AppDatabase, $PlaysTable, Play>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlaysTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlaysTable,
+      Play,
+      $$PlaysTableFilterComposer,
+      $$PlaysTableOrderingComposer,
+      $$PlaysTableAnnotationComposer,
+      $$PlaysTableCreateCompanionBuilder,
+      $$PlaysTableUpdateCompanionBuilder,
+      (Play, BaseReferences<_$AppDatabase, $PlaysTable, Play>),
+      Play,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4022,4 +4620,5 @@ class $AppDatabaseManager {
       $$PlayerSnapshotsTableTableManager(_db, _db.playerSnapshots);
   $$SyncTombstonesTableTableManager get syncTombstones =>
       $$SyncTombstonesTableTableManager(_db, _db.syncTombstones);
+  $$PlaysTableTableManager get plays => $$PlaysTableTableManager(_db, _db.plays);
 }

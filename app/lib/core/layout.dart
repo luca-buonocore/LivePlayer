@@ -32,10 +32,15 @@ class ReadableWidth extends StatelessWidget {
 /// its own, so the songs are not pushed below the fold; otherwise the header
 /// scrolls away above the songs, as on a phone.
 class TwoPaneList extends StatelessWidget {
-  const TwoPaneList({super.key, required this.header, required this.items});
+  const TwoPaneList({super.key, required this.header, required this.items, this.bigHeader = false});
 
   final List<Widget> header;
   final List<Widget> items;
+
+  /// Side by side, the header grows with the window (cover, record, text)
+  /// and sits in the middle of the height, instead of a narrow column at the
+  /// top.
+  final bool bigHeader;
 
   /// The page width from which the two panes go side by side.
   static const sideBySide = 820.0;
@@ -52,13 +57,27 @@ class TwoPaneList extends StatelessWidget {
           children: [...header, ...items],
         );
       }
+      final width = bigHeader ? (c.maxWidth * 0.4).clamp(headerWidth, 640.0) : headerWidth;
+      // Text and buttons grow with the column, like the cover.
+      final scale = (width / headerWidth).clamp(1.0, 1.45);
+      final pane = bigHeader
+          ? MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+              child: LayoutBuilder(
+                builder: (context, pc) => SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: pc.maxHeight - 32),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: header),
+                  ),
+                ),
+              ),
+            )
+          : ListView(padding: const EdgeInsets.fromLTRB(8, 8, 8, 24), children: header);
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: headerWidth,
-            child: ListView(padding: const EdgeInsets.fromLTRB(8, 8, 8, 24), children: header),
-          ),
+          SizedBox(width: width, child: pane),
           Expanded(
             child: ReadableWidth(
               child: ListView(padding: const EdgeInsets.fromLTRB(0, 8, 16, 24), children: items),

@@ -292,3 +292,68 @@ List<AlbumLink>? addAlbumLink(Song song, AlbumLink link) {
   if (links.any((l) => l.isAlbum(link.album, link.albumId))) return null;
   return [...links, link];
 }
+
+/// A single: a song without an album. An album of one song is still an
+/// album ("CHIEF KEEF" holding "CHIEF KEEF"), with its cover in the crate.
+bool isSingle(AlbumGroup album) => album.isLoose;
+
+/// The library split in albums and singles.
+class LibraryParts {
+  LibraryParts(List<Song> songs) {
+    final groups = [...groupAlbums(songs), ?looseSongs(songs)];
+    final singleIds = <int>{};
+    final albums = <AlbumGroup>[];
+    final singles = <Song>[];
+    for (final g in groups) {
+      if (isSingle(g)) {
+        for (final s in g.songs) {
+          if (singleIds.add(s.id)) singles.add(s);
+        }
+      } else {
+        albums.add(g);
+      }
+    }
+    this.albums = albums;
+    this.singles = singles;
+  }
+
+  late final List<AlbumGroup> albums;
+  late final List<Song> singles;
+}
+
+enum AlbumSort {
+  recent('Aggiunti di recente'),
+  name('Titolo'),
+  artist('Artista'),
+  year('Anno di uscita');
+
+  const AlbumSort(this.label);
+  final String label;
+
+  static AlbumSort parse(String? name) => values.where((v) => v.name == name).firstOrNull ?? recent;
+}
+
+List<AlbumGroup> sortAlbums(List<AlbumGroup> albums, AlbumSort sort) {
+  int recent(AlbumGroup a, AlbumGroup b) => b.lastAdded.compareTo(a.lastAdded);
+  int year(AlbumGroup a, AlbumGroup b) {
+    final ya = a.year, yb = b.year;
+    if (ya == yb) return 0;
+    if (ya == null) return 1;
+    if (yb == null) return -1;
+    return yb.compareTo(ya);
+  }
+
+  return [...albums]..sort((a, b) {
+    final c = switch (sort) {
+      AlbumSort.recent => recent(a, b),
+      AlbumSort.name => _compareText(a.name, b.name),
+      // An artist's albums newest first.
+      AlbumSort.artist => () {
+        final c = _compareText(a.artist, b.artist);
+        return c != 0 ? c : year(a, b);
+      }(),
+      AlbumSort.year => year(a, b),
+    };
+    return c != 0 ? c : _compareText(a.name, b.name);
+  });
+}

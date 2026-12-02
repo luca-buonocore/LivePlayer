@@ -18,11 +18,16 @@ import 'album_actions.dart';
 import 'album_crate.dart';
 import 'album_screen.dart';
 import 'library_logic.dart';
+import 'library_view.dart';
+import '../../core/layout.dart';
+import '../../widgets/song_actions.dart';
+import '../../widgets/song_tile.dart';
 import '../../widgets/lp_icons.dart';
+import '../../widgets/lp_sheet.dart';
 
-/// The library as a stack of records to flip through (a long flat song list
-/// does not scale; single songs are found with Search). Songs without an
-/// album are grouped in a "Brani singoli" record at the end.
+/// The library in two tabs: the albums, as a stack of records to flip
+/// through, and the singles (songs without an album, catalog singles) as a
+/// list, like a playlist. Each can be sorted.
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
 
@@ -31,7 +36,8 @@ class LibraryScreen extends ConsumerWidget {
     final songs = ref.watch(songsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const LpTitle('Libreria'),
+        // The tabs are the page title (the bar below says "Libreria").
+        title: const _TitleTabs(),
         actions: [
           IconButton(
             tooltip: 'Importa file audio',
@@ -69,63 +75,322 @@ class LibraryScreen extends ConsumerWidget {
   );
 
   Widget _records(BuildContext context, WidgetRef ref, List<Song> songs) {
-    final albums = groupAlbums(songs);
-    final loose = looseSongs(songs);
-    final groups = [...albums, ?loose];
+    final view = ref.watch(libraryViewProvider);
+    final viewCtl = ref.read(libraryViewProvider.notifier);
+    final parts = LibraryParts(songs);
     final player = ref.read(playerControllerProvider.notifier);
-    final ordered = sortSongs(songs, SongSort.recent);
+    final singlesTab = view.tab == LibraryTab.singles;
+    final albums = sortAlbums(parts.albums, view.albumSort);
+    final singles = sortSongs(parts.singles, view.singleSort);
+    // Play all: the albums in the order shown, or the singles.
+    final ordered = singlesTab ? singles : [for (final a in albums) ...a.songs];
+
+    final sortMenu = singlesTab
+        ? _SortButton<SongSort>(
+            options: const [
+              _SortOption(
+                SongSort.recent,
+                'Aggiunti di recente',
+                'Recenti',
+                Icons.schedule_outlined,
+              ),
+              _SortOption(SongSort.title, 'Titolo', 'Titolo', Icons.sort_by_alpha_outlined),
+              _SortOption(SongSort.artist, 'Artista', 'Artista', Icons.mic_none_outlined),
+            ],
+            selected: view.singleSort,
+            onSelected: viewCtl.setSingleSort,
+          )
+        : _SortButton<AlbumSort>(
+            options: const [
+              _SortOption(
+                AlbumSort.recent,
+                'Aggiunti di recente',
+                'Recenti',
+                Icons.schedule_outlined,
+              ),
+              _SortOption(AlbumSort.name, 'Titolo', 'Titolo', Icons.sort_by_alpha_outlined),
+              _SortOption(AlbumSort.artist, 'Artista', 'Artista', Icons.mic_none_outlined),
+              _SortOption(AlbumSort.year, 'Anno di uscita', 'Anno', Icons.calendar_today_outlined),
+            ],
+            selected: view.albumSort,
+            onSelected: viewCtl.setAlbumSort,
+          );
 
     return Column(
       children: [
         _PlayAllBar(
-          albums: albums.length,
-          songs: songs.length,
-          onPlay: () => player.playSongs(ordered, shuffle: false),
-          onShuffle: () => player.playSongs(
-            ordered,
-            startIndex: DateTime.now().microsecond % ordered.length,
-            shuffle: true,
-          ),
+          summary: singlesTab
+              ? (singles.length == 1 ? '1 singolo' : '${singles.length} singoli')
+              : [
+                  albums.length == 1 ? '1 album' : '${albums.length} album',
+                  songs.length == 1 ? '1 brano' : '${songs.length} brani',
+                ].join(' · '),
+          sort: sortMenu,
+          onPlay: ordered.isEmpty ? null : () => player.playSongs(ordered, shuffle: false),
+          onShuffle: ordered.isEmpty
+              ? null
+              : () => player.playSongs(
+                  ordered,
+                  startIndex: DateTime.now().microsecond % ordered.length,
+                  shuffle: true,
+                ),
         ),
         Expanded(
-          child: AlbumCrate(
-            albums: groups,
-            onOpen: (album) =>
-                Navigator.of(context).push(albumRoute(AlbumScreen(albumKey: album.key))),
-            onActions: (album) => showAlbumActions(context, ref, album),
-          ),
+          child: singlesTab
+              ? (singles.isEmpty
+                    ? const EmptyState(
+                        iconWidget: LpIcon(
+                          LpGlyph.library,
+                          size: 72,
+                          color: LpColors.textSecondary,
+                        ),
+                        title: 'Nessun singolo',
+                        body: 'I brani scaricati da soli, fuori da un album, finiscono qui.',
+                      )
+                    : ReadableWidth(
+                        child: ListView.builder(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          itemCount: singles.length,
+                          itemBuilder: (context, i) => SongTile(
+                            song: singles[i],
+                            onTap: () => player.playSongs(singles, startIndex: i),
+                            onMore: () => showSongActions(context, ref, singles[i]),
+                          ),
+                        ),
+                      ))
+              : albums.isEmpty
+              ? const EmptyState(
+                  iconWidget: LpIcon(LpGlyph.library, size: 72, color: LpColors.textSecondary),
+                  title: 'Nessun album',
+                  body: 'Gli album scaricati finiscono qui.',
+                )
+              : AlbumCrate(
+                  // A new order starts the crate again from the front.
+                  key: ValueKey(view.albumSort),
+                  albums: albums,
+                  onOpen: (album) =>
+                      Navigator.of(context).push(albumRoute(AlbumScreen(albumKey: album.key))),
+                  onActions: (album) => showAlbumActions(context, ref, album),
+                ),
         ),
       ],
     );
   }
 }
 
-class _PlayAllBar extends StatelessWidget {
-  const _PlayAllBar({
-    required this.albums,
-    required this.songs,
-    required this.onPlay,
-    required this.onShuffle,
-  });
-  final int albums;
-  final int songs;
-  final VoidCallback onPlay;
-  final VoidCallback onShuffle;
+/// "Album" and "Singoli" as the page title: the one shown in full white with
+/// the red line under it, the other dimmed; tap it to switch.
+class _TitleTabs extends ConsumerWidget {
+  const _TitleTabs();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tab = ref.watch(libraryViewProvider.select((v) => v.tab));
+    final ctl = ref.read(libraryViewProvider.notifier);
+    Widget item(LibraryTab value, String label) {
+      final on = tab == value;
+      return Semantics(
+        selected: on,
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => ctl.setTab(value),
+          child: Padding(
+            padding: const EdgeInsets.only(right: 18, top: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 180),
+                  style: TextStyle(
+                    fontFamily: LpFonts.display,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    color: on
+                        ? LpColors.textPrimary
+                        : LpColors.textSecondary.withValues(alpha: 0.45),
+                  ),
+                  child: Text(label),
+                ),
+                const SizedBox(height: 3),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  height: 3,
+                  width: on ? 40 : 0,
+                  decoration: BoxDecoration(
+                    color: LpColors.accentBright,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Shrinks on narrow phones, where the bar's actions leave less room.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [item(LibraryTab.albums, 'Album'), item(LibraryTab.singles, 'Singoli')],
+      ),
+    );
+  }
+}
+
+class _SortOption<T> {
+  const _SortOption(this.value, this.label, this.short, this.icon);
+  final T value;
+  final String label;
+
+  /// On the button.
+  final String short;
+  final IconData icon;
+}
+
+/// The order of a list: a pill with the current order, opening a sheet.
+class _SortButton<T> extends StatelessWidget {
+  const _SortButton({required this.options, required this.selected, required this.onSelected});
+
+  final List<_SortOption<T>> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
 
   @override
   Widget build(BuildContext context) {
+    final current = options.firstWhere((o) => o.value == selected, orElse: () => options.first);
+    return Tooltip(
+      message: 'Ordina: ${current.label}',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => _sheet(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: LpColors.divider),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.swap_vert_outlined, size: 18, color: LpColors.textSecondary),
+              const SizedBox(width: 6),
+              Text(current.short, style: const TextStyle(fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sheet(BuildContext context) => showLpSheet<void>(
+    context: context,
+    title: 'Ordina per',
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // On a computer the box has the title already.
+            if (!isWideLayout(context))
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
+                child: Text(
+                  'ORDINA PER',
+                  style: TextStyle(
+                    fontFamily: LpFonts.label,
+                    fontSize: 12,
+                    letterSpacing: 1.4,
+                    fontWeight: FontWeight.w700,
+                    color: LpColors.textSecondary,
+                  ),
+                ),
+              ),
+            for (final o in options)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                leading: Icon(
+                  o.icon,
+                  color: o.value == selected ? LpColors.accentBright : LpColors.textSecondary,
+                ),
+                title: Text(
+                  o.label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: o.value == selected ? LpColors.accentBright : LpColors.textPrimary,
+                  ),
+                ),
+                // The chosen one: a small record.
+                trailing: o.value == selected ? const _RecordDot() : null,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  onSelected(o.value);
+                },
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The chosen order: a small red record.
+class _RecordDot extends StatelessWidget {
+  const _RecordDot();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 14,
+    height: 14,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: LpColors.accentBright, width: 4),
+    ),
+  );
+}
+
+class _PlayAllBar extends StatelessWidget {
+  const _PlayAllBar({
+    required this.summary,
+    required this.sort,
+    required this.onPlay,
+    required this.onShuffle,
+  });
+  final String summary;
+  final Widget sort;
+  final VoidCallback? onPlay;
+  final VoidCallback? onShuffle;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = Text(
+      summary,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(color: LpColors.textSecondary),
+    );
+    // In a wide window the order sits by the count, not across the screen.
+    final wide = isWideLayout(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
         children: [
-          Text(
-            [
-              albums == 1 ? '1 album' : '$albums album',
-              songs == 1 ? '1 brano' : '$songs brani',
-            ].join(' · '),
-            style: const TextStyle(color: LpColors.textSecondary),
-          ),
-          const Spacer(),
+          if (wide) ...[
+            Flexible(child: count),
+            const SizedBox(width: 16),
+            sort,
+            const Spacer(),
+          ] else ...[
+            Expanded(child: count),
+            sort,
+          ],
           IconButton(
             tooltip: 'Tutto in ordine casuale',
             icon: const LpIcon(LpGlyph.shuffle),

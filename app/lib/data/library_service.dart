@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/app_paths.dart';
 import '../core/strings.dart';
+import '../features/player/audio_engine.dart';
 import 'db/database.dart';
 import 'repositories/songs_repository.dart';
 
@@ -73,17 +73,12 @@ class LibraryService {
     return (name.trim(), LpStrings.unknownArtist);
   }
 
-  static Future<Duration?> _probeDuration(String path) async {
-    final player = AudioPlayer();
-    try {
-      return await player.setFilePath(path, preload: true).timeout(const Duration(seconds: 10));
-    } catch (e) {
-      debugPrint('Could not read duration of $path: $e');
-      return null;
-    } finally {
-      unawaited(player.dispose());
-    }
-  }
+  /// The length of an audio file; null when it cannot be read (the player
+  /// stores it the first time the song plays). Replaceable in tests.
+  @visibleForTesting
+  static Future<Duration?> Function(String path) probeDuration = MediaKitEngine.probeDuration;
+
+  static Future<Duration?> _probeDuration(String path) => probeDuration(path);
 
   static Future<void> _deleteQuietly(String path) async {
     try {

@@ -4,6 +4,7 @@ import 'core/app_paths.dart';
 import 'data/db/database.dart';
 import 'data/library_service.dart';
 import 'data/repositories/playlists_repository.dart';
+import 'data/repositories/plays_repository.dart';
 import 'data/repositories/songs_repository.dart';
 
 /// Overridden in main() once the storage root has been resolved.
@@ -18,6 +19,11 @@ final databaseProvider = Provider<AppDatabase>(
 
 final playlistsRepositoryProvider = Provider<PlaylistsRepository>(
   (ref) => PlaylistsRepository(ref.watch(databaseProvider)),
+);
+
+/// The listening history (the yearly recap).
+final playsRepositoryProvider = Provider<PlaysRepository>(
+  (ref) => PlaysRepository(ref.watch(databaseProvider)),
 );
 
 final songsRepositoryProvider = Provider<SongsRepository>(

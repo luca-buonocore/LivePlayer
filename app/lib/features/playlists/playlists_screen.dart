@@ -13,6 +13,7 @@ import '../../widgets/lp_logo.dart';
 import 'liked_songs_screen.dart';
 import 'playlist_cover.dart';
 import 'playlist_detail_screen.dart';
+import '../../widgets/lp_sheet.dart';
 
 class PlaylistsScreen extends ConsumerWidget {
   const PlaylistsScreen({super.key});
@@ -116,6 +117,7 @@ class PlaylistsScreen extends ConsumerWidget {
                     subtitle: count(summary.songCount),
                     menu: menu(summary),
                     onTap: () => open(summary),
+                    onLongPress: () => showPlaylistActions(context, ref, summary),
                   ),
               ],
             );
@@ -136,6 +138,7 @@ class PlaylistsScreen extends ConsumerWidget {
                 subtitle: Text(count(summary.songCount)),
                 trailing: menu(summary),
                 onTap: () => open(summary),
+                onLongPress: () => showPlaylistActions(context, ref, summary),
               );
             },
           );
@@ -154,6 +157,7 @@ class _PlaylistCard extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.menu,
+    this.onLongPress,
   });
 
   final Widget Function(double size) cover;
@@ -161,11 +165,14 @@ class _PlaylistCard extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final Widget? menu;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) => InkWell(
     borderRadius: BorderRadius.circular(LpRadius.card),
     onTap: onTap,
+    onLongPress: onLongPress,
+    onSecondaryTap: onLongPress,
     child: Padding(
       padding: const EdgeInsets.all(6),
       child: Column(
@@ -199,6 +206,43 @@ class _PlaylistCard extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// The playlist menu, for a long press (or a right click) on the playlist.
+Future<void> showPlaylistActions(BuildContext context, WidgetRef ref, PlaylistSummary summary) {
+  final playlist = summary.playlist;
+  return showLpActions(
+    context,
+    cover: (size) => PlaylistCover(playlist: playlist, size: size),
+    title: playlist.name,
+    subtitle: summary.songCount == 1 ? '1 brano' : '${summary.songCount} brani',
+    primary: [
+      LpAction(
+        icon: const Icon(Icons.edit_outlined),
+        label: 'Rinomina',
+        onTap: () => renamePlaylist(context, ref, playlist),
+      ),
+      LpAction(
+        icon: const Icon(Icons.image_outlined),
+        label: 'Cambia foto',
+        onTap: () => pickPlaylistCover(context, ref, playlist),
+      ),
+    ],
+    actions: [
+      if (playlist.coverPath != null)
+        LpAction(
+          icon: const Icon(Icons.hide_image_outlined),
+          label: 'Rimuovi foto',
+          onTap: () => removePlaylistCover(ref, playlist),
+        ),
+      LpAction(
+        icon: const Icon(Icons.delete_outline),
+        label: 'Elimina',
+        danger: true,
+        onTap: () => deletePlaylist(context, ref, playlist),
+      ),
+    ],
   );
 }
 

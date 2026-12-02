@@ -10,23 +10,19 @@ import '../../widgets/turntable.dart';
 import '../../widgets/song_actions.dart';
 import '../queue/queue_screen.dart';
 import '../queue/queue_state.dart';
+import 'equalizer_sheet.dart';
 import 'player_controller.dart';
 import '../../widgets/like_button.dart';
 import '../../widgets/lp_icons.dart';
 
+/// Opens the player at once, record and sleeve already in place: no
+/// transition (only the record spins).
 void openPlayerScreen(BuildContext context) {
   Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 320),
-      reverseTransitionDuration: const Duration(milliseconds: 260),
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
       pageBuilder: (_, _, _) => const PlayerScreen(),
-      transitionsBuilder: (_, animation, _, child) => SlideTransition(
-        position: Tween(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-        child: child,
-      ),
     ),
   );
 }
@@ -210,15 +206,23 @@ class PlayerScreen extends ConsumerWidget {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: IconButton(
-                              tooltip: 'Coda',
-                              icon: const LpIcon(LpGlyph.queue),
-                              onPressed: () => Navigator.of(
-                                context,
-                              ).push(MaterialPageRoute<void>(builder: (_) => const QueueScreen())),
-                            ),
+                          Row(
+                            children: [
+                              // The tone knobs (bass, mids, treble).
+                              IconButton(
+                                tooltip: 'Suono',
+                                icon: KnobIcon(),
+                                onPressed: () => showEqualizer(context),
+                              ),
+                              const Spacer(),
+                              IconButton(
+                                tooltip: 'Coda',
+                                icon: const LpIcon(LpGlyph.queue),
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(builder: (_) => const QueueScreen()),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 8),
                         ],

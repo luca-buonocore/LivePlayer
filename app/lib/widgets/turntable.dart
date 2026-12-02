@@ -56,7 +56,13 @@ class RecordStage extends StatelessWidget {
       math.min(discCenter.dx + disc * sleeveAt.dx, width - 4 - sleeve * 0.55),
       discCenter.dy + disc * sleeveAt.dy,
     );
-    final record = VinylDisc(song: song, size: disc, spinning: playing);
+    // The cover on the label takes the same share as on the phone.
+    final record = VinylDisc(
+      song: song,
+      size: disc,
+      spinning: playing,
+      labelFraction: HalfDiscStage.labelFraction,
+    );
     return SizedBox(
       width: width,
       height: height,
@@ -116,7 +122,7 @@ class RecordStage extends StatelessWidget {
                           spinning: playing,
                           labelFraction: lerpDouble(
                             VinylDisc.fullPicture,
-                            VinylDisc.pictureLabel,
+                            HalfDiscStage.labelFraction,
                             animation.value,
                           )!,
                         ),

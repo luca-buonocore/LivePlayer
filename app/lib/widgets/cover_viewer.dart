@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/theme.dart';
-
 /// Shows a cover over most of the screen, flying from its place (Hero).
 /// Pinch/scroll to zoom; tap anywhere or the close button to go back.
 ///
@@ -44,10 +42,8 @@ class _CoverViewer extends StatelessWidget {
               maxScale: 4,
               child: Hero(
                 tag: heroTag,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(LpRadius.card),
-                  child: SizedBox.square(dimension: side, child: builder(side)),
-                ),
+                // Square corners, like a real sleeve.
+                child: SizedBox.square(dimension: side, child: builder(side)),
               ),
             ),
           ),

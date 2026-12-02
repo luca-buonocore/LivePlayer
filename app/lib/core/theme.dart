@@ -142,7 +142,9 @@ ThemeData buildTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: LpColors.accent,
         foregroundColor: LpColors.textPrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.card)),
+        // Square, like the rest of the app, with room around the label.
+        shape: const RoundedRectangleBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
       ),
     ),
     // The pure accent is too dark for text on charcoal: outlined and text
@@ -151,26 +153,31 @@ ThemeData buildTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: LpColors.textPrimary,
         side: const BorderSide(color: LpColors.divider),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.card)),
+        shape: const RoundedRectangleBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: LpColors.accentBright),
+      style: TextButton.styleFrom(
+        foregroundColor: LpColors.accentBright,
+        shape: const RoundedRectangleBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: LpColors.accent,
       foregroundColor: LpColors.textPrimary,
+      shape: RoundedRectangleBorder(),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: LpColors.surface,
       showDragHandle: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(LpRadius.sheet)),
-      ),
+      // Square, like the rest of the app.
+      shape: RoundedRectangleBorder(),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: LpColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.sheet)),
+      shape: const RoundedRectangleBorder(),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

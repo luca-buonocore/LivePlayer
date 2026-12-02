@@ -115,3 +115,19 @@ class PlayerSnapshots extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Songs listened to, for the yearly recap (schema v7). A row is written once
+/// a song has played for 30 seconds (or half of it, if shorter); [listenedMs]
+/// grows while it keeps playing. Title, artist and album are copied, so the
+/// recap still knows them after the song is deleted.
+class Plays extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The song in the library (no foreign key: it may be deleted later).
+  IntColumn get songId => integer().nullable()();
+  TextColumn get title => text()();
+  TextColumn get artist => text()();
+  TextColumn get album => text().nullable()();
+  DateTimeColumn get playedAt => dateTime()();
+  IntColumn get listenedMs => integer()();
+}

@@ -16,7 +16,7 @@ String newUid() {
 }
 
 @DriftDatabase(
-  tables: [Songs, Playlists, PlaylistSongs, QueueItems, PlayerSnapshots, SyncTombstones],
+  tables: [Songs, Playlists, PlaylistSongs, QueueItems, PlayerSnapshots, SyncTombstones, Plays],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
@@ -30,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +62,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 6) {
         await m.addColumn(songs, songs.likedAt);
+      }
+      if (from < 7) {
+        await m.createTable(plays);
       }
     },
     beforeOpen: (details) async {

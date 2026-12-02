@@ -45,6 +45,18 @@ class AlbumScreen extends ConsumerWidget {
     final coverPath = album.coverSong.coverPath;
     final tint = coverPath == null ? null : ref.watch(coverColorProvider(coverPath)).value;
 
+    // On a computer the album's menu sits with the play buttons, not in the
+    // far corner of the window.
+    final wide = isWideLayout(context);
+    void openActions() => showAlbumActions(
+      context,
+      ref,
+      album,
+      onDeleted: () {
+        if (context.mounted) Navigator.of(context).maybePop();
+      },
+    );
+
     return TintedBackground(
       color: tint,
       child: Scaffold(
@@ -53,21 +65,16 @@ class AlbumScreen extends ConsumerWidget {
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           actions: [
-            IconButton(
-              tooltip: 'Altro',
-              icon: const Icon(Icons.more_vert_outlined),
-              onPressed: () => showAlbumActions(
-                context,
-                ref,
-                album,
-                onDeleted: () {
-                  if (context.mounted) Navigator.of(context).maybePop();
-                },
+            if (!wide)
+              IconButton(
+                tooltip: 'Altro',
+                icon: const Icon(Icons.more_vert_outlined),
+                onPressed: openActions,
               ),
-            ),
           ],
         ),
         body: TwoPaneList(
+          bigHeader: true,
           header: [
             Center(
               child: LayoutBuilder(
@@ -75,15 +82,15 @@ class AlbumScreen extends ConsumerWidget {
                   if (album.isLoose) {
                     return CoverArt(
                       song: album.coverSong,
-                      size: (c.maxWidth * 0.62).clamp(140.0, 280.0),
-                      radius: LpRadius.card,
+                      size: (c.maxWidth * 0.62).clamp(140.0, 420.0),
+                      radius: 0,
                     );
                   }
                   // Sleeve with the record pulled out: the cover is smaller so
                   // that both fit.
                   final coverSize = ((c.maxWidth - 32) / (1 + SleeveWithRecord.pulledOut)).clamp(
                     120.0,
-                    260.0,
+                    420.0,
                   );
                   return SleeveWithRecord(
                     song: album.coverSong,
@@ -101,11 +108,7 @@ class AlbumScreen extends ConsumerWidget {
                           albumKey: albumKey,
                           song: album.coverSong,
                           spinning: albumPlaying,
-                          child: CoverArt(
-                            song: album.coverSong,
-                            size: coverSize,
-                            radius: LpRadius.small,
-                          ),
+                          child: CoverArt(song: album.coverSong, size: coverSize, radius: 0),
                         ),
                       ),
                     ),
@@ -126,7 +129,7 @@ class AlbumScreen extends ConsumerWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 8),
                   if (!album.isLoose)
                     Text(
                       album.artist,
@@ -136,7 +139,7 @@ class AlbumScreen extends ConsumerWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     [
                       if (album.year != null) '${album.year}',
@@ -149,26 +152,46 @@ class AlbumScreen extends ConsumerWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  FilledButton.icon(
-                    onPressed: () => player.playSongs(list, shuffle: false),
-                    icon: const LpIcon(LpGlyph.play),
-                    label: const Text('Riproduci'),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => player.playSongs(
-                      list,
-                      startIndex: DateTime.now().microsecond % list.length,
-                      shuffle: true,
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 14),
+              // All as tall as the tallest: the ... box is square with them.
+              child: IntrinsicHeight(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => player.playSongs(list, shuffle: false),
+                      icon: const LpIcon(LpGlyph.play),
+                      label: const Text('Riproduci'),
                     ),
-                    icon: const LpIcon(LpGlyph.shuffle),
-                    label: const Text('Casuale'),
-                  ),
-                ],
+                    const SizedBox(width: 14),
+                    OutlinedButton.icon(
+                      onPressed: () => player.playSongs(
+                        list,
+                        startIndex: DateTime.now().microsecond % list.length,
+                        shuffle: true,
+                      ),
+                      icon: const LpIcon(LpGlyph.shuffle),
+                      label: const Text('Casuale'),
+                    ),
+                    if (wide) ...[
+                      const SizedBox(width: 14),
+                      AspectRatio(
+                        aspectRatio: 1,
+                        child: IconButton.outlined(
+                          tooltip: 'Altro',
+                          style: IconButton.styleFrom(
+                            side: const BorderSide(color: LpColors.divider),
+                            shape: const RoundedRectangleBorder(),
+                            padding: const EdgeInsets.all(14),
+                          ),
+                          icon: const Icon(Icons.more_horiz),
+                          onPressed: openActions,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
             if (catalogAlbumId(albumKey) case final albumId?)

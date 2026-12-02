@@ -39,6 +39,7 @@ import 'remote_album_screen.dart';
 import 'search_history.dart';
 import 'search_logic.dart';
 import '../../widgets/lp_icons.dart';
+import '../wrapped/wrapped_screen.dart';
 
 enum SearchFilter {
   all('Tutto'),
@@ -306,89 +307,97 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final configured = ref.watch(settingsProvider.select((s) => s.isServerConfigured));
-    return Scaffold(
-      appBar: AppBar(
-        title: const LpTitle('Home'),
-        actions: const [DownloadsButton(), SizedBox(width: 4)],
-      ),
-      body: ReadableWidth(
-        maxWidth: 1100,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              child: TextField(
-                controller: _controller,
-                textInputAction: TextInputAction.search,
-                onChanged: _onChanged,
-                onSubmitted: (value) {
-                  _remember();
-                  _searchRemote(value);
-                },
-                decoration: InputDecoration(
-                  hintText: 'Brani, artisti, album…',
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: LpIcon(LpGlyph.search, size: 22),
+    // A tap on an empty spot closes the keyboard.
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const LpTitle('Home'),
+          actions: const [DownloadsButton(), SizedBox(width: 4)],
+        ),
+        body: ReadableWidth(
+          maxWidth: 1100,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: TextField(
+                  controller: _controller,
+                  textInputAction: TextInputAction.search,
+                  onChanged: _onChanged,
+                  onSubmitted: (value) {
+                    _remember();
+                    _searchRemote(value);
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Brani, artisti, album…',
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: LpIcon(LpGlyph.search, size: 22),
+                    ),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close_outlined),
+                            onPressed: () {
+                              _controller.clear();
+                              _onChanged('');
+                            },
+                          ),
                   ),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close_outlined),
-                          onPressed: () {
-                            _controller.clear();
-                            _onChanged('');
-                          },
-                        ),
                 ),
               ),
-            ),
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                children: [
-                  for (final f in SearchFilter.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(f.label),
-                        selected: _filter == f,
-                        showCheckmark: false,
-                        onSelected: (_) => setState(() => _filter = f),
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  children: [
+                    for (final f in SearchFilter.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(f.label),
+                          selected: _filter == f,
+                          showCheckmark: false,
+                          onSelected: (_) => setState(() => _filter = f),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: _query.trim().isEmpty && _hasHome()
-                  ? _home()
-                  : _query.trim().isEmpty
-                  ? EmptyState(
-                      iconWidget: const LpLogo(size: 72),
-                      title: 'Cerca nella tua musica',
-                      body: configured
-                          ? 'E online: brani da YouTube, artisti e album dal catalogo.'
-                          : 'Collega il tuo server per cercare anche online.',
-                      action: configured
-                          ? null
-                          : OutlinedButton(
-                              onPressed: () => _push(const SettingsScreen()),
-                              child: const Text('Impostazioni'),
-                            ),
-                    )
-                  : _results(context),
-            ),
-          ],
+              Expanded(
+                child: _query.trim().isEmpty && _hasHome()
+                    ? _home()
+                    : _query.trim().isEmpty
+                    ? EmptyState(
+                        iconWidget: const LpLogo(size: 72),
+                        title: 'Cerca nella tua musica',
+                        body: configured
+                            ? 'E online: brani da YouTube, artisti e album dal catalogo.'
+                            : 'Collega il tuo server per cercare anche online.',
+                        action: configured
+                            ? null
+                            : OutlinedButton(
+                                onPressed: () => _push(const SettingsScreen()),
+                                child: const Text('Impostazioni'),
+                              ),
+                      )
+                    : _results(context),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   /// Something to show before typing: recent plays or recent searches.
-  bool _hasHome() => _recentCards().isNotEmpty || ref.watch(searchHistoryProvider).isNotEmpty;
+  bool _hasHome() =>
+      _recentCards().isNotEmpty ||
+      ref.watch(searchHistoryProvider).isNotEmpty ||
+      ref.watch(wrappedProvider(DateTime.now().year)).value != null;
 
   /// The last albums and playlists played, with their cover. Deleted ones
   /// are skipped.
@@ -445,6 +454,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
+        // The year in music, once there is something to tell.
+        const WrappedBanner(),
         if (recent.isNotEmpty) ...[
           const SectionHeader('Ascoltati di recente'),
           Padding(

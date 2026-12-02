@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
-import 'package:just_audio/just_audio.dart';
+
+import 'audio_engine.dart';
 
 /// What the system controls (lock screen, Control Center, notification,
 /// headphones, car) can ask. Implemented by the player controller, which owns
@@ -16,19 +17,19 @@ abstract interface class PlayerCommands {
 
 /// Bridge between the app player and the operating system media session.
 ///
-/// Mirrors the [AudioPlayer] state into [playbackState]; the controller
+/// Mirrors the [AudioEngine] state into [playbackState]; the controller
 /// publishes the current song in [mediaItem]. Registered with
 /// [AudioService.init] only on iOS/Android; elsewhere it is a plain object
 /// nobody listens to.
 class LpAudioHandler extends BaseAudioHandler with SeekHandler {
   LpAudioHandler(this._player) {
     _subscriptions = [
-      _player.playbackEventStream.listen((_) => _broadcast(), onError: (Object _) {}),
-      _player.playingStream.listen((_) => _broadcast()),
+      _player.playerStateStream.listen((_) => _broadcast()),
+      _player.durationStream.listen((_) => _broadcast()),
     ];
   }
 
-  final AudioPlayer _player;
+  final AudioEngine _player;
   late final List<StreamSubscription<Object?>> _subscriptions;
 
   /// Set by the controller; while null, commands go straight to the player.
@@ -45,17 +46,16 @@ class LpAudioHandler extends BaseAudioHandler with SeekHandler {
         ],
         systemActions: const {MediaAction.seek},
         androidCompactActionIndices: const [0, 1, 2],
-        processingState: switch (_player.processingState) {
-          ProcessingState.idle => AudioProcessingState.idle,
-          ProcessingState.loading => AudioProcessingState.loading,
-          ProcessingState.buffering => AudioProcessingState.buffering,
-          ProcessingState.ready => AudioProcessingState.ready,
-          ProcessingState.completed => AudioProcessingState.completed,
+        processingState: switch (_player.state) {
+          EngineState.idle => AudioProcessingState.idle,
+          EngineState.loading => AudioProcessingState.loading,
+          EngineState.ready => AudioProcessingState.ready,
+          EngineState.completed => AudioProcessingState.completed,
         },
         playing: playing,
         updatePosition: _player.position,
-        bufferedPosition: _player.bufferedPosition,
-        speed: _player.speed,
+        bufferedPosition: _player.duration ?? _player.position,
+        speed: 1,
       ),
     );
   }

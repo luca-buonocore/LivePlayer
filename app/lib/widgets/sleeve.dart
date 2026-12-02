@@ -178,12 +178,51 @@ class LiftRectTween extends RectTween {
 Route<void> albumRoute(Widget page) => PageRouteBuilder<void>(
   transitionDuration: const Duration(milliseconds: 1300),
   reverseTransitionDuration: const Duration(milliseconds: 650),
-  pageBuilder: (_, _, _) => page,
+  pageBuilder: (_, _, _) => EdgeSwipeBack(child: page),
   transitionsBuilder: (_, animation, _, child) => FadeTransition(
     opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.4)),
     child: child,
   ),
 );
+
+/// Swipe from the left edge to the right to go back, as on iPhone pages
+/// (routes with their own transition do not get it from the platform).
+class EdgeSwipeBack extends StatefulWidget {
+  const EdgeSwipeBack({super.key, required this.child});
+
+  final Widget child;
+
+  /// How far from the left edge the swipe must start.
+  static const edge = 28.0;
+
+  @override
+  State<EdgeSwipeBack> createState() => _EdgeSwipeBackState();
+}
+
+class _EdgeSwipeBackState extends State<EdgeSwipeBack> {
+  double _dx = 0;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      widget.child,
+      Positioned(
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: EdgeSwipeBack.edge,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: (_) => _dx = 0,
+          onHorizontalDragUpdate: (d) => _dx += d.delta.dx,
+          onHorizontalDragEnd: (d) {
+            if (_dx > 80 || (d.primaryVelocity ?? 0) > 500) Navigator.of(context).maybePop();
+          },
+        ),
+      ),
+    ],
+  );
+}
 
 /// The Hero tag of an album's cover in the library (crate, search, album page).
 String albumCoverTag(String albumKey) => 'cover-$albumKey';

@@ -10,8 +10,10 @@ import 'like_button.dart';
 import 'edit_song_dialog.dart';
 import '../features/library/library_logic.dart';
 import 'lp_icons.dart';
+import 'lp_sheet.dart';
 
-/// Bottom sheet with the actions available on a song.
+/// The actions on a song: a sheet on a phone, a box in the middle on a
+/// computer (see [showLpActions]).
 ///
 /// [onRemoveFromPlaylist] adds a "remove from this playlist" entry.
 Future<void> showSongActions(
@@ -21,92 +23,61 @@ Future<void> showSongActions(
   VoidCallback? onRemoveFromPlaylist,
 }) {
   final player = ref.read(playerControllerProvider.notifier);
-  return showModalBottomSheet<void>(
-    context: context,
-    builder: (sheetContext) {
-      void close() => Navigator.pop(sheetContext);
-      return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: VinylDisc(song: song, size: 44, spinning: false),
-              title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(
-                [song.artist, if (song.album != null) song.album!].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const Divider(height: 1),
-            Consumer(
-              builder: (context, ref, _) {
-                final liked = isLiked(ref, song.id);
-                return ListTile(
-                  leading: LpIcon(liked ? LpGlyph.liked : LpGlyph.like),
-                  title: Text(liked ? 'Togli mi piace' : 'Mi piace'),
-                  onTap: () {
-                    close();
-                    toggleLike(ref, song.id, liked: liked);
-                  },
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.queue_play_next_outlined),
-              title: const Text('Riproduci dopo'),
-              onTap: () {
-                close();
-                player.playNext(song);
-                showSnack(context, 'Verrà riprodotto dopo');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.add_to_queue_outlined),
-              title: const Text('Aggiungi in coda'),
-              onTap: () {
-                close();
-                player.addToQueue(song);
-                showSnack(context, 'Aggiunto in coda');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_add_outlined),
-              title: const Text('Aggiungi a playlist'),
-              onTap: () {
-                close();
-                showAddToPlaylistSheet(context, ref, song);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Modifica info'),
-              onTap: () {
-                close();
-                showEditSongDialog(context, ref, song);
-              },
-            ),
-            if (onRemoveFromPlaylist != null)
-              ListTile(
-                leading: const Icon(Icons.playlist_remove_outlined),
-                title: const Text('Rimuovi da questa playlist'),
-                onTap: () {
-                  close();
-                  onRemoveFromPlaylist();
-                },
-              ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline_outlined, color: Colors.redAccent),
-              title: const Text('Elimina dalla libreria'),
-              onTap: () {
-                close();
-                deleteSongWithConfirm(context, ref, song);
-              },
-            ),
-          ],
+  final liked = (ref.read(songsProvider).value ?? const <Song>[]).any(
+    (s) => s.id == song.id && s.likedAt != null,
+  );
+  return showLpActions(
+    context,
+    cover: (size) => VinylDisc(song: song, size: size, spinning: false),
+    title: song.title,
+    subtitle: [song.artist, if (song.album != null) song.album!].join(' · '),
+    primary: [
+      LpAction(
+        icon: LpIcon(liked ? LpGlyph.liked : LpGlyph.like),
+        label: liked ? 'Togli mi piace' : 'Mi piace',
+        onTap: () => toggleLike(ref, song.id, liked: liked),
+      ),
+      LpAction(
+        icon: const Icon(Icons.queue_play_next_outlined),
+        label: 'Riproduci dopo',
+        onTap: () {
+          player.playNext(song);
+          showSnack(context, 'Verrà riprodotto dopo');
+        },
+      ),
+      LpAction(
+        icon: const Icon(Icons.add_to_queue_outlined),
+        label: 'Aggiungi in coda',
+        onTap: () {
+          player.addToQueue(song);
+          showSnack(context, 'Aggiunto in coda');
+        },
+      ),
+      LpAction(
+        icon: const Icon(Icons.playlist_add_outlined),
+        label: 'Aggiungi a playlist',
+        onTap: () => showAddToPlaylistSheet(context, ref, song),
+      ),
+    ],
+    actions: [
+      LpAction(
+        icon: const Icon(Icons.edit_outlined),
+        label: 'Modifica info',
+        onTap: () => showEditSongDialog(context, ref, song),
+      ),
+      if (onRemoveFromPlaylist != null)
+        LpAction(
+          icon: const Icon(Icons.playlist_remove_outlined),
+          label: 'Rimuovi da questa playlist',
+          onTap: onRemoveFromPlaylist,
         ),
-      );
-    },
+      LpAction(
+        icon: const Icon(Icons.delete_outline_outlined),
+        label: 'Elimina dalla libreria',
+        danger: true,
+        onTap: () => deleteSongWithConfirm(context, ref, song),
+      ),
+    ],
   );
 }
 
@@ -118,8 +89,9 @@ Future<void> showAddSongsToPlaylistSheet(BuildContext context, WidgetRef ref, Li
   final repo = ref.read(playlistsRepositoryProvider);
   final ids = [for (final s in songs) s.id];
   final what = songs.length == 1 ? 'Aggiunto' : '${songs.length} brani aggiunti';
-  return showModalBottomSheet<void>(
+  return showLpSheet<void>(
     context: context,
+    title: 'Aggiungi a playlist',
     isScrollControlled: true,
     builder: (sheetContext) => Consumer(
       builder: (sheetContext, ref, _) {

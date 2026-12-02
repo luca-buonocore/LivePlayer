@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +8,10 @@ import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/db/database.dart';
 import '../features/player/player_controller.dart';
+import 'dialogs.dart';
+import 'like_button.dart';
+import 'lp_icons.dart';
+import 'playing_bars.dart';
 import 'vinyl_disc.dart';
 
 class SongTile extends ConsumerWidget {
@@ -16,7 +23,11 @@ class SongTile extends ConsumerWidget {
     this.trailing,
     this.leading,
     this.subtitleText,
+    this.swipeActions = true,
   });
+
+  /// Swipe right to add to the queue, left to like (or unlike).
+  final bool swipeActions;
 
   final Song song;
   final VoidCallback? onTap;
@@ -37,7 +48,7 @@ class SongTile extends ConsumerWidget {
       playerControllerProvider.select((q) => q.current?.item.id == song.id),
     );
     final playing = isCurrent && (ref.watch(playerStateProvider).value?.playing ?? false);
-    return ListTile(
+    final tile = ListTile(
       onTap: onTap,
       onLongPress: onMore,
       // Rows close together, like the tracks on the back of a sleeve.
@@ -48,14 +59,9 @@ class SongTile extends ConsumerWidget {
       leading: leading == null
           ? VinylDisc(song: song, size: _disc, spinning: playing)
           : isCurrent
-          ? const SizedBox(
+          ? SizedBox(
               width: 32,
-              child: Icon(
-                Icons.graphic_eq_outlined,
-                color: LpColors.accentBright,
-                size: 20,
-                semanticLabel: 'In riproduzione',
-              ),
+              child: Center(child: PlayingBars(playing: playing, size: 18)),
             )
           : leading,
       title: Text(
@@ -78,5 +84,71 @@ class SongTile extends ConsumerWidget {
               ? null
               : IconButton(icon: const Icon(Icons.more_vert_outlined), onPressed: onMore)),
     );
+    if (!swipeActions) return tile;
+    final liked = song.likedAt != null;
+    return Dismissible(
+      key: ValueKey('swipe-${song.id}'),
+      dismissThresholds: const {DismissDirection.startToEnd: 0.3, DismissDirection.endToStart: 0.3},
+      background: const _SwipeBackground(
+        alignment: Alignment.centerLeft,
+        color: Color(0xFF2E7D32),
+        icon: LpIcon(LpGlyph.queue, color: Colors.white),
+        label: 'In coda',
+      ),
+      secondaryBackground: _SwipeBackground(
+        alignment: Alignment.centerRight,
+        color: LpColors.accent,
+        icon: LpIcon(liked ? LpGlyph.like : LpGlyph.liked, color: Colors.white),
+        label: liked ? 'Togli mi piace' : 'Mi piace',
+      ),
+      // The row springs back: the swipe is an action, not a removal.
+      confirmDismiss: (direction) async {
+        unawaited(HapticFeedback.lightImpact());
+        if (direction == DismissDirection.startToEnd) {
+          await ref.read(playerControllerProvider.notifier).addToQueue(song);
+          if (context.mounted) showSnack(context, 'Aggiunto alla coda');
+        } else {
+          await toggleLike(ref, song.id, liked: liked);
+        }
+        return false;
+      },
+      child: tile,
+    );
   }
+}
+
+class _SwipeBackground extends StatelessWidget {
+  const _SwipeBackground({
+    required this.alignment,
+    required this.color,
+    required this.icon,
+    required this.label,
+  });
+
+  final Alignment alignment;
+  final Color color;
+  final Widget icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: color,
+    child: Align(
+      alignment: alignment,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            icon,
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

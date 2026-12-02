@@ -9,8 +9,10 @@ import 'features/downloads/audio_repair.dart';
 import 'features/library/library_screen.dart';
 import 'features/player/mini_player.dart';
 import 'features/player/player_controller.dart';
+import 'features/player/windows_media.dart';
 import 'features/playlists/playlists_screen.dart';
 import 'features/search/search_screen.dart';
+import 'features/siri/siri_bridge.dart';
 import 'features/sync/sync_engine.dart';
 import 'providers.dart';
 import 'widgets/lp_icons.dart';
@@ -96,6 +98,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Siri commands (iPhone only; nothing elsewhere).
+    ref.watch(siriBridgeProvider);
+    // Windows' media controls (lock screen, media keys).
+    ref.watch(windowsMediaProvider);
     // Keep queued song objects fresh when the library changes (e.g. edits).
     ref.listen(songsProvider, (_, next) {
       final songs = next.value;

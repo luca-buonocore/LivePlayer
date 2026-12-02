@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio/just_audio.dart';
 
 import '../../core/app_paths.dart';
 import '../../data/db/database.dart';
@@ -13,14 +12,18 @@ import '../home/recent_plays.dart';
 import '../library/library_logic.dart';
 import '../queue/queue_persistence.dart';
 import '../queue/queue_state.dart';
+import '../wrapped/listen_tracker.dart';
 import '../settings/settings.dart';
+import 'audio_engine.dart';
 import 'audio_handler.dart';
+import 'equalizer.dart';
 
-/// The single audio player instance of the app.
-final audioPlayerProvider = Provider<AudioPlayer>((ref) {
-  final player = AudioPlayer();
-  ref.onDispose(player.dispose);
-  return player;
+/// The single audio engine of the app. main() puts the real one here
+/// ([MediaKitEngine]); by default (tests) an engine that plays nothing.
+final audioPlayerProvider = Provider<AudioEngine>((ref) {
+  final engine = FakeAudioEngine();
+  ref.onDispose(engine.dispose);
+  return engine;
 });
 
 /// Lock screen / notification bridge. Overridden in main with the instance
@@ -34,7 +37,7 @@ final audioHandlerProvider = Provider<LpAudioHandler>((ref) {
 /// Where the queue is saved between launches; null = not saved (tests).
 final queueStoreProvider = Provider<QueueStore?>((ref) => null);
 
-final playerStateProvider = StreamProvider<PlayerState>(
+final playerStateProvider = StreamProvider<LpPlayerState>(
   (ref) => ref.watch(audioPlayerProvider).playerStateStream,
 );
 
@@ -50,7 +53,7 @@ final playerControllerProvider = NotifierProvider<PlayerController, QueueState<S
   PlayerController.new,
 );
 
-/// Owns the queue and drives the [AudioPlayer] one track at a time.
+/// Owns the queue and drives the [AudioEngine] one track at a time.
 ///
 /// Queue rules (next/previous/shuffle/repeat) live in the pure [QueueState];
 /// this class only loads the current entry into the player and reacts to
@@ -63,7 +66,7 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
   /// without warning).
   static const _positionSaveInterval = Duration(seconds: 10);
 
-  late AudioPlayer _player;
+  late AudioEngine _player;
   late AppPaths _paths;
   late LpAudioHandler _handler;
   QueueStore? _store;
@@ -80,18 +83,27 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
   int _loadToken = 0;
   int _consecutiveFailures = 0;
 
+  /// Writes the listens in the history (the yearly recap).
+  late ListenTracker _listens;
+
   @override
   QueueState<Song> build() {
     _player = ref.watch(audioPlayerProvider);
     _paths = ref.watch(appPathsProvider);
     _handler = ref.watch(audioHandlerProvider)..commands = this;
     _store = ref.watch(queueStoreProvider);
-    final sub = _player.processingStateStream.listen((s) {
-      if (s == ProcessingState.completed) unawaited(_onCompleted());
-    });
+    final sub = _player.completedStream.listen((_) => unawaited(_onCompleted()));
+    final failedSub = _player.failedStream.listen((_) => unawaited(_onFailed()));
+    // The tone, now and whenever the knobs move.
+    ref.listen(
+      equalizerProvider,
+      (_, eq) => unawaited(_player.setEqualizer(eq)),
+      fireImmediately: true,
+    );
     // Some platforms (e.g. Windows) cannot read the duration at import time:
     // store it the first time the song is actually played.
     final durationSub = _player.durationStream.listen((duration) {
+      if (duration != null) _consecutiveFailures = 0;
       final song = state.current?.item;
       if (duration == null || song == null || song.durationMs != null) return;
       if (duration.inMilliseconds <= 0) return;
@@ -101,6 +113,21 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
       _publishMediaItem();
     });
     final playingSub = _player.playingStream.listen((_) => _scheduleSave());
+    _listens = ListenTracker(
+      start: (song, at, ms) =>
+          ref.read(playsRepositoryProvider).start(song, at: at, listenedMs: ms),
+      update: (id, ms) => ref.read(playsRepositoryProvider).setListened(id, ms),
+    );
+    final listenSub = _player.positionStream.listen((position) {
+      final entry = state.current;
+      final loaded = entry != null && entry.id == _loadedEntryId;
+      _listens.onPosition(
+        entry: loaded ? entry.id : null,
+        song: loaded ? entry.item : null,
+        position: position,
+        playing: _player.playing,
+      );
+    });
     final positionTimer = Timer.periodic(_positionSaveInterval, (_) {
       if (_player.playing) _scheduleSave();
     });
@@ -114,8 +141,11 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
     });
     ref.onDispose(() {
       sub.cancel();
+      failedSub.cancel();
       durationSub.cancel();
       playingSub.cancel();
+      listenSub.cancel();
+      _listens.finish();
       positionTimer.cancel();
       lifecycle?.dispose();
       _saveTimer?.cancel();
@@ -309,7 +339,7 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
       final token = ++_loadToken;
       _loadedEntryId = entry.id;
       try {
-        await _player.setFilePath(_paths.absolute(entry.item.filePath), initialPosition: position);
+        await _player.open(_paths.absolute(entry.item.filePath), start: position);
       } catch (e) {
         debugPrint('Cannot restore "${entry.item.title}": $e');
         if (token == _loadToken) _loadedEntryId = null; // loaded again on play
@@ -336,6 +366,7 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
       return;
     }
     if (s.current?.id == _loadedEntryId) {
+      _listens.finish(); // played again: a new listen
       await _player.seek(Duration.zero); // repeat one
       unawaited(_player.play());
       return;
@@ -379,27 +410,39 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
   }
 
   Future<void> _load(QueueEntry<Song> entry, {required bool play}) async {
+    _listens.finish();
     final token = ++_loadToken;
     _loadedEntryId = entry.id;
     if (play) _noteRecent(entry.item);
+    _playOnLoad = play;
     try {
-      await _player.setFilePath(_paths.absolute(entry.item.filePath));
+      // Opened and started in one step: the song plays by itself.
+      await _player.open(_paths.absolute(entry.item.filePath), play: play);
       if (token != _loadToken) return;
-      _consecutiveFailures = 0;
-      if (play) unawaited(_player.play());
     } catch (e) {
       if (token != _loadToken) return;
       debugPrint('Cannot play "${entry.item.title}": $e');
-      _loadedEntryId = null;
-      // Skip the broken track, but never loop forever over broken files.
-      if (++_consecutiveFailures >= state.length) {
-        _consecutiveFailures = 0;
-        return;
-      }
-      final s = state.next();
-      if (s != null && s.current?.id != entry.id) {
-        await _apply(s, play: play, forceReload: true);
-      }
+      await _onFailed();
+    }
+  }
+
+  /// Whether the track being loaded was meant to play.
+  bool _playOnLoad = false;
+
+  /// The current file cannot be played: skip it, but never loop forever over
+  /// broken files.
+  Future<void> _onFailed() async {
+    final entry = state.current;
+    if (entry == null) return;
+    debugPrint('Skipping "${entry.item.title}": the file cannot be played');
+    _loadedEntryId = null;
+    if (++_consecutiveFailures >= state.length) {
+      _consecutiveFailures = 0;
+      return;
+    }
+    final s = state.next();
+    if (s != null && s.current?.id != entry.id) {
+      await _apply(s, play: _playOnLoad, forceReload: true);
     }
   }
 }

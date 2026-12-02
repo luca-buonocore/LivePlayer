@@ -7,9 +7,11 @@ import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../widgets/vinyl_disc.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/playing_bars.dart';
 import '../player/player_controller.dart';
 
-/// The play queue: tap to jump, drag to reorder, swipe to remove.
+/// The play queue: tap to jump, drag to reorder, swipe (or, on a computer,
+/// the x button) to remove.
 class QueueScreen extends ConsumerWidget {
   const QueueScreen({super.key});
 
@@ -17,6 +19,8 @@ class QueueScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final queue = ref.watch(playerControllerProvider);
     final controller = ref.read(playerControllerProvider.notifier);
+    final wide = isWideLayout(context);
+    final playing = ref.watch(playerStateProvider).value?.playing ?? false;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Coda')),
@@ -67,12 +71,17 @@ class QueueScreen extends ConsumerWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (isCurrent)
-                              const Padding(
-                                padding: EdgeInsets.only(right: 4),
-                                child: Icon(
-                                  Icons.graphic_eq_outlined,
-                                  color: LpColors.accentBright,
-                                ),
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: PlayingBars(playing: playing, size: 18),
+                              ),
+                            // A mouse cannot swipe: on a computer, a button.
+                            if (wide && !isCurrent)
+                              IconButton(
+                                tooltip: 'Rimuovi dalla coda',
+                                icon: const Icon(Icons.close, size: 20),
+                                color: LpColors.textSecondary,
+                                onPressed: () => controller.removeAt(i),
                               ),
                             ReorderableDragStartListener(
                               index: i,

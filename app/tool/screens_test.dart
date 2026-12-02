@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:liveplayer/features/player/audio_engine.dart';
 import 'package:liveplayer/app.dart';
 import 'package:liveplayer/core/app_paths.dart';
 import 'package:liveplayer/core/theme.dart';
@@ -17,12 +17,15 @@ import 'package:liveplayer/data/repositories/playlists_repository.dart';
 import 'package:liveplayer/features/home/recent_plays.dart';
 import 'package:liveplayer/features/library/album_crate.dart';
 import 'package:liveplayer/features/library/album_screen.dart';
+import 'package:liveplayer/features/library/library_view.dart';
 import 'package:liveplayer/features/player/player_controller.dart';
 import 'package:liveplayer/features/playlists/playlist_detail_screen.dart';
 import 'package:liveplayer/features/playlists/playlists_screen.dart';
 import 'package:liveplayer/features/player/player_screen.dart';
 import 'package:liveplayer/features/queue/queue_state.dart';
 import 'package:liveplayer/features/search/search_screen.dart';
+import 'package:liveplayer/features/wrapped/wrapped_screen.dart';
+import 'package:liveplayer/features/wrapped/wrapped_stats.dart';
 import 'package:liveplayer/providers.dart';
 import 'package:liveplayer/widgets/lp_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,6 +65,11 @@ Future<void> _cover(File file, Color a, Color b) async {
   final image = await recorder.endRecording().toImage(300, 300);
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   await file.writeAsBytes(png!.buffer.asUint8List());
+}
+
+class _SinglesView extends LibraryViewController {
+  @override
+  LibraryView build() => const LibraryView(tab: LibraryTab.singles);
 }
 
 class _FixedController extends PlayerController {
@@ -138,7 +146,7 @@ void main() {
 
   List<Override> overrides(QueueState<Song> queue, {bool playing = false}) => [
     appPathsProvider.overrideWithValue(AppPaths(root)),
-    audioPlayerProvider.overrideWithValue(AudioPlayer()),
+    audioPlayerProvider.overrideWithValue(FakeAudioEngine()),
     songsProvider.overrideWith((ref) => Stream.value(songs)),
     playlistsProvider.overrideWith(
       (ref) => Stream.value([
@@ -159,9 +167,7 @@ void main() {
       ]),
     ),
     playerControllerProvider.overrideWith(() => _FixedController(queue)),
-    playerStateProvider.overrideWith(
-      (ref) => Stream.value(PlayerState(playing, ProcessingState.ready)),
-    ),
+    playerStateProvider.overrideWith((ref) => Stream.value(LpPlayerState(playing))),
     positionProvider.overrideWith((ref) => Stream.value(const Duration(seconds: 71))),
     durationProvider.overrideWith((ref) => Stream.value(const Duration(seconds: 198))),
   ];
@@ -184,6 +190,40 @@ void main() {
       tester,
       'library',
       ProviderScope(overrides: overrides(queue), child: const LivePlayerApp()),
+    );
+  });
+
+  testWidgets('library_singles', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+    final withSingles = [
+      ...songs,
+      for (final (i, title, artist) in [
+        (100, 'CHIEF KEEF (feat. Sfera Ebbasta)', 'Rvssian'),
+        (101, 'Digos', 'SHIVA'),
+        (102, 'Della Gang', 'SHIVA'),
+      ])
+        Song(
+          id: i,
+          title: title,
+          artist: artist,
+          album: i == 100 ? title : null,
+          albumId: i == 100 ? 'single' : null,
+          durationMs: 170000,
+          filePath: 'songs/s$i.m4a',
+          coverPath: 'covers/c${i % 3}.png',
+          addedAt: DateTime(2026, 2, i - 99),
+        ),
+    ];
+    final saved = songs;
+    songs = withSingles;
+    addTearDown(() => songs = saved);
+    await shot(
+      tester,
+      'library_singles',
+      ProviderScope(
+        overrides: [...overrides(queue), libraryViewProvider.overrideWith(_SinglesView.new)],
+        child: const LivePlayerApp(),
+      ),
     );
   });
 
@@ -279,11 +319,29 @@ void main() {
         overrides: [
           ...overrides(queue, playing: true),
           recentPlaysProvider.overrideWith(_FixedRecent.new),
+          wrappedProvider.overrideWith((ref, year) async => sampleWrapped(songs)),
         ],
         child: const _Themed(child: SearchScreen()),
       ),
     );
   });
+
+  // The year in music, page by page.
+  for (var page = 0; page < 8; page++) {
+    testWidgets('wrapped_$page', (tester) async {
+      final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+      await shot(
+        tester,
+        'wrapped_$page',
+        ProviderScope(
+          overrides: overrides(queue),
+          child: _Themed(
+            child: WrappedScreen(stats: sampleWrapped(songs), initialPage: page),
+          ),
+        ),
+      );
+    });
+  }
 
   testWidgets('playlist_detail', (tester) async {
     final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
@@ -374,6 +432,49 @@ void main() {
     }
   });
 
+  testWidgets('equalizer', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    await shot(
+      tester,
+      'player_eq_button',
+      ProviderScope(
+        overrides: overrides(queue),
+        child: const _Themed(child: PlayerScreen()),
+      ),
+    );
+    // The tone knobs, with a sound already chosen.
+    await tester.tap(find.byTooltip('Suono'));
+    await settle(tester);
+    await tester.tap(find.text('Vinile caldo'));
+    await settle(tester);
+    await capture(tester, 'equalizer');
+  });
+
+  testWidgets('library_sort', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+    await shot(
+      tester,
+      'library_tabs',
+      ProviderScope(overrides: overrides(queue), child: const LivePlayerApp()),
+    );
+    await tester.tap(find.text('Recenti'));
+    await settle(tester);
+    await capture(tester, 'library_sort');
+  });
+
+  testWidgets('pc_library_sort', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+    await shot(
+      tester,
+      'pc_library',
+      ProviderScope(overrides: overrides(queue), child: const LivePlayerApp()),
+      size: const Size(1280, 800),
+    );
+    await tester.tap(find.text('Recenti'));
+    await settle(tester);
+    await capture(tester, 'pc_library_sort');
+  });
+
   testWidgets('pc_album', (tester) async {
     final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
     await shot(
@@ -385,6 +486,16 @@ void main() {
       ),
       size: pc,
     );
+    // The song menu opens where the click was, not as a sheet.
+    await tester.tap(find.byIcon(Icons.more_vert_outlined).at(1));
+    await settle(tester);
+    await capture(tester, 'pc_song_menu');
+    await tester.tapAt(const Offset(5, 5));
+    await settle(tester);
+    // The album's own menu, from the corner of the page.
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await settle(tester);
+    await capture(tester, 'pc_album_menu');
   });
 
   testWidgets('pc_player', (tester) async {
@@ -398,6 +509,9 @@ void main() {
       ),
       size: pc,
     );
+    await tester.tap(find.byTooltip('Suono'));
+    await settle(tester);
+    await capture(tester, 'pc_equalizer');
   });
 
   testWidgets('pc_playlist_detail', (tester) async {
@@ -456,3 +570,35 @@ class _FixedRecent extends RecentPlays {
     RecentPlay.album('id:1'),
   ];
 }
+
+/// For the screenshots: a recap with made-up numbers.
+WrappedStats sampleWrapped(List<Song> songs) => WrappedStats(
+  year: 2026,
+  totalMs: 1234 * 60000,
+  plays: 412,
+  topSongs: [
+    for (final (i, s) in songs.take(5).indexed)
+      WrappedSong(title: s.title, artist: s.artist, song: s, plays: 40 - i * 6, ms: 0),
+  ],
+  topArtists: [
+    WrappedArtist(name: songs.first.artist, ms: 540 * 60000, plays: 180, song: songs.first),
+    const WrappedArtist(name: 'Drake', ms: 210 * 60000, plays: 70),
+  ],
+  topAlbums: [
+    WrappedAlbum(
+      name: songs.first.album ?? 'Album',
+      artist: songs.first.artist,
+      ms: 300 * 60000,
+      plays: 90,
+      song: songs.first,
+    ),
+  ],
+  busiestMonth: 11,
+  busiestMonthMs: 31 * 3600000,
+  recordDay: DateTime(2026, 11, 14),
+  recordDayMs: 4 * 3600000 + 12 * 60000,
+  songCount: 168,
+  artistCount: 41,
+  discovered: 57,
+  partial: true,
+);
