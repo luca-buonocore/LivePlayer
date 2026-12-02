@@ -28,6 +28,7 @@ import 'package:liveplayer/features/wrapped/wrapped_screen.dart';
 import 'package:liveplayer/features/wrapped/wrapped_stats.dart';
 import 'package:liveplayer/providers.dart';
 import 'package:liveplayer/widgets/lp_icons.dart';
+import 'package:liveplayer/widgets/sleeve.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _flutterFonts = r'C:\Users\Luca\dev\flutter\bin\cache\artifacts\material_fonts';
@@ -284,6 +285,31 @@ void main() {
         File('build/screens/album_open_$ms.png').writeAsBytesSync(png!.buffer.asUint8List());
       });
     }
+
+    // Then the cover zoomed in and out, frame by frame: only the cover may
+    // fly, never the record.
+    Future<void> frame(String name) => tester.runAsync(() async {
+      final boundary =
+          tester.renderObject(find.byType(RepaintBoundary).first) as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 1);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('build/screens/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byType(AlbumCoverHero));
+    for (final ms in [60, 140, 220]) {
+      await tester.pump(const Duration(milliseconds: 70));
+      await frame('album_zoom_in_$ms');
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+    await frame('album_zoom_open');
+    await tester.tapAt(const Offset(200, 760));
+    for (final ms in [50, 110, 170]) {
+      await tester.pump(const Duration(milliseconds: 55));
+      await frame('album_zoom_out_$ms');
+    }
+    await tester.pump(const Duration(milliseconds: 600));
+    await frame('album_zoom_closed');
   });
 
   testWidgets('player_playing', (tester) async {

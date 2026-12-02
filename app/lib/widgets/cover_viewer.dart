@@ -1,26 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 
+/// True while a cover is zoomed in, or flying in or out of the zoom. A Hero
+/// with its own flight (the album sleeve, which pulls its record out) flies
+/// as a plain cover then: see [AlbumCoverHero].
+bool coverZoomInFlight = false;
+
+const _zoomIn = Duration(milliseconds: 280);
+const _zoomOut = Duration(milliseconds: 220);
+
 /// Shows a cover over most of the screen, flying from its place (Hero).
 /// Pinch/scroll to zoom; tap anywhere or the close button to go back.
 ///
 /// [builder] receives the side of the square to draw.
-void openCoverViewer(
+Future<void> openCoverViewer(
   BuildContext context, {
   required Object heroTag,
   required Widget Function(double side) builder,
-}) {
-  Navigator.of(context, rootNavigator: true).push(
+}) async {
+  coverZoomInFlight = true;
+  await Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
       opaque: false,
       barrierDismissible: true,
       barrierColor: Colors.black.withValues(alpha: 0.92),
-      transitionDuration: const Duration(milliseconds: 280),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: _zoomIn,
+      reverseTransitionDuration: _zoomOut,
       pageBuilder: (context, _, _) => _CoverViewer(heroTag: heroTag, builder: builder),
       transitionsBuilder: (_, animation, _, child) =>
           FadeTransition(opacity: animation, child: child),
     ),
   );
+  // The way back flies after the pop: wait for it to land.
+  await Future<void>.delayed(_zoomOut + const Duration(milliseconds: 80));
+  coverZoomInFlight = false;
 }
 
 class _CoverViewer extends StatelessWidget {
@@ -42,6 +54,9 @@ class _CoverViewer extends StatelessWidget {
               maxScale: 4,
               child: Hero(
                 tag: heroTag,
+                // The cover alone, both ways: no record, no lift.
+                flightShuttleBuilder: (_, _, _, _, _) =>
+                    LayoutBuilder(builder: (context, c) => builder(c.biggest.shortestSide)),
                 // Square corners, like a real sleeve.
                 child: SizedBox.square(dimension: side, child: builder(side)),
               ),

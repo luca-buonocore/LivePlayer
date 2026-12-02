@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/theme.dart';
 import '../data/db/database.dart';
 import 'cover_art.dart';
+import 'cover_viewer.dart';
 import 'vinyl_disc.dart';
 
 /// An album sleeve with its record half pulled out to the right; the record
@@ -116,12 +116,17 @@ class AlbumCoverHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Hero(
     tag: albumCoverTag(albumKey),
-    createRectTween: (begin, end) => LiftRectTween(begin: begin, end: end),
+    // From the pile: lifted, then the record is pulled out. To and from the
+    // zoomed cover: just the cover, on a straight path.
+    createRectTween: (begin, end) => coverZoomInFlight
+        ? RectTween(begin: begin, end: end)
+        : LiftRectTween(begin: begin, end: end),
     flightShuttleBuilder: (_, animation, _, _, _) => AnimatedBuilder(
       animation: animation,
       builder: (context, _) => LayoutBuilder(
         builder: (context, c) {
           final size = c.biggest.shortestSide;
+          if (coverZoomInFlight) return CoverArt(song: song, size: size, radius: 0);
           final disc = size * SleeveWithRecord.discFraction;
           final out = _pull.transform(animation.value);
           return Stack(
@@ -134,7 +139,7 @@ class AlbumCoverHero extends StatelessWidget {
               ),
               Positioned.fill(
                 child: _SleeveShadow(
-                  child: CoverArt(song: song, size: size, radius: LpRadius.small),
+                  child: CoverArt(song: song, size: size, radius: 0),
                 ),
               ),
             ],
