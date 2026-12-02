@@ -35,6 +35,7 @@ class TrackMetadata {
     required this.videoId,
     required this.title,
     required this.artist,
+    this.mainArtist,
     required this.rawTitle,
     this.durationSec,
     this.album,
@@ -44,12 +45,14 @@ class TrackMetadata {
     this.year,
     this.artworkUrl,
     this.matched = false,
+    this.creditsResolved = false,
   });
 
   factory TrackMetadata.fromJson(Map<String, Object?> j) => TrackMetadata(
     videoId: j['videoId']! as String,
     title: _str(j['title']) ?? j['videoId']! as String,
     artist: _str(j['artist']) ?? '',
+    mainArtist: _str(j['mainArtist']),
     rawTitle: _str(j['rawTitle']) ?? _str(j['title']) ?? '',
     durationSec: _int(j['durationSec']),
     album: _str(j['album']),
@@ -59,6 +62,7 @@ class TrackMetadata {
     year: _int(j['year']),
     artworkUrl: _str(j['artworkUrl']),
     matched: j['matched'] == true,
+    creditsResolved: j['creditsResolved'] == true,
   );
 
   /// Metadata of one track of [album], as resolved by the server.
@@ -66,6 +70,7 @@ class TrackMetadata {
     videoId: t.videoId!,
     title: t.title,
     artist: t.artist,
+    mainArtist: t.artist.split(',').first.trim(),
     rawTitle: t.youtubeTitle ?? t.title,
     durationSec: t.durationSec,
     album: album.name,
@@ -75,11 +80,13 @@ class TrackMetadata {
     year: album.year,
     artworkUrl: album.artworkUrl,
     matched: true,
+    creditsResolved: t.creditsResolved,
   );
 
   final String videoId;
   final String title;
   final String artist;
+  final String? mainArtist;
 
   /// Original YouTube title.
   final String rawTitle;
@@ -94,6 +101,9 @@ class TrackMetadata {
   /// True when the song was found in the music catalog.
   final bool matched;
 
+  /// True only when the server resolved the full catalog credit list.
+  final bool creditsResolved;
+
   /// Worth offering "download the whole album?".
   bool get hasAlbum => albumId != null && (trackCount ?? 0) > 1;
 
@@ -101,6 +111,7 @@ class TrackMetadata {
     videoId: videoId,
     title: title,
     artist: artist,
+    mainArtist: mainArtist,
     rawTitle: rawTitle,
     durationSec: durationSec,
     album: album,
@@ -110,6 +121,7 @@ class TrackMetadata {
     year: year,
     artworkUrl: url,
     matched: matched,
+    creditsResolved: creditsResolved,
   );
 }
 
@@ -121,6 +133,7 @@ class AlbumTrack {
     this.durationSec,
     this.videoId,
     this.youtubeTitle,
+    this.creditsResolved = false,
   });
 
   factory AlbumTrack.fromJson(Map<String, Object?> j) => AlbumTrack(
@@ -130,6 +143,7 @@ class AlbumTrack {
     durationSec: _int(j['durationSec']),
     videoId: _str(j['videoId']),
     youtubeTitle: _str(j['youtubeTitle']),
+    creditsResolved: j['creditsResolved'] == true,
   );
 
   final String title;
@@ -140,6 +154,7 @@ class AlbumTrack {
   /// Null when no matching YouTube upload was found.
   final String? videoId;
   final String? youtubeTitle;
+  final bool creditsResolved;
 }
 
 class AlbumInfo {

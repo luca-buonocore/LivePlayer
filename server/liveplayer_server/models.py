@@ -46,6 +46,7 @@ class TrackMetadata(BaseModel):
     videoId: str
     title: str
     artist: str
+    mainArtist: str | None = None
     rawTitle: str
     durationSec: int | None
     album: str | None = None
@@ -55,6 +56,7 @@ class TrackMetadata(BaseModel):
     year: int | None = None
     artworkUrl: str | None = None
     matched: bool = False
+    creditsResolved: bool = False
 
 
 class AlbumTrack(BaseModel):
@@ -65,6 +67,7 @@ class AlbumTrack(BaseModel):
     durationSec: int | None
     videoId: str | None
     youtubeTitle: str | None = None
+    creditsResolved: bool = False
 
 
 class AlbumInfo(BaseModel):

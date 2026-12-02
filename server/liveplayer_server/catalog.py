@@ -50,6 +50,7 @@ class CatalogTrack:
     album_id: str | None = None
     album_title: str | None = None
     artwork_url: str | None = None
+    credits_resolved: bool = False
 
 
 @dataclass(frozen=True)
@@ -126,7 +127,12 @@ class DeezerClient:
         return data
 
     @staticmethod
-    def _track(item: dict[str, Any], album: dict[str, Any] | None = None) -> CatalogTrack:
+    def _track(
+        item: dict[str, Any],
+        album: dict[str, Any] | None = None,
+        *,
+        credits_resolved: bool = False,
+    ) -> CatalogTrack:
         album = album or item.get("album") or {}
         contributors = tuple(
             dict.fromkeys(
@@ -144,6 +150,7 @@ class DeezerClient:
             album_id=str(album["id"]) if album.get("id") else None,
             album_title=album.get("title"),
             artwork_url=album.get("cover_xl") or album.get("cover_big"),
+            credits_resolved=credits_resolved,
         )
 
     def search_tracks(self, query: str, limit: int) -> list[CatalogTrack]:
@@ -152,7 +159,7 @@ class DeezerClient:
 
     def track_details(self, track_id: str) -> CatalogTrack | None:
         data = self._get(f"track/{track_id}")
-        return self._track(data) if data.get("id") else None
+        return self._track(data, credits_resolved=True) if data.get("id") else None
 
     def search_albums(self, query: str, limit: int) -> list[CatalogAlbum]:
         data = self._get("search/album", {"q": query, "limit": limit})
@@ -372,6 +379,7 @@ def metadata_from_youtube(track: TrackInfo) -> TrackMetadata:
         rawTitle=track.title,
         durationSec=track.durationSec,
         artworkUrl=track.thumbnailUrl,
+        creditsResolved=True,
     )
 
 
@@ -400,6 +408,7 @@ def metadata_from_catalog(
         videoId=track.videoId,
         title=item.title or track.title,
         artist=_artist_credit(item, track.artist),
+        mainArtist=item.artist,
         rawTitle=track.title,
         durationSec=track.durationSec,
         album=item.album_title,
@@ -409,6 +418,7 @@ def metadata_from_catalog(
         year=album.year if album is not None else None,
         artworkUrl=item.artwork_url or (album.artwork_url if album else None) or track.thumbnailUrl,
         matched=True,
+        creditsResolved=True,
     )
 
 
@@ -531,10 +541,10 @@ class MetadataService:
         return result
 
     def _with_contributors(self, item: CatalogTrack) -> CatalogTrack:
-        if item.contributors:
+        if item.credits_resolved:
             return item
         details = self._catalog.track_details(item.id)
-        if details is None or not details.contributors:
+        if details is None or not details.credits_resolved:
             return item
         return details
 
@@ -642,6 +652,7 @@ class MetadataService:
                 durationSec=item.duration_sec,
                 videoId=match.videoId if match else None,
                 youtubeTitle=match.title if match else None,
+                creditsResolved=item.credits_resolved,
             )
 
         with ThreadPoolExecutor(max_workers=4) as pool:

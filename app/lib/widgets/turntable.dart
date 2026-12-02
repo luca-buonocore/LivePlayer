@@ -32,6 +32,9 @@ class RecordStage extends StatelessWidget {
   /// The sleeve, as a fraction of the record.
   static const sleeveFraction = 0.46;
 
+  /// The center cover label is slightly larger on the desktop player.
+  static const labelFraction = 0.39;
+
   /// Where the sleeve's centre is, from the record's, in diameters.
   static const sleeveAt = Offset(0.35, 0.36);
 
@@ -56,12 +59,12 @@ class RecordStage extends StatelessWidget {
       math.min(discCenter.dx + disc * sleeveAt.dx, width - 4 - sleeve * 0.55),
       discCenter.dy + disc * sleeveAt.dy,
     );
-    // The cover on the label takes the same share as on the phone.
+    // The desktop disc gets a slightly larger circular cover label.
     final record = VinylDisc(
       song: song,
       size: disc,
       spinning: playing,
-      labelFraction: HalfDiscStage.labelFraction,
+      labelFraction: labelFraction,
     );
     return SizedBox(
       width: width,
@@ -69,31 +72,7 @@ class RecordStage extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // The sleeve, behind, put down crooked.
-          Positioned(
-            left: sleeveCenter.dx - sleeve / 2,
-            top: sleeveCenter.dy - sleeve / 2,
-            child: Transform.rotate(
-              angle: sleeveTilt,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: CoverArt(song: song, size: sleeve, radius: 0),
-                ),
-              ),
-            ),
-          ),
-          // The record in front, with its shadow on the sleeve.
+          // The record sits beneath the sleeve, with its shadow.
           Positioned(
             left: discCenter.dx - disc / 2,
             top: 0,
@@ -122,13 +101,37 @@ class RecordStage extends StatelessWidget {
                           spinning: playing,
                           labelFraction: lerpDouble(
                             VinylDisc.fullPicture,
-                            HalfDiscStage.labelFraction,
+                            labelFraction,
                             animation.value,
                           )!,
                         ),
                       ),
                       child: record,
                     ),
+            ),
+          ),
+          // The sleeve sits on top of the record, put down crooked.
+          Positioned(
+            left: sleeveCenter.dx - sleeve / 2,
+            top: sleeveCenter.dy - sleeve / 2,
+            child: Transform.rotate(
+              angle: sleeveTilt,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: CoverArt(song: song, size: sleeve, radius: 0),
+                ),
+              ),
             ),
           ),
         ],

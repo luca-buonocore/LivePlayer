@@ -59,11 +59,10 @@ class SongsRepository {
     );
   }
 
-  /// Fills in catalog artist credits on an untouched, downloaded track.
-  /// Manual edits always win; the timestamp also lets this update sync.
+  /// Adds missing catalog credits only while the artist is still the catalog primary.
+  /// A different artist value is treated as a user edit and is left untouched.
   Future<void> setCatalogArtistIfUnedited(int songId, String oldArtist, String artist) =>
-      (_db.update(_db.songs)
-            ..where((t) => t.id.equals(songId) & t.artist.equals(oldArtist) & t.updatedAt.isNull()))
+      (_db.update(_db.songs)..where((t) => t.id.equals(songId) & t.artist.equals(oldArtist)))
           .write(SongsCompanion(artist: Value(artist), updatedAt: Value(DateTime.now())));
 
   /// Applies a change made on another device, keeping its time (so it is

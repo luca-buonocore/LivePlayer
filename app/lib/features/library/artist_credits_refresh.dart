@@ -7,7 +7,7 @@ import '../../data/db/database.dart';
 import '../../data/remote/lp_api.dart';
 import '../../data/repositories/songs_repository.dart';
 
-const _checkedPrefix = 'artist_credits_checked_v1.';
+const _checkedPrefix = 'artist_credits_checked_v2.';
 var _refreshing = false;
 
 /// Adds catalog featuring credits to older downloaded songs in the background.
@@ -25,7 +25,7 @@ Future<void> refreshArtistCredits({
     final pending = [
       for (final song in songs)
         if (song.youtubeId case final id?)
-          if (song.updatedAt == null && prefs.getBool('$_checkedPrefix$id') != true) song,
+          if (prefs.getBool('$_checkedPrefix$id') != true) song,
     ];
 
     for (var start = 0; start < pending.length; start += 3) {
@@ -35,7 +35,12 @@ Future<void> refreshArtistCredits({
           final id = song.youtubeId!;
           try {
             final metadata = await api.metadata(id);
+            if (!metadata.creditsResolved) return;
+            final mainArtist = metadata.mainArtist?.trim();
             if (metadata.matched &&
+                mainArtist != null &&
+                mainArtist.isNotEmpty &&
+                song.artist.trim() == mainArtist &&
                 metadata.artist.trim().isNotEmpty &&
                 metadata.artist.trim() != song.artist.trim()) {
               await repository.setCatalogArtistIfUnedited(song.id, song.artist, metadata.artist);
