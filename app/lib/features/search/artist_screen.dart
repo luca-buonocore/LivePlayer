@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/db/database.dart';
 import '../../data/remote/remote_models.dart';
@@ -116,119 +117,122 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
 
     return Scaffold(
       appBar: AppBar(actions: const [DownloadsButton(), SizedBox(width: 4)]),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Center(
-            child: ClipOval(child: SizedBox.square(dimension: 160, child: picture)),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            widget.name,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: LpFonts.display,
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (mine.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              mine.length == 1
-                  ? '1 brano nella tua libreria'
-                  : '${mine.length} brani nella tua libreria',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: LpColors.textSecondary),
+      body: ReadableWidth(
+        maxWidth: 1100,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            Center(
+              child: ClipOval(child: SizedBox.square(dimension: 160, child: picture)),
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                FilledButton.icon(
-                  onPressed: () => player.playSongs(ordered, shuffle: false),
-                  icon: const LpIcon(LpGlyph.play),
-                  label: const Text('Riproduci'),
-                ),
-                const SizedBox(width: 12),
-                OutlinedButton.icon(
-                  onPressed: () => player.playSongs(
-                    ordered,
-                    startIndex: DateTime.now().microsecond % ordered.length,
-                    shuffle: true,
-                  ),
-                  icon: const LpIcon(LpGlyph.shuffle),
-                  label: const Text('Casuale'),
-                ),
-              ],
+            Text(
+              widget.name,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: LpFonts.display,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ],
-          if (myAlbums.isNotEmpty) ...[
-            const SectionHeader('Nella tua libreria'),
-            _row([
-              for (final a in myAlbums)
-                AlbumCard(
-                  title: a.name,
-                  subtitle: [
-                    if (a.year != null) '${a.year}',
-                    '${a.songs.length} brani',
-                  ].join(' · '),
-                  image: CoverArt(song: a.coverSong, size: 140, radius: 0),
-                  onTap: () => _push(AlbumScreen(albumKey: a.key)),
-                  onLongPress: () => showAlbumActions(context, ref, a),
-                ),
-            ]),
-          ],
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
+            if (mine.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                mine.length == 1
+                    ? '1 brano nella tua libreria'
+                    : '${mine.length} brani nella tua libreria',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: LpColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.cloud_off_outlined, color: LpColors.textSecondary, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      apiErrorMessage(_error!),
-                      style: const TextStyle(color: LpColors.textSecondary),
-                    ),
+                  FilledButton.icon(
+                    onPressed: () => player.playSongs(ordered, shuffle: false),
+                    icon: const LpIcon(LpGlyph.play),
+                    label: const Text('Riproduci'),
                   ),
-                  TextButton(onPressed: _load, child: const Text('Riprova')),
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => player.playSongs(
+                      ordered,
+                      startIndex: DateTime.now().microsecond % ordered.length,
+                      shuffle: true,
+                    ),
+                    icon: const LpIcon(LpGlyph.shuffle),
+                    label: const Text('Casuale'),
+                  ),
                 ],
               ),
-            )
-          else
-            for (final (title, albums) in sections)
-              if (albums.isNotEmpty) ...[
-                SectionHeader(title),
-                _row([
-                  for (final a in albums)
-                    AlbumCard(
-                      title: a.name,
-                      subtitle: [
-                        if (a.year != null) '${a.year}',
-                        if (myAlbumsByKey['id:${a.albumId}'] case final mine?)
-                          isIncomplete(mine, a.trackCount) ? 'in parte' : 'scaricato',
-                      ].join(' · '),
-                      image: NetImage(a.artworkUrl, size: 140),
-                      onTap: () => _push(switch (myAlbumsByKey['id:${a.albumId}']) {
-                        final mine? when !isIncomplete(mine, a.trackCount) => AlbumScreen(
-                          albumKey: mine.key,
-                        ),
-                        _ => RemoteAlbumScreen(summary: a),
-                      }),
-                      onLongPress: switch (myAlbumsByKey['id:${a.albumId}']) {
-                        final mine? => () => showAlbumActions(context, ref, mine),
-                        _ => null,
-                      },
+            ],
+            if (myAlbums.isNotEmpty) ...[
+              const SectionHeader('Nella tua libreria'),
+              _row([
+                for (final a in myAlbums)
+                  AlbumCard(
+                    title: a.name,
+                    subtitle: [
+                      if (a.year != null) '${a.year}',
+                      '${a.songs.length} brani',
+                    ].join(' · '),
+                    image: CoverArt(song: a.coverSong, size: 140, radius: 0),
+                    onTap: () => _push(AlbumScreen(albumKey: a.key)),
+                    onLongPress: () => showAlbumActions(context, ref, a),
+                  ),
+              ]),
+            ],
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    const Icon(Icons.cloud_off_outlined, color: LpColors.textSecondary, size: 20),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        apiErrorMessage(_error!),
+                        style: const TextStyle(color: LpColors.textSecondary),
+                      ),
                     ),
-                ]),
-              ],
-        ],
+                    TextButton(onPressed: _load, child: const Text('Riprova')),
+                  ],
+                ),
+              )
+            else
+              for (final (title, albums) in sections)
+                if (albums.isNotEmpty) ...[
+                  SectionHeader(title),
+                  _row([
+                    for (final a in albums)
+                      AlbumCard(
+                        title: a.name,
+                        subtitle: [
+                          if (a.year != null) '${a.year}',
+                          if (myAlbumsByKey['id:${a.albumId}'] case final mine?)
+                            isIncomplete(mine, a.trackCount) ? 'in parte' : 'scaricato',
+                        ].join(' · '),
+                        image: NetImage(a.artworkUrl, size: 140),
+                        onTap: () => _push(switch (myAlbumsByKey['id:${a.albumId}']) {
+                          final mine? when !isIncomplete(mine, a.trackCount) => AlbumScreen(
+                            albumKey: mine.key,
+                          ),
+                          _ => RemoteAlbumScreen(summary: a),
+                        }),
+                        onLongPress: switch (myAlbumsByKey['id:${a.albumId}']) {
+                          final mine? => () => showAlbumActions(context, ref, mine),
+                          _ => null,
+                        },
+                      ),
+                  ]),
+                ],
+          ],
+        ),
       ),
     );
   }

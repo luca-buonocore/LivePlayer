@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/layout.dart';
 import 'core/theme.dart';
 import 'features/downloads/audio_repair.dart';
 import 'features/library/library_screen.dart';
@@ -30,9 +32,10 @@ class LivePlayerApp extends StatelessWidget {
   }
 }
 
-/// Tabs (Cerca / Libreria / Playlist) with the mini-player above the tab bar.
+/// Tabs (Home / Libreria / Playlist) with the mini-player above the tab bar.
 /// Each tab has its own navigator, so the mini-player stays visible while
-/// browsing into a playlist.
+/// browsing into a playlist. In a wide window (a computer) the tabs move to a
+/// rail on the left and the mini-player becomes a full player bar.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -52,6 +55,46 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   static const _tabs = <Widget>[SearchScreen(), LibraryScreen(), PlaylistsScreen()];
 
   @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    super.dispose();
+  }
+
+  /// Keyboard shortcuts (computer): Space plays or pauses, Ctrl+→ and Ctrl+←
+  /// change song. Ignored while typing in a text field.
+  bool _onKey(KeyEvent event) {
+    if (event is KeyUpEvent) return false;
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused != null &&
+        (focused.widget is EditableText ||
+            focused.findAncestorWidgetOfExactType<EditableText>() != null)) {
+      return false;
+    }
+    final controller = ref.read(playerControllerProvider.notifier);
+    final key = event.logicalKey;
+    final ctrl = HardwareKeyboard.instance.isControlPressed;
+    if (key == LogicalKeyboardKey.space && event is KeyDownEvent && !ctrl) {
+      controller.togglePlay();
+      return true;
+    }
+    if (ctrl && key == LogicalKeyboardKey.arrowRight) {
+      controller.next();
+      return true;
+    }
+    if (ctrl && key == LogicalKeyboardKey.arrowLeft) {
+      controller.previous();
+      return true;
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Keep queued song objects fresh when the library changes (e.g. edits).
     ref.listen(songsProvider, (_, next) {
@@ -65,6 +108,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ref.listen(audioRepairProvider, (_, _) {});
     }
 
+    final wide = isWideLayout(context);
+    final pages = IndexedStack(
+      index: _index,
+      children: [
+        for (var i = 0; i < _tabs.length; i++)
+          Navigator(
+            key: _navigatorKeys[i],
+            observers: [_heroControllers[i]],
+            onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _tabs[i]),
+          ),
+      ],
+    );
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -72,42 +128,63 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         final nav = _navigatorKeys[_index].currentState;
         if (nav != null && nav.canPop()) nav.pop();
       },
-      child: Scaffold(
-        body: IndexedStack(
-          index: _index,
-          children: [
-            for (var i = 0; i < _tabs.length; i++)
-              Navigator(
-                key: _navigatorKeys[i],
-                observers: [_heroControllers[i]],
-                onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _tabs[i]),
+      child: wide
+          ? Scaffold(
+              body: Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: _index,
+                    onDestinationSelected: _select,
+                    labelType: NavigationRailLabelType.all,
+                    backgroundColor: LpColors.background,
+                    // Each page has the logo in its title already.
+                    leading: const SizedBox(height: 12),
+                    destinations: const [
+                      NavigationRailDestination(icon: LpIcon(LpGlyph.home), label: Text('Home')),
+                      NavigationRailDestination(
+                        icon: LpIcon(LpGlyph.library),
+                        label: Text('Libreria'),
+                      ),
+                      NavigationRailDestination(
+                        icon: LpIcon(LpGlyph.playlists),
+                        label: Text('Playlist'),
+                      ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: pages),
+                ],
               ),
-          ],
-        ),
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const MiniPlayer(),
-            NavigationBar(
-              selectedIndex: _index,
-              onDestinationSelected: (i) {
-                if (i == _index) {
-                  // Tapping the active tab goes back to its root.
-                  _navigatorKeys[i].currentState?.popUntil((r) => r.isFirst);
-                } else {
-                  setState(() => _index = i);
-                }
-              },
-              destinations: const [
-                NavigationDestination(icon: LpIcon(LpGlyph.home), label: 'Home'),
-                NavigationDestination(icon: LpIcon(LpGlyph.library), label: 'Libreria'),
-                NavigationDestination(icon: LpIcon(LpGlyph.playlists), label: 'Playlist'),
-              ],
+              bottomNavigationBar: const DesktopPlayerBar(),
+            )
+          : Scaffold(
+              body: pages,
+              bottomNavigationBar: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const MiniPlayer(),
+                  NavigationBar(
+                    selectedIndex: _index,
+                    onDestinationSelected: _select,
+                    destinations: const [
+                      NavigationDestination(icon: LpIcon(LpGlyph.home), label: 'Home'),
+                      NavigationDestination(icon: LpIcon(LpGlyph.library), label: 'Libreria'),
+                      NavigationDestination(icon: LpIcon(LpGlyph.playlists), label: 'Playlist'),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-      ),
     );
+  }
+
+  void _select(int i) {
+    if (i == _index) {
+      // Tapping the active tab goes back to its root.
+      _navigatorKeys[i].currentState?.popUntil((r) => r.isFirst);
+    } else {
+      setState(() => _index = i);
+    }
   }
 }
 

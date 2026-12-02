@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../widgets/cover_color.dart';
 import '../../widgets/turntable.dart';
@@ -98,138 +97,180 @@ class PlayerScreen extends ConsumerWidget {
                   top: false,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final disc = RecordStage.discFor(
-                        constraints.maxWidth,
-                        math.min(constraints.maxHeight * 0.55, constraints.maxHeight - 280),
+                      // A computer window: the record on the left, the song
+                      // and the controls on the right.
+                      final wide =
+                          constraints.maxWidth >= wideLayoutWidth &&
+                          constraints.maxWidth > constraints.maxHeight * 1.2;
+                      // Swipe the record to change song.
+                      Widget stage(double width, double disc) => GestureDetector(
+                        onHorizontalDragEnd: (d) {
+                          final v = d.primaryVelocity ?? 0;
+                          if (v < -400 && queue.hasNext) skip(true);
+                          if (v > 400) skip(false);
+                        },
+                        child: RecordStage(
+                          song: song,
+                          width: width,
+                          disc: disc,
+                          playing: playing,
+                          heroTag: 'lp-cover',
+                        ),
                       );
-                      return Column(
-                        children: [
-                          const Spacer(),
-                          // Swipe the record to change song.
-                          GestureDetector(
-                            onHorizontalDragEnd: (d) {
-                              final v = d.primaryVelocity ?? 0;
-                              if (v < -400 && queue.hasNext) skip(true);
-                              if (v > 400) skip(false);
-                            },
-                            child: RecordStage(
-                              song: song,
-                              width: constraints.maxWidth,
-                              disc: disc,
-                              playing: playing,
-                              heroTag: 'lp-cover',
-                            ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            constraints: const BoxConstraints(maxWidth: 640),
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Column(
-                              children: [
-                                AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 250),
-                                  layoutBuilder: (current, previous) => Stack(
-                                    alignment: Alignment.centerLeft,
-                                    children: [...previous, ?current],
-                                  ),
-                                  child: SizedBox(
-                                    key: ValueKey(song.id),
-                                    width: double.infinity,
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                song.title,
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontFamily: LpFonts.display,
-                                                  fontSize: 22,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                [song.artist, ?song.album].join(' · '),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 16,
-                                                  color: LpColors.textSecondary,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        LikeButton(songId: song.id, size: 30),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                const _SeekBar(),
-                                const SizedBox(height: 8),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      final title = AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        layoutBuilder: (current, previous) => Stack(
+                          alignment: Alignment.centerLeft,
+                          children: [...previous, ?current],
+                        ),
+                        child: SizedBox(
+                          key: ValueKey(song.id),
+                          width: double.infinity,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    IconButton(
-                                      tooltip: 'Casuale',
-                                      icon: LpIcon(
-                                        LpGlyph.shuffle,
-                                        color: queue.shuffle
-                                            ? LpColors.textPrimary
-                                            : LpColors.textSecondary.withValues(alpha: 0.55),
+                                    Text(
+                                      song.title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontFamily: LpFonts.display,
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w700,
                                       ),
-                                      onPressed: controller.toggleShuffle,
                                     ),
-                                    IconButton(
-                                      tooltip: 'Precedente',
-                                      iconSize: 40,
-                                      icon: const Icon(Icons.skip_previous_outlined),
-                                      onPressed: () => skip(false),
-                                    ),
-                                    _PlayButton(playing: playing, onPressed: play),
-                                    IconButton(
-                                      tooltip: 'Successivo',
-                                      iconSize: 40,
-                                      icon: const Icon(Icons.skip_next_outlined),
-                                      onPressed: queue.hasNext ? () => skip(true) : null,
-                                    ),
-                                    IconButton(
-                                      tooltip: switch (queue.repeat) {
-                                        QueueRepeat.off => 'Ripeti: no',
-                                        QueueRepeat.all => 'Ripeti: tutto',
-                                        QueueRepeat.one => 'Ripeti: brano',
-                                      },
-                                      icon: LpIcon(
-                                        queue.repeat == QueueRepeat.one
-                                            ? LpGlyph.repeatOne
-                                            : LpGlyph.repeat,
-                                        color: queue.repeat == QueueRepeat.off
-                                            ? LpColors.textSecondary.withValues(alpha: 0.55)
-                                            : LpColors.textPrimary,
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      [song.artist, ?song.album].join(' · '),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        color: LpColors.textSecondary,
                                       ),
-                                      onPressed: controller.cycleRepeat,
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 8),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: IconButton(
-                                    tooltip: 'Coda',
-                                    icon: const LpIcon(LpGlyph.queue),
-                                    onPressed: () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(builder: (_) => const QueueScreen()),
-                                    ),
-                                  ),
+                              ),
+                              LikeButton(songId: song.id, size: 30),
+                            ],
+                          ),
+                        ),
+                      );
+                      final controls = Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SeekBar(),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              IconButton(
+                                tooltip: 'Casuale',
+                                icon: LpIcon(
+                                  LpGlyph.shuffle,
+                                  color: queue.shuffle
+                                      ? LpColors.textPrimary
+                                      : LpColors.textSecondary.withValues(alpha: 0.55),
                                 ),
-                                const SizedBox(height: 8),
-                              ],
+                                onPressed: controller.toggleShuffle,
+                              ),
+                              IconButton(
+                                tooltip: 'Precedente',
+                                iconSize: 40,
+                                icon: const Icon(Icons.skip_previous_outlined),
+                                onPressed: () => skip(false),
+                              ),
+                              _PlayButton(playing: playing, onPressed: play),
+                              IconButton(
+                                tooltip: 'Successivo',
+                                iconSize: 40,
+                                icon: const Icon(Icons.skip_next_outlined),
+                                onPressed: queue.hasNext ? () => skip(true) : null,
+                              ),
+                              IconButton(
+                                tooltip: switch (queue.repeat) {
+                                  QueueRepeat.off => 'Ripeti: no',
+                                  QueueRepeat.all => 'Ripeti: tutto',
+                                  QueueRepeat.one => 'Ripeti: brano',
+                                },
+                                icon: LpIcon(
+                                  queue.repeat == QueueRepeat.one
+                                      ? LpGlyph.repeatOne
+                                      : LpGlyph.repeat,
+                                  color: queue.repeat == QueueRepeat.off
+                                      ? LpColors.textSecondary.withValues(alpha: 0.55)
+                                      : LpColors.textPrimary,
+                                ),
+                                onPressed: controller.cycleRepeat,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: IconButton(
+                              tooltip: 'Coda',
+                              icon: const LpIcon(LpGlyph.queue),
+                              onPressed: () => Navigator.of(
+                                context,
+                              ).push(MaterialPageRoute<void>(builder: (_) => const QueueScreen())),
                             ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      );
+                      final info = Container(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [title, const SizedBox(height: 16), controls],
+                        ),
+                      );
+                      if (wide) {
+                        final half = constraints.maxWidth / 2;
+                        return Row(
+                          children: [
+                            SizedBox(
+                              width: half,
+                              child: Center(
+                                child: stage(
+                                  half,
+                                  RecordStage.discFor(half * 0.85, constraints.maxHeight * 0.75),
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Center(child: info)),
+                          ],
+                        );
+                      }
+                      // A phone: a big record cut by the screen edge, the
+                      // title over its faded bottom, the controls below.
+                      return Column(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onHorizontalDragEnd: (d) {
+                                final v = d.primaryVelocity ?? 0;
+                                if (v < -400 && queue.hasNext) skip(true);
+                                if (v > 400) skip(false);
+                              },
+                              child: HalfDiscStage(
+                                song: song,
+                                playing: playing,
+                                heroTag: 'lp-cover',
+                                caption: title,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: controls,
                           ),
                         ],
                       );
@@ -277,14 +318,18 @@ class _PlayButton extends StatelessWidget {
 }
 
 /// Seek slider that does not fight the position stream while dragging.
-class _SeekBar extends ConsumerStatefulWidget {
-  const _SeekBar();
+/// [inline]: one row with the times at the sides (the PC player bar);
+/// otherwise the times go below.
+class SeekBar extends ConsumerStatefulWidget {
+  const SeekBar({super.key, this.inline = false});
+
+  final bool inline;
 
   @override
-  ConsumerState<_SeekBar> createState() => _SeekBarState();
+  ConsumerState<SeekBar> createState() => _SeekBarState();
 }
 
-class _SeekBarState extends ConsumerState<_SeekBar> {
+class _SeekBarState extends ConsumerState<SeekBar> {
   double? _dragValueMs;
 
   @override
@@ -303,33 +348,37 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
       fontFeatures: [FontFeature.tabularFigures()],
     );
 
+    final slider = SliderTheme(
+      data: SliderTheme.of(context)
+          .copyWith(overlayShape: const RoundSliderOverlayShape(overlayRadius: 14)),
+      child: Slider(
+        min: 0,
+        max: maxMs > 0 ? maxMs : 1,
+        value: maxMs > 0 ? valueMs : 0,
+        onChanged: maxMs > 0 ? (v) => setState(() => _dragValueMs = v) : null,
+        onChangeEnd: (v) async {
+          await ref.read(playerControllerProvider.notifier).seek(Duration(milliseconds: v.round()));
+          if (mounted) setState(() => _dragValueMs = null);
+        },
+      ),
+    );
+    final elapsed = Text(formatDuration(Duration(milliseconds: valueMs.round())), style: timeStyle);
+    final total = Text(formatDuration(duration), style: timeStyle);
+    if (widget.inline) {
+      return Row(
+        children: [
+          elapsed,
+          Expanded(child: slider),
+          total,
+        ],
+      );
+    }
     return Column(
       children: [
-        SliderTheme(
-          data: SliderTheme.of(context)
-              .copyWith(overlayShape: const RoundSliderOverlayShape(overlayRadius: 14)),
-          child: Slider(
-            min: 0,
-            max: maxMs > 0 ? maxMs : 1,
-            value: maxMs > 0 ? valueMs : 0,
-            onChanged: maxMs > 0 ? (v) => setState(() => _dragValueMs = v) : null,
-            onChangeEnd: (v) async {
-              await ref
-                  .read(playerControllerProvider.notifier)
-                  .seek(Duration(milliseconds: v.round()));
-              if (mounted) setState(() => _dragValueMs = null);
-            },
-          ),
-        ),
+        slider,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(formatDuration(Duration(milliseconds: valueMs.round())), style: timeStyle),
-              Text(formatDuration(duration), style: timeStyle),
-            ],
-          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [elapsed, total]),
         ),
       ],
     );

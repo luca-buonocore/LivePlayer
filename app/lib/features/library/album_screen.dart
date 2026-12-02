@@ -1,3 +1,5 @@
+import '../../core/layout.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,9 +67,8 @@ class AlbumScreen extends ConsumerWidget {
             ),
           ],
         ),
-        body: ListView(
-          padding: const EdgeInsets.only(bottom: 16),
-          children: [
+        body: TwoPaneList(
+          header: [
             Center(
               child: LayoutBuilder(
                 builder: (context, c) {
@@ -190,6 +191,8 @@ class AlbumScreen extends ConsumerWidget {
                   label: const Text('Album completo: scarica gli altri brani'),
                 ),
               ),
+          ],
+          items: [
             for (var i = 0; i < list.length; i++) ...[
               if (!album.isLoose && (i == 0 || vinylSideCode(i, list.length) == 'B1'))
                 _SideHeader(vinylSideCode(i, list.length).startsWith('A') ? 'Lato A' : 'Lato B'),

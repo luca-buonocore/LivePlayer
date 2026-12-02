@@ -1,3 +1,5 @@
+import '../../core/layout.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -88,9 +90,9 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
                   ),
                 ],
               )
-            : Column(
-                children: [
-                  Padding(
+            : LayoutBuilder(
+                builder: (context, c) {
+                  final controls = Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: Row(
                       children: [
@@ -121,46 +123,70 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
                         ),
                       ],
                     ),
-                  ),
-                  Expanded(
-                    child: ReorderableListView.builder(
-                      header: playlist == null ? null : _header(playlist),
-                      buildDefaultDragHandles: false,
-                      itemCount: entries.length,
-                      onReorderItem: (oldIndex, newIndex) => _reorder(entries, oldIndex, newIndex),
-                      itemBuilder: (context, i) {
-                        final entry = entries[i];
-                        return SongTile(
-                          key: ValueKey(entry.entryId),
-                          song: entry.song,
-                          onTap: () =>
-                              player.playSongs(songs, startIndex: i, playlistId: widget.playlistId),
-                          onMore: () => showSongActions(
-                            context,
-                            ref,
-                            entry.song,
-                            onRemoveFromPlaylist: () =>
-                                ref.read(playlistsRepositoryProvider).removeEntry(entry.entryId),
+                  );
+                  Widget list({Widget? header}) => ReorderableListView.builder(
+                    header: header,
+                    buildDefaultDragHandles: false,
+                    itemCount: entries.length,
+                    onReorderItem: (oldIndex, newIndex) => _reorder(entries, oldIndex, newIndex),
+                    itemBuilder: (context, i) {
+                      final entry = entries[i];
+                      return SongTile(
+                        key: ValueKey(entry.entryId),
+                        song: entry.song,
+                        onTap: () =>
+                            player.playSongs(songs, startIndex: i, playlistId: widget.playlistId),
+                        onMore: () => showSongActions(
+                          context,
+                          ref,
+                          entry.song,
+                          onRemoveFromPlaylist: () =>
+                              ref.read(playlistsRepositoryProvider).removeEntry(entry.entryId),
+                        ),
+                        trailing: ReorderableDragStartListener(
+                          index: i,
+                          child: const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Icon(Icons.drag_handle_outlined),
                           ),
-                          trailing: ReorderableDragStartListener(
-                            index: i,
-                            child: const Padding(
-                              padding: EdgeInsets.all(8),
-                              child: Icon(Icons.drag_handle_outlined),
-                            ),
+                        ),
+                      );
+                    },
+                  );
+                  // Wide window: picture and buttons on the left, songs on
+                  // the right (see TwoPaneList).
+                  if (c.maxWidth >= TwoPaneList.sideBySide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: TwoPaneList.headerWidth,
+                          child: ListView(
+                            padding: const EdgeInsets.only(top: 8),
+                            children: [
+                              if (playlist != null) _header(playlist, size: 260),
+                              controls,
+                            ],
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                        ),
+                        Expanded(child: ReadableWidth(child: list())),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      controls,
+                      Expanded(child: list(header: playlist == null ? null : _header(playlist))),
+                    ],
+                  );
+                },
               ),
       ),
     );
   }
 
   /// Big picture; tap to change it.
-  Widget _header(Playlist playlist) => Padding(
+  Widget _header(Playlist playlist, {double size = 180}) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
     child: Center(
       child: Tooltip(
@@ -168,7 +194,7 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(LpRadius.card),
           onTap: () => pickPlaylistCover(context, ref, playlist),
-          child: PlaylistCover(playlist: playlist, size: 180, radius: LpRadius.card),
+          child: PlaylistCover(playlist: playlist, size: size, radius: LpRadius.card),
         ),
       ),
     ),

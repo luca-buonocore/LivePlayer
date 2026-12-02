@@ -337,6 +337,97 @@ void main() {
     );
   });
 
+  // The PC window: every screen at 1280x800 (and the whole app, its tabs).
+  const pc = Size(1280, 800);
+  Future<void> capture(WidgetTester tester, String name) => tester.runAsync(() async {
+    final boundary =
+        tester.renderObject(find.byType(RepaintBoundary).first) as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 1);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('build/screens/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  });
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+  }
+
+  testWidgets('pc_app', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+    await shot(
+      tester,
+      'pc_library',
+      ProviderScope(
+        overrides: [
+          ...overrides(queue, playing: true),
+          recentPlaysProvider.overrideWith(_FixedRecent.new),
+        ],
+        child: const LivePlayerApp(),
+      ),
+      size: pc,
+    );
+    for (final (tab, name) in [('Home', 'pc_home'), ('Playlist', 'pc_playlists')]) {
+      await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text(tab)));
+      await settle(tester);
+      await capture(tester, name);
+    }
+  });
+
+  testWidgets('pc_album', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    await shot(
+      tester,
+      'pc_album',
+      ProviderScope(
+        overrides: overrides(queue),
+        child: const _Themed(child: AlbumScreen(albumKey: 'id:0')),
+      ),
+      size: pc,
+    );
+  });
+
+  testWidgets('pc_player', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    await shot(
+      tester,
+      'pc_player',
+      ProviderScope(
+        overrides: overrides(queue, playing: true),
+        child: const _Themed(child: PlayerScreen()),
+      ),
+      size: pc,
+    );
+  });
+
+  testWidgets('pc_playlist_detail', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    final playlist = Playlist(
+      id: 1,
+      name: 'Palestra',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    await shot(
+      tester,
+      'pc_playlist_detail',
+      ProviderScope(
+        overrides: [
+          ...overrides(queue, playing: true),
+          playlistProvider(1).overrideWith((ref) => Stream.value(playlist)),
+          playlistEntriesProvider(1).overrideWith(
+            (ref) => Stream.value([
+              for (var i = 0; i < 8; i++)
+                PlaylistEntry(entryId: i, position: i, song: songs[(i * 3) % songs.length]),
+            ]),
+          ),
+        ],
+        child: const _Themed(child: PlaylistDetailScreen(playlistId: 1)),
+      ),
+      size: pc,
+    );
+  });
+
   testWidgets('playlists', (tester) async {
     await shot(
       tester,

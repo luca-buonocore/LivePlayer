@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../widgets/empty_state.dart';
@@ -54,12 +55,14 @@ class DownloadsScreen extends ConsumerWidget {
           const SizedBox(width: 4),
         ],
       ),
-      body: jobs.isEmpty
-          ? const EmptyState(icon: Icons.download_outlined, title: LpStrings.emptyDownloads)
-          : ListView.builder(
-              itemCount: jobs.length,
-              itemBuilder: (context, i) => _JobTile(job: jobs[i], manager: manager),
-            ),
+      body: ReadableWidth(
+        child: jobs.isEmpty
+            ? const EmptyState(icon: Icons.download_outlined, title: LpStrings.emptyDownloads)
+            : ListView.builder(
+                itemCount: jobs.length,
+                itemBuilder: (context, i) => _JobTile(job: jobs[i], manager: manager),
+              ),
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout.dart';
 import '../../core/format.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
@@ -233,7 +234,7 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
 
     return Scaffold(
       appBar: AppBar(actions: const [DownloadsButton(), SizedBox(width: 4)]),
-      body: ListView(padding: const EdgeInsets.only(bottom: 16), children: [...header, ...body]),
+      body: TwoPaneList(header: header, items: body),
     );
   }
 }

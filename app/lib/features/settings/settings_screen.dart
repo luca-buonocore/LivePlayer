@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/remote/lp_api.dart';
 import '../downloads/download_flow.dart';
@@ -74,114 +75,118 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final queueEnd = ref.watch(settingsProvider.select((s) => s.queueEnd));
     return Scaffold(
       appBar: AppBar(title: const Text('Impostazioni')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          const _Header('Account'),
-          const AccountSection(),
-          const SizedBox(height: 28),
-          const _Header('Server'),
-          const Text(
-            'Il server di casa cerca e scarica la musica. Indirizzo di esempio: '
-            'http://100.101.102.103:8787 (Tailscale) oppure 10.0.2.2:8787 '
-            "dall'emulatore Android.",
-            style: TextStyle(color: LpColors.textSecondary, height: 1.4),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _url,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Indirizzo del server'),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _key,
-            obscureText: !_showKey,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: InputDecoration(
-              labelText: 'Chiave API',
-              suffixIcon: IconButton(
-                icon: Icon(_showKey ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                onPressed: () => setState(() => _showKey = !_showKey),
-              ),
+      body: ReadableWidth(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            const _Header('Account'),
+            const AccountSection(),
+            const SizedBox(height: 28),
+            const _Header('Server'),
+            const Text(
+              'Il server di casa cerca e scarica la musica. Indirizzo di esempio: '
+              'http://100.101.102.103:8787 (Tailscale) oppure 10.0.2.2:8787 '
+              "dall'emulatore Android.",
+              style: TextStyle(color: LpColors.textSecondary, height: 1.4),
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              FilledButton(
-                onPressed:
-                    _check == _Check.running || _url.text.trim().isEmpty || _key.text.trim().isEmpty
-                    ? null
-                    : _saveAndTest,
-                child: Text(_dirty ? 'Salva e prova' : 'Prova connessione'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _url,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: const InputDecoration(labelText: 'Indirizzo del server'),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _key,
+              obscureText: !_showKey,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: 'Chiave API',
+                suffixIcon: IconButton(
+                  icon: Icon(_showKey ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                  onPressed: () => setState(() => _showKey = !_showKey),
+                ),
               ),
-              const SizedBox(width: 16),
-              Expanded(child: _CheckResult(_check, _checkMessage)),
-            ],
-          ),
-          const SizedBox(height: 28),
-          const _Header('Riproduzione'),
-          const Text(
-            'Quando finisce un album o una playlist:',
-            style: TextStyle(color: LpColors.textSecondary),
-          ),
-          RadioGroup<QueueEnd>(
-            groupValue: queueEnd,
-            onChanged: (v) {
-              if (v != null) ref.read(settingsProvider.notifier).setQueueEnd(v);
-            },
-            child: const Column(
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 16),
+            Row(
               children: [
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: QueueEnd.restart,
-                  title: Text('Ricomincia da capo'),
+                FilledButton(
+                  onPressed:
+                      _check == _Check.running ||
+                          _url.text.trim().isEmpty ||
+                          _key.text.trim().isEmpty
+                      ? null
+                      : _saveAndTest,
+                  child: Text(_dirty ? 'Salva e prova' : 'Prova connessione'),
                 ),
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: QueueEnd.shuffle,
-                  title: Text('Continua in ordine casuale'),
-                ),
+                const SizedBox(width: 16),
+                Expanded(child: _CheckResult(_check, _checkMessage)),
               ],
             ),
-          ),
-          const SizedBox(height: 28),
-          const _Header('Album'),
-          const Text(
-            'Quando scarichi un brano che fa parte di un album:',
-            style: TextStyle(color: LpColors.textSecondary),
-          ),
-          RadioGroup<AlbumPrompt>(
-            groupValue: albumPrompt,
-            onChanged: (v) {
-              if (v != null) ref.read(settingsProvider.notifier).setAlbumPrompt(v);
-            },
-            child: const Column(
-              children: [
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: AlbumPrompt.ask,
-                  title: Text('Chiedi ogni volta'),
-                ),
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: AlbumPrompt.single,
-                  title: Text('Scarica solo il brano'),
-                ),
-                RadioListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: AlbumPrompt.album,
-                  title: Text("Scarica tutto l'album"),
-                ),
-              ],
+            const SizedBox(height: 28),
+            const _Header('Riproduzione'),
+            const Text(
+              'Quando finisce un album o una playlist:',
+              style: TextStyle(color: LpColors.textSecondary),
             ),
-          ),
-        ],
+            RadioGroup<QueueEnd>(
+              groupValue: queueEnd,
+              onChanged: (v) {
+                if (v != null) ref.read(settingsProvider.notifier).setQueueEnd(v);
+              },
+              child: const Column(
+                children: [
+                  RadioListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: QueueEnd.restart,
+                    title: Text('Ricomincia da capo'),
+                  ),
+                  RadioListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: QueueEnd.shuffle,
+                    title: Text('Continua in ordine casuale'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            const _Header('Album'),
+            const Text(
+              'Quando scarichi un brano che fa parte di un album:',
+              style: TextStyle(color: LpColors.textSecondary),
+            ),
+            RadioGroup<AlbumPrompt>(
+              groupValue: albumPrompt,
+              onChanged: (v) {
+                if (v != null) ref.read(settingsProvider.notifier).setAlbumPrompt(v);
+              },
+              child: const Column(
+                children: [
+                  RadioListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: AlbumPrompt.ask,
+                    title: Text('Chiedi ogni volta'),
+                  ),
+                  RadioListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: AlbumPrompt.single,
+                    title: Text('Scarica solo il brano'),
+                  ),
+                  RadioListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: AlbumPrompt.album,
+                    title: Text("Scarica tutto l'album"),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

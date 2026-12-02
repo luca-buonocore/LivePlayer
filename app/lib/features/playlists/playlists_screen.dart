@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/layout.dart';
 import '../../core/strings.dart';
+import '../../core/theme.dart';
 import '../../data/db/database.dart';
+import '../../data/repositories/playlists_repository.dart';
 import '../../providers.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
@@ -63,6 +66,60 @@ class PlaylistsScreen extends ConsumerWidget {
             );
           }
           final first = liked > 0 ? 1 : 0;
+          void open(PlaylistSummary s) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => PlaylistDetailScreen(playlistId: s.playlist.id),
+            ),
+          );
+          PopupMenuButton<String> menu(PlaylistSummary summary) => PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert_outlined),
+            onSelected: (value) => switch (value) {
+              'rename' => renamePlaylist(context, ref, summary.playlist),
+              'cover' => pickPlaylistCover(context, ref, summary.playlist),
+              'nocover' => removePlaylistCover(ref, summary.playlist),
+              _ => deletePlaylist(context, ref, summary.playlist),
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'rename', child: Text('Rinomina')),
+              const PopupMenuItem(value: 'cover', child: Text('Cambia foto')),
+              if (summary.playlist.coverPath != null)
+                const PopupMenuItem(value: 'nocover', child: Text('Rimuovi foto')),
+              const PopupMenuItem(value: 'delete', child: Text('Elimina')),
+            ],
+          );
+          String count(int n) => n == 1 ? '1 brano' : '$n brani';
+          // A computer window: a grid of covers, like a record shelf.
+          if (isWideLayout(context)) {
+            return GridView.extent(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              maxCrossAxisExtent: 220,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 16,
+              childAspectRatio: 0.78,
+              children: [
+                if (liked > 0)
+                  _PlaylistCard(
+                    cover: (size) => LikedSongsCover(size: size),
+                    title: likedSongsTitle,
+                    subtitle: count(liked),
+                    onTap: () => Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => const LikedSongsScreen())),
+                  ),
+                for (final summary in list)
+                  _PlaylistCard(
+                    cover: (size) => PlaylistCover(
+                      playlist: summary.playlist,
+                      size: size,
+                      radius: LpRadius.card,
+                    ),
+                    title: summary.playlist.name,
+                    subtitle: count(summary.songCount),
+                    menu: menu(summary),
+                    onTap: () => open(summary),
+                  ),
+              ],
+            );
+          }
           return ListView.builder(
             itemCount: list.length + first,
             itemBuilder: (context, index) {
@@ -76,28 +133,9 @@ class PlaylistsScreen extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text(summary.songCount == 1 ? '1 brano' : '${summary.songCount} brani'),
-                trailing: PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert_outlined),
-                  onSelected: (value) => switch (value) {
-                    'rename' => renamePlaylist(context, ref, summary.playlist),
-                    'cover' => pickPlaylistCover(context, ref, summary.playlist),
-                    'nocover' => removePlaylistCover(ref, summary.playlist),
-                    _ => deletePlaylist(context, ref, summary.playlist),
-                  },
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'rename', child: Text('Rinomina')),
-                    const PopupMenuItem(value: 'cover', child: Text('Cambia foto')),
-                    if (summary.playlist.coverPath != null)
-                      const PopupMenuItem(value: 'nocover', child: Text('Rimuovi foto')),
-                    const PopupMenuItem(value: 'delete', child: Text('Elimina')),
-                  ],
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => PlaylistDetailScreen(playlistId: summary.playlist.id),
-                  ),
-                ),
+                subtitle: Text(count(summary.songCount)),
+                trailing: menu(summary),
+                onTap: () => open(summary),
               );
             },
           );
@@ -105,6 +143,63 @@ class PlaylistsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A playlist in the grid of a computer window: its cover, the name and the
+/// number of songs, with its menu next to the name.
+class _PlaylistCard extends StatelessWidget {
+  const _PlaylistCard({
+    required this.cover,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.menu,
+  });
+
+  final Widget Function(double size) cover;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final Widget? menu;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(LpRadius.card),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.all(6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LayoutBuilder(builder: (context, c) => cover(c.maxWidth)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 13, color: LpColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              ?menu,
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 Future<void> createPlaylist(BuildContext context, WidgetRef ref) async {
