@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
-import '../../widgets/cover_art.dart';
+import '../../widgets/vinyl_disc.dart';
 import '../../widgets/empty_state.dart';
 import '../player/player_controller.dart';
 
@@ -44,7 +44,9 @@ class QueueScreen extends ConsumerWidget {
                     opacity: isPast ? 0.45 : 1,
                     child: ListTile(
                       onTap: () => controller.jumpTo(i),
-                      leading: CoverArt(song: song, radius: LpRadius.image),
+                      leading: VinylDisc(song: song, size: 44, spinning: false),
+                      visualDensity: const VisualDensity(vertical: -4),
+                      minVerticalPadding: 4,
                       title: Text(
                         song.title,
                         maxLines: 1,

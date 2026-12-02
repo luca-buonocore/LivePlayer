@@ -13,6 +13,7 @@ import '../home/recent_plays.dart';
 import '../library/library_logic.dart';
 import '../queue/queue_persistence.dart';
 import '../queue/queue_state.dart';
+import '../settings/settings.dart';
 import 'audio_handler.dart';
 
 /// The single audio player instance of the app.
@@ -321,9 +322,15 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
   // -- internals ----------------------------------------------------------------
 
   Future<void> _onCompleted() async {
-    final s = state.onTrackCompleted();
+    var s = state.onTrackCompleted();
+    if (s == null && state.entries.length > 1) {
+      // An album or a playlist is over: it goes on, from the start or in a
+      // new random order (see the settings).
+      final end = ref.read(settingsProvider).queueEnd;
+      s = state.restarted(shuffled: end == QueueEnd.shuffle, random: _random);
+    }
     if (s == null) {
-      // End of the queue: stop on the last track, ready to replay.
+      // A single song is over: stop on it, ready to replay.
       await _player.pause();
       await _player.seek(Duration.zero);
       return;

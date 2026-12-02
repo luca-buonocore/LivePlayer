@@ -1,3 +1,5 @@
+import '../../widgets/sleeve.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -237,7 +239,13 @@ class _AlbumCrateState extends State<AlbumCrate> {
             child: Transform.scale(
               scale: 1 - d * 0.05,
               alignment: Alignment.topCenter,
-              child: _Record(album: albums[i], size: cover, shade: (d * 0.18).clamp(0, 0.75)),
+              child: _Record(
+                album: albums[i],
+                size: cover,
+                shade: (d * 0.18).clamp(0, 0.75),
+                // The front one flies to the album page when opened.
+                hero: d < 0.5,
+              ),
             ),
           ),
         );
@@ -265,10 +273,11 @@ class _AlbumCrateState extends State<AlbumCrate> {
 
 /// One record in its sleeve; [shade] darkens the ones further back.
 class _Record extends StatelessWidget {
-  const _Record({required this.album, required this.size, required this.shade});
+  const _Record({required this.album, required this.size, required this.shade, this.hero = false});
   final AlbumGroup album;
   final double size;
   final double shade;
+  final bool hero;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -296,6 +305,11 @@ class _Record extends StatelessWidget {
               border: Border.all(color: LpColors.divider),
             ),
             child: Icon(Icons.music_note_outlined, size: size * 0.3, color: LpColors.textSecondary),
+          )
+        : hero
+        ? Hero(
+            tag: albumCoverTag(album.key),
+            child: CoverArt(song: album.coverSong, size: size, radius: LpRadius.small),
           )
         : CoverArt(song: album.coverSong, size: size, radius: LpRadius.small),
   );

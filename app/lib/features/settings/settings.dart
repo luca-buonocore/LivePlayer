@@ -37,6 +37,19 @@ enum AutoDownload {
       values.firstWhere((v) => v.name == name, orElse: () => always);
 }
 
+/// What the player does when an album or a playlist is over: it never just
+/// stops.
+enum QueueEnd {
+  /// Plays it again from the first song (default).
+  restart,
+
+  /// Plays it again in a new random order.
+  shuffle;
+
+  static QueueEnd parse(String? name) =>
+      values.firstWhere((v) => v.name == name, orElse: () => restart);
+}
+
 @immutable
 class AppSettings {
   const AppSettings({
@@ -46,6 +59,7 @@ class AppSettings {
     this.accountName = '',
     this.autoDownload = AutoDownload.always,
     this.deviceId = '',
+    this.queueEnd = QueueEnd.restart,
   });
 
   final String serverUrl;
@@ -58,6 +72,7 @@ class AppSettings {
 
   /// Random id of this installation, generated once.
   final String deviceId;
+  final QueueEnd queueEnd;
 
   bool get isServerConfigured => serverUrl.isNotEmpty && apiKey.isNotEmpty;
   bool get isSignedIn => accountName.isNotEmpty;
@@ -68,6 +83,7 @@ class AppSettings {
     AlbumPrompt? albumPrompt,
     String? accountName,
     AutoDownload? autoDownload,
+    QueueEnd? queueEnd,
   }) => AppSettings(
     serverUrl: serverUrl ?? this.serverUrl,
     apiKey: apiKey ?? this.apiKey,
@@ -75,6 +91,7 @@ class AppSettings {
     accountName: accountName ?? this.accountName,
     autoDownload: autoDownload ?? this.autoDownload,
     deviceId: deviceId,
+    queueEnd: queueEnd ?? this.queueEnd,
   );
 }
 
@@ -87,6 +104,7 @@ class SettingsStore {
   static const _accountKey = 'account_name';
   static const _autoDownloadKey = 'auto_download';
   static const _deviceIdKey = 'device_id';
+  static const _queueEndKey = 'queue_end';
 
   final _secure = const FlutterSecureStorage();
 
@@ -110,6 +128,7 @@ class SettingsStore {
       accountName: prefs.getString(_accountKey) ?? '',
       autoDownload: AutoDownload.parse(prefs.getString(_autoDownloadKey)),
       deviceId: deviceId,
+      queueEnd: QueueEnd.parse(prefs.getString(_queueEndKey)),
     );
   }
 
@@ -119,6 +138,7 @@ class SettingsStore {
     await prefs.setString(_albumPromptKey, s.albumPrompt.name);
     await prefs.setString(_accountKey, s.accountName);
     await prefs.setString(_autoDownloadKey, s.autoDownload.name);
+    await prefs.setString(_queueEndKey, s.queueEnd.name);
     await _secure.write(key: _apiKeyKey, value: s.apiKey);
   }
 }
@@ -151,6 +171,8 @@ class SettingsController extends Notifier<AppSettings> {
   );
 
   Future<void> setAutoDownload(AutoDownload value) => update(state.copyWith(autoDownload: value));
+
+  Future<void> setQueueEnd(QueueEnd value) => update(state.copyWith(queueEnd: value));
 }
 
 /// The server API for the current settings.

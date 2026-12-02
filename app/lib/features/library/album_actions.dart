@@ -9,6 +9,7 @@ import '../player/player_controller.dart';
 import '../search/artist_screen.dart';
 import '../search/remote_album_screen.dart';
 import 'library_logic.dart';
+import '../../widgets/lp_icons.dart';
 
 /// Bottom sheet with everything you can do with a library album (also used
 /// for the "loose songs" group). Same look as the song actions.
@@ -48,7 +49,7 @@ Future<void> showAlbumActions(
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.play_arrow_outlined),
+                leading: const LpIcon(LpGlyph.play),
                 title: const Text('Riproduci'),
                 onTap: () {
                   close();
@@ -56,7 +57,7 @@ Future<void> showAlbumActions(
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.shuffle_outlined),
+                leading: const LpIcon(LpGlyph.shuffle),
                 title: const Text('Riproduci in ordine casuale'),
                 onTap: () {
                   close();

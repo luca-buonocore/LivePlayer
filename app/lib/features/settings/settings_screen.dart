@@ -71,6 +71,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final albumPrompt = ref.watch(settingsProvider.select((s) => s.albumPrompt));
+    final queueEnd = ref.watch(settingsProvider.select((s) => s.queueEnd));
     return Scaffold(
       appBar: AppBar(title: const Text('Impostazioni')),
       body: ListView(
@@ -122,6 +123,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(width: 16),
               Expanded(child: _CheckResult(_check, _checkMessage)),
             ],
+          ),
+          const SizedBox(height: 28),
+          const _Header('Riproduzione'),
+          const Text(
+            'Quando finisce un album o una playlist:',
+            style: TextStyle(color: LpColors.textSecondary),
+          ),
+          RadioGroup<QueueEnd>(
+            groupValue: queueEnd,
+            onChanged: (v) {
+              if (v != null) ref.read(settingsProvider.notifier).setQueueEnd(v);
+            },
+            child: const Column(
+              children: [
+                RadioListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: QueueEnd.restart,
+                  title: Text('Ricomincia da capo'),
+                ),
+                RadioListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: QueueEnd.shuffle,
+                  title: Text('Continua in ordine casuale'),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 28),
           const _Header('Album'),

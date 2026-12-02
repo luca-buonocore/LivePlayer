@@ -10,8 +10,9 @@ import '../../core/theme.dart';
 import '../../data/db/database.dart';
 import '../../providers.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/lp_logo.dart';
 
-/// The playlist picture, or a placeholder icon when none was chosen.
+/// The playlist picture, or the LivePlayer mark (red) when none was chosen.
 class PlaylistCover extends ConsumerWidget {
   const PlaylistCover({
     super.key,
@@ -30,7 +31,8 @@ class PlaylistCover extends ConsumerWidget {
       width: size,
       height: size,
       color: LpColors.surfaceHigh,
-      child: Icon(Icons.queue_music_outlined, color: LpColors.accentBright, size: size * 0.45),
+      alignment: Alignment.center,
+      child: LpLogo(size: size * 0.5),
     );
     final cover = playlist.coverPath;
     return ClipRRect(

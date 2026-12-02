@@ -17,6 +17,7 @@ import '../player/player_controller.dart';
 import '../settings/settings.dart';
 import 'remote_album_screen.dart';
 import 'search_logic.dart';
+import '../../widgets/lp_icons.dart';
 
 /// An artist: what is in the library, then the whole discography from the
 /// catalog (albums, EPs, singles). Works offline with the library part only.
@@ -146,7 +147,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
               children: [
                 FilledButton.icon(
                   onPressed: () => player.playSongs(ordered, shuffle: false),
-                  icon: const Icon(Icons.play_arrow_outlined),
+                  icon: const LpIcon(LpGlyph.play),
                   label: const Text('Riproduci'),
                 ),
                 const SizedBox(width: 12),
@@ -156,7 +157,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                     startIndex: DateTime.now().microsecond % ordered.length,
                     shuffle: true,
                   ),
-                  icon: const Icon(Icons.shuffle_outlined),
+                  icon: const LpIcon(LpGlyph.shuffle),
                   label: const Text('Casuale'),
                 ),
               ],

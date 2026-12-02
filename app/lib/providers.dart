@@ -32,6 +32,15 @@ final songsProvider = StreamProvider<List<Song>>(
   (ref) => ref.watch(songsRepositoryProvider).watchAll(),
 );
 
+/// Songs with a like, the latest liked first.
+final likedSongsProvider = Provider<List<Song>>((ref) {
+  final songs = [
+    for (final s in ref.watch(songsProvider).value ?? const <Song>[])
+      if (s.likedAt != null) s,
+  ];
+  return songs..sort((a, b) => b.likedAt!.compareTo(a.likedAt!));
+});
+
 final playlistsProvider = StreamProvider<List<PlaylistSummary>>(
   (ref) => ref.watch(playlistsRepositoryProvider).watchPlaylists(),
 );

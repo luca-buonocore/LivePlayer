@@ -17,6 +17,7 @@ import '../settings/settings.dart';
 import '../library/library_logic.dart';
 import 'search_logic.dart';
 import '../../widgets/disk_cached_image.dart';
+import '../../widgets/lp_icons.dart';
 
 /// An album found online: its tracklist (matched on YouTube by the server),
 /// with "download all" and per-track download.
@@ -197,12 +198,12 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
                       for (final t in album.tracks)
                         if (inLibrary(t) != null) inLibrary(t)!,
                     ]),
-                    icon: const Icon(Icons.play_arrow_outlined),
+                    icon: const LpIcon(LpGlyph.play),
                     label: const Text('Riproduci'),
                   )
                 : FilledButton.icon(
                     onPressed: available == 0 ? null : () => _downloadAll(album),
-                    icon: const Icon(Icons.download_outlined),
+                    icon: const LpIcon(LpGlyph.download),
                     label: Text(
                       owned == 0 ? "Scarica l'album" : 'Scarica i ${available - owned} mancanti',
                     ),
@@ -291,6 +292,8 @@ class _TrackTile extends ConsumerWidget {
 
     return ListTile(
       onTap: onTap,
+      visualDensity: const VisualDensity(vertical: -4),
+      minVerticalPadding: 4,
       leading: SizedBox(
         width: 32,
         child: Text(

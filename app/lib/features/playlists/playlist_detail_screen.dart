@@ -14,6 +14,7 @@ import '../player/player_controller.dart';
 import '../../widgets/cover_color.dart';
 import 'playlist_cover.dart';
 import 'playlists_screen.dart';
+import '../../widgets/lp_icons.dart';
 
 class PlaylistDetailScreen extends ConsumerStatefulWidget {
   const PlaylistDetailScreen({super.key, required this.playlistId});
@@ -100,7 +101,7 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
                         const Spacer(),
                         IconButton(
                           tooltip: 'Casuale',
-                          icon: const Icon(Icons.shuffle_outlined),
+                          icon: const LpIcon(LpGlyph.shuffle),
                           onPressed: () => player.playSongs(
                             songs,
                             startIndex: DateTime.now().microsecond % songs.length,
@@ -108,9 +109,10 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
                             playlistId: widget.playlistId,
                           ),
                         ),
-                        IconButton.filled(
+                        IconButton(
                           tooltip: 'Riproduci',
-                          icon: const Icon(Icons.play_arrow_outlined),
+                          iconSize: 48,
+                          icon: const LpIcon(LpGlyph.play),
                           onPressed: () => player.playSongs(
                             songs,
                             shuffle: false,

@@ -1,3 +1,5 @@
+import '../../widgets/sleeve.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +37,7 @@ import 'artist_screen.dart';
 import 'remote_album_screen.dart';
 import 'search_history.dart';
 import 'search_logic.dart';
+import '../../widgets/lp_icons.dart';
 
 enum SearchFilter {
   all('Tutto'),
@@ -277,7 +280,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _push(Widget page) {
     _remember();
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(
+      page is AlbumScreen || page is RemoteAlbumScreen
+          ? albumRoute(page)
+          : MaterialPageRoute<void>(builder: (_) => page),
+    );
   }
 
   /// Saves the current search in the history: called when the user commits
@@ -317,7 +324,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               },
               decoration: InputDecoration(
                 hintText: 'Brani, artisti, album…',
-                prefixIcon: const Icon(Icons.search_outlined),
+                prefixIcon: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: LpIcon(LpGlyph.search, size: 22),
+                ),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
@@ -394,7 +404,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             key: ValueKey('recent-$key'),
             title: album.name,
             subtitle: album.artist,
-            sleeve: CoverArt(song: album.coverSong, size: 200, radius: 0),
+            sleeve: Hero(
+              tag: albumCoverTag(key),
+              child: CoverArt(song: album.coverSong, size: 200, radius: 0),
+            ),
             labelSong: album.coverSong,
             spinning: playing && album.songs.any((s) => s.id == currentId),
             onTap: () => _push(AlbumScreen(albumKey: key)),
@@ -602,7 +615,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             else
               'nella libreria',
           ].join(' · '),
-          image: CoverArt(song: a.coverSong, size: 200, radius: 0),
+          image: Hero(
+            tag: albumCoverTag(a.key),
+            child: CoverArt(song: a.coverSong, size: 200, radius: 0),
+          ),
           onTap: () => _push(AlbumScreen(albumKey: a.key)),
           onLongPress: () => showAlbumActions(context, ref, a),
         ),
@@ -615,7 +631,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               r.artist,
               if (owned.contains('id:${r.albumId}')) 'in parte scaricato' else r.kindLabel,
             ].join(' · '),
-            image: NetImage(r.artworkUrl, size: 200),
+            image: Hero(tag: 'remote-cover-${r.albumId}', child: NetImage(r.artworkUrl, size: 200)),
             onTap: () => _push(RemoteAlbumScreen(summary: r)),
           ),
     ];

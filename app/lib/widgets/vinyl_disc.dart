@@ -12,53 +12,126 @@ import 'lp_logo.dart';
 /// real turntable) and resumes from there. The light reflection does not
 /// rotate, which is what makes the spin readable.
 class VinylDisc extends StatefulWidget {
-  const VinylDisc({super.key, required this.song, required this.size, required this.spinning});
+  const VinylDisc({
+    super.key,
+    required this.song,
+    required this.size,
+    required this.spinning,
+    this.labelFraction = pictureLabel,
+  });
 
   final Song? song;
   final double size;
   final bool spinning;
 
+  /// How much of the disc the cover takes: almost all of it (a picture
+  /// disc, the default for small records) or a label with black vinyl
+  /// around (the player).
+  final double labelFraction;
+
+  /// Every record of the app has the cover on 70% of it.
+  static const pictureLabel = 0.7;
+
+  /// The cover on the whole record: only the mini player.
+  static const fullPicture = 1.0;
+
+  /// For tests: the clock of the spin, in microseconds.
+  @visibleForTesting
+  static set debugClock(int Function() clock) => _Spin.clock = clock;
+
+  /// For tests: how far the record of [songId] has turned (null: no song).
+  @visibleForTesting
+  static double debugTurns(int? songId) => _Spin.of(songId ?? -1).current;
+
+  /// For tests: forget every angle.
+  @visibleForTesting
+  static void debugReset() => _Spin._bySong.clear();
+
   @override
   State<VinylDisc> createState() => _VinylDiscState();
 }
 
-class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMixin {
-  /// One turn every 3.6 s: half of a real 33⅓ rpm, calmer to look at.
-  static const _revolution = Duration(milliseconds: 3600);
+/// How far the record of a song has turned. Shared by every disc of that
+/// song (mini player, player, lists, and the one flying between them while
+/// the player opens), so they all show the same angle: a new disc does not
+/// start straight and then jump.
+class _Spin {
+  /// Turns done until [since] (or until now, when stopped).
+  double turns = 0;
 
-  late final AnimationController _rotation = AnimationController(
+  /// When it started spinning again; null = stopped.
+  int? since;
+
+  static final _bySong = <int, _Spin>{};
+
+  /// One turn every 3.6 s: half of a real 33⅓ rpm, calmer to look at.
+  static const _revolutionUs = 3600000;
+
+  static int Function() clock = () => DateTime.now().microsecondsSinceEpoch;
+
+  static int get _now => clock();
+
+  static _Spin of(int key) {
+    if (_bySong.length > 64 && !_bySong.containsKey(key)) {
+      _bySong.removeWhere((_, s) => s.since == null); // keep the map small
+    }
+    return _bySong.putIfAbsent(key, _Spin.new);
+  }
+
+  double get current => since == null ? turns : turns + (_now - since!) / _revolutionUs;
+
+  void start() => since ??= _now;
+
+  void stop() {
+    if (since == null) return;
+    turns = current % 1;
+    since = null;
+  }
+}
+
+class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMixin {
+  /// Only a clock for repainting while spinning; the angle comes from [_Spin].
+  late final AnimationController _ticker = AnimationController(
     vsync: this,
-    duration: _revolution,
+    duration: const Duration(seconds: 1),
   );
+
+  int get _key => widget.song?.id ?? -1;
 
   @override
   void initState() {
     super.initState();
-    if (widget.spinning) _rotation.repeat();
+    if (widget.spinning) {
+      _Spin.of(_key).start();
+      _ticker.repeat();
+    }
   }
 
   @override
   void didUpdateWidget(VinylDisc old) {
     super.didUpdateWidget(old);
-    if (widget.spinning && !_rotation.isAnimating) {
-      // Continue from the current angle.
-      _rotation.repeat();
-    } else if (!widget.spinning && _rotation.isAnimating) {
-      _rotation.stop();
+    final oldKey = old.song?.id ?? -1;
+    if (oldKey != _key && old.spinning) _Spin.of(oldKey).stop();
+    if (widget.spinning) {
+      // Continue from where it stopped.
+      _Spin.of(_key).start();
+      if (!_ticker.isAnimating) _ticker.repeat();
+    } else {
+      _Spin.of(_key).stop();
+      _ticker.stop();
     }
   }
 
   @override
   void dispose() {
-    _rotation.dispose();
+    _ticker.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
-    // The cover is printed on ~90% of the disc; only a thin black rim stays.
-    final labelSize = size * 0.9;
+    final labelSize = size * widget.labelFraction;
     final song = widget.song;
     final hasCover = song?.coverPath != null;
     return SizedBox.square(
@@ -66,8 +139,10 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
       child: Stack(
         alignment: Alignment.center,
         children: [
-          RotationTransition(
-            turns: _rotation,
+          AnimatedBuilder(
+            animation: _ticker,
+            builder: (context, child) =>
+                Transform.rotate(angle: _Spin.of(_key).current * 2 * math.pi, child: child),
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -95,10 +170,10 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
                     painter: _PictureGroovesPainter(),
                   ),
                 ),
-                // Centre ring and spindle hole.
+                // Centre ring (in proportion to the label) and spindle hole.
                 Container(
-                  width: size * 0.12,
-                  height: size * 0.12,
+                  width: labelSize * 0.13,
+                  height: labelSize * 0.13,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: const Color(0xFF111111).withValues(alpha: 0.85),
@@ -141,10 +216,10 @@ class _GroovesPainter extends CustomPainter {
     final groove = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = math.max(0.5, r * 0.004);
-    final count = (r / 3).clamp(6, 60).round();
+    final count = (r / 2).clamp(6, 140).round();
     for (var i = 0; i < count; i++) {
       final gr = r * (0.24 + 0.72 * i / count);
-      groove.color = Colors.white.withValues(alpha: i.isEven ? 0.05 : 0.025);
+      groove.color = Colors.white.withValues(alpha: i % 3 == 0 ? 0.045 : 0.02);
       canvas.drawCircle(c, gr, groove);
     }
     // Lead-in ring and a hint of the brand red at the edge.
@@ -153,8 +228,8 @@ class _GroovesPainter extends CustomPainter {
       r * 0.985,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 0.02
-        ..color = LpColors.accent.withValues(alpha: 0.35),
+        ..strokeWidth = r * 0.012
+        ..color = LpColors.accent.withValues(alpha: 0.22),
     );
     // A small mark so the rotation is visible even with a plain label.
     canvas.drawArc(
@@ -166,7 +241,7 @@ class _GroovesPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = r * 0.012
         ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: 0.10),
+        ..color = Colors.white.withValues(alpha: 0.04),
     );
   }
 

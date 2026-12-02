@@ -171,6 +171,37 @@ void main() {
     expect(pc.container.read(searchHistoryProvider), ['sfera ebbasta']);
   });
 
+  test('likes travel, also with a song downloaded after the like', () async {
+    final a = await phone.addSong('aaaaaaaaaaa');
+    await phone.sync();
+    await pc.sync();
+
+    // Liked on the phone: the PC already has the song.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    final b = await phone.addSong('bbbbbbbbbbb');
+    final repo = phone.container.read(songsRepositoryProvider);
+    await repo.setLiked(a.id, true);
+    await repo.setLiked(b.id, true);
+    await phone.sync();
+    await pc.sync(); // a gets the like, b is downloaded
+    await pc.sync(); // b, now here, takes the like too
+    expect(
+      {for (final s in await pc.songs()) s.youtubeId: s.likedAt != null},
+      {'aaaaaaaaaaa': true, 'bbbbbbbbbbb': true},
+    );
+
+    // And removed on the PC, it goes back to the phone.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    final onPc = (await pc.songs()).firstWhere((s) => s.youtubeId == 'aaaaaaaaaaa');
+    await pc.container.read(songsRepositoryProvider).setLiked(onPc.id, false);
+    await pc.sync();
+    await phone.sync();
+    expect(
+      {for (final s in await phone.songs()) s.youtubeId: s.likedAt != null},
+      {'aaaaaaaaaaa': false, 'bbbbbbbbbbb': true},
+    );
+  });
+
   test('on mobile data with "only Wi-Fi" nothing is downloaded by itself', () async {
     final tablet = Device('tablet', server, autoDownload: AutoDownload.wifi);
     await tablet.open();

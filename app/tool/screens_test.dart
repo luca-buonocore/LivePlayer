@@ -15,13 +15,16 @@ import 'package:liveplayer/core/theme.dart';
 import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/data/repositories/playlists_repository.dart';
 import 'package:liveplayer/features/home/recent_plays.dart';
+import 'package:liveplayer/features/library/album_crate.dart';
 import 'package:liveplayer/features/library/album_screen.dart';
 import 'package:liveplayer/features/player/player_controller.dart';
+import 'package:liveplayer/features/playlists/playlist_detail_screen.dart';
 import 'package:liveplayer/features/playlists/playlists_screen.dart';
 import 'package:liveplayer/features/player/player_screen.dart';
 import 'package:liveplayer/features/queue/queue_state.dart';
 import 'package:liveplayer/features/search/search_screen.dart';
 import 'package:liveplayer/providers.dart';
+import 'package:liveplayer/widgets/lp_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _flutterFonts = r'C:\Users\Luca\dev\flutter\bin\cache\artifacts\material_fonts';
@@ -201,7 +204,47 @@ void main() {
         safeArea: safe,
       );
     });
+
+    testWidgets('player_$name', (tester) async {
+      final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+      await shot(
+        tester,
+        'player_$name',
+        ProviderScope(
+          overrides: overrides(queue, playing: true),
+          child: const _Themed(child: PlayerScreen()),
+        ),
+        size: size,
+        safeArea: safe,
+      );
+    });
   }
+
+  // Opening an album from the library, frame by frame: the cover flies and
+  // shrinks, then the record slides out.
+  testWidgets('album_open', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+    await shot(
+      tester,
+      'album_open_0',
+      ProviderScope(overrides: overrides(queue), child: const LivePlayerApp()),
+      size: const Size(393, 852),
+      safeArea: const EdgeInsets.only(top: 59, bottom: 34),
+    );
+    await tester.tap(find.byType(AlbumCrate));
+    var elapsed = 0;
+    for (final ms in [150, 350, 550, 750, 950, 1150, 1400]) {
+      await tester.pump(Duration(milliseconds: ms - elapsed));
+      elapsed = ms;
+      await tester.runAsync(() async {
+        final boundary =
+            tester.renderObject(find.byType(RepaintBoundary).first) as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 1);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('build/screens/album_open_$ms.png').writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+  });
 
   testWidgets('player_playing', (tester) async {
     final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
@@ -239,6 +282,58 @@ void main() {
         ],
         child: const _Themed(child: SearchScreen()),
       ),
+    );
+  });
+
+  testWidgets('playlist_detail', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    final playlist = Playlist(
+      id: 1,
+      name: 'Palestra',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    await shot(
+      tester,
+      'playlist_detail',
+      ProviderScope(
+        overrides: [
+          ...overrides(queue, playing: true),
+          playlistProvider(1).overrideWith((ref) => Stream.value(playlist)),
+          playlistEntriesProvider(1).overrideWith(
+            (ref) => Stream.value([
+              for (var i = 0; i < 8; i++)
+                PlaylistEntry(entryId: i, position: i, song: songs[(i * 3) % songs.length]),
+            ]),
+          ),
+        ],
+        child: const _Themed(child: PlaylistDetailScreen(playlistId: 1)),
+      ),
+      size: const Size(393, 852),
+      safeArea: const EdgeInsets.only(top: 59, bottom: 34),
+    );
+  });
+
+  testWidgets('icons', (tester) async {
+    Widget row(Color bg) => Container(
+      color: bg,
+      padding: const EdgeInsets.all(12),
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 14,
+        children: [for (final g in LpGlyph.values) LpIcon(g, size: 40)],
+      ),
+    );
+    await shot(
+      tester,
+      'icons',
+      _Themed(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [row(LpColors.background), row(const Color(0xFF7A2A20))],
+        ),
+      ),
+      size: const Size(390, 440),
     );
   });
 

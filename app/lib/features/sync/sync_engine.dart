@@ -440,7 +440,16 @@ class SyncEngine extends Notifier<SyncStatus> {
     'sourceTitle': s.sourceTitle,
     'artworkUrl': s.artworkUrl,
     'otherAlbums': [for (final l in otherAlbumsOf(s)) l.toJson(withCover: false)],
+    'liked': s.likedAt != null,
+    if (s.likedAt != null) 'likedAt': _ms(s.likedAt!),
     'updatedAt': at,
+  };
+
+  /// The like sent by another device; absent for older app versions (keep ours).
+  static Value<DateTime?> _remoteLike(Map<String, Object?> item) => switch (item['liked']) {
+    true => Value(_date(_int(item['likedAt'] ?? item['updatedAt']))),
+    false => const Value(null),
+    _ => const Value.absent(),
   };
 
   /// The other albums sent by another device, with this device's covers.
@@ -540,6 +549,13 @@ class SyncEngine extends Notifier<SyncStatus> {
         if (s.youtubeId == id && _sec(at) > _sec(_ms(s.updatedAt ?? s.addedAt))) {
           final change = _songChange(s, item, at);
           if (change != null) await songsRepo.applyRemote(s.id, change);
+        } else if (s.youtubeId == id && s.updatedAt == null) {
+          // Downloaded here after the change (so it looks newer), never
+          // touched since: it takes the like the account has.
+          final like = _remoteLike(item);
+          if (like.present && (like.value == null) != (s.likedAt == null)) {
+            await songsRepo.applyRemote(s.id, SongsCompanion(likedAt: like));
+          }
         }
         continue;
       }
@@ -607,7 +623,8 @@ class SyncEngine extends Notifier<SyncStatus> {
         number('year') != s.year ||
         (str('artworkUrl') != null && str('artworkUrl') != s.artworkUrl) ||
         (item['otherAlbums'] is List &&
-            _albumsSignature(_remoteAlbums(s, item)) != _albumsSignature(otherAlbumsOf(s)));
+            _albumsSignature(_remoteAlbums(s, item)) != _albumsSignature(otherAlbumsOf(s))) ||
+        (item['liked'] is bool && (item['liked'] == true) != (s.likedAt != null));
     if (!changed) return null;
     return SongsCompanion(
       title: Value(title),
@@ -621,6 +638,7 @@ class SyncEngine extends Notifier<SyncStatus> {
       otherAlbums: item['otherAlbums'] is List
           ? Value(encodeAlbumLinks(_remoteAlbums(s, item)))
           : const Value.absent(),
+      likedAt: _remoteLike(item),
       updatedAt: Value(_date(at)),
     );
   }

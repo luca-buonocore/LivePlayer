@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,12 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../widgets/cover_color.dart';
-import '../../data/db/database.dart';
 import '../../widgets/turntable.dart';
 import '../../widgets/song_actions.dart';
 import '../queue/queue_screen.dart';
 import '../queue/queue_state.dart';
 import 'player_controller.dart';
+import '../../widgets/like_button.dart';
+import '../../widgets/lp_icons.dart';
 
 void openPlayerScreen(BuildContext context) {
   Navigator.of(context, rootNavigator: true).push(
@@ -95,154 +98,146 @@ class PlayerScreen extends ConsumerWidget {
                   top: false,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final coverSize = (constraints.maxWidth - 48).clamp(120.0, 420.0);
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Column(
-                          children: [
-                            const Spacer(),
-                            // Swipe the record to change song.
-                            GestureDetector(
-                              onHorizontalDragEnd: (d) {
-                                final v = d.primaryVelocity ?? 0;
-                                if (v < -400 && queue.hasNext) skip(true);
-                                if (v > 400) skip(false);
-                              },
-                              child: _PlayerTurntable(
-                                song: song,
-                                size: coverSize.clamp(120.0, constraints.maxHeight * 0.48),
-                                playing: playing,
-                              ),
+                      final disc = RecordStage.discFor(
+                        constraints.maxWidth,
+                        math.min(constraints.maxHeight * 0.55, constraints.maxHeight - 280),
+                      );
+                      return Column(
+                        children: [
+                          const Spacer(),
+                          // Swipe the record to change song.
+                          GestureDetector(
+                            onHorizontalDragEnd: (d) {
+                              final v = d.primaryVelocity ?? 0;
+                              if (v < -400 && queue.hasNext) skip(true);
+                              if (v > 400) skip(false);
+                            },
+                            child: RecordStage(
+                              song: song,
+                              width: constraints.maxWidth,
+                              disc: disc,
+                              playing: playing,
+                              heroTag: 'lp-cover',
                             ),
-                            const Spacer(),
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 250),
-                              layoutBuilder: (current, previous) => Stack(
-                                alignment: Alignment.centerLeft,
-                                children: [...previous, ?current],
-                              ),
-                              child: SizedBox(
-                                key: ValueKey(song.id),
-                                width: double.infinity,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      song.title,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontFamily: LpFonts.display,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                          ),
+                          const Spacer(),
+                          Container(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Column(
+                              children: [
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 250),
+                                  layoutBuilder: (current, previous) => Stack(
+                                    alignment: Alignment.centerLeft,
+                                    children: [...previous, ?current],
+                                  ),
+                                  child: SizedBox(
+                                    key: ValueKey(song.id),
+                                    width: double.infinity,
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                song.title,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontFamily: LpFonts.display,
+                                                  fontSize: 22,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                [song.artist, ?song.album].join(' · '),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 16,
+                                                  color: LpColors.textSecondary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        LikeButton(songId: song.id, size: 30),
+                                      ],
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      [song.artist, ?song.album].join(' · '),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        color: LpColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                const _SeekBar(),
+                                const SizedBox(height: 8),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Casuale',
+                                      icon: LpIcon(
+                                        LpGlyph.shuffle,
+                                        color: queue.shuffle
+                                            ? LpColors.textPrimary
+                                            : LpColors.textSecondary.withValues(alpha: 0.55),
                                       ),
+                                      onPressed: controller.toggleShuffle,
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Precedente',
+                                      iconSize: 40,
+                                      icon: const Icon(Icons.skip_previous_outlined),
+                                      onPressed: () => skip(false),
+                                    ),
+                                    _PlayButton(playing: playing, onPressed: play),
+                                    IconButton(
+                                      tooltip: 'Successivo',
+                                      iconSize: 40,
+                                      icon: const Icon(Icons.skip_next_outlined),
+                                      onPressed: queue.hasNext ? () => skip(true) : null,
+                                    ),
+                                    IconButton(
+                                      tooltip: switch (queue.repeat) {
+                                        QueueRepeat.off => 'Ripeti: no',
+                                        QueueRepeat.all => 'Ripeti: tutto',
+                                        QueueRepeat.one => 'Ripeti: brano',
+                                      },
+                                      icon: LpIcon(
+                                        queue.repeat == QueueRepeat.one
+                                            ? LpGlyph.repeatOne
+                                            : LpGlyph.repeat,
+                                        color: queue.repeat == QueueRepeat.off
+                                            ? LpColors.textSecondary.withValues(alpha: 0.55)
+                                            : LpColors.textPrimary,
+                                      ),
+                                      onPressed: controller.cycleRepeat,
                                     ),
                                   ],
                                 ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            const _SeekBar(),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                IconButton(
-                                  tooltip: 'Casuale',
-                                  icon: Icon(
-                                    Icons.shuffle_outlined,
-                                    color: queue.shuffle
-                                        ? LpColors.accentBright
-                                        : LpColors.textSecondary,
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: IconButton(
+                                    tooltip: 'Coda',
+                                    icon: const LpIcon(LpGlyph.queue),
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(builder: (_) => const QueueScreen()),
+                                    ),
                                   ),
-                                  onPressed: controller.toggleShuffle,
                                 ),
-                                IconButton(
-                                  tooltip: 'Precedente',
-                                  iconSize: 40,
-                                  icon: const Icon(Icons.skip_previous_outlined),
-                                  onPressed: () => skip(false),
-                                ),
-                                _PlayButton(playing: playing, onPressed: play),
-                                IconButton(
-                                  tooltip: 'Successivo',
-                                  iconSize: 40,
-                                  icon: const Icon(Icons.skip_next_outlined),
-                                  onPressed: queue.hasNext ? () => skip(true) : null,
-                                ),
-                                IconButton(
-                                  tooltip: switch (queue.repeat) {
-                                    QueueRepeat.off => 'Ripeti: no',
-                                    QueueRepeat.all => 'Ripeti: tutto',
-                                    QueueRepeat.one => 'Ripeti: brano',
-                                  },
-                                  icon: Icon(
-                                    queue.repeat == QueueRepeat.one
-                                        ? Icons.repeat_one_outlined
-                                        : Icons.repeat_outlined,
-                                    color: queue.repeat == QueueRepeat.off
-                                        ? LpColors.textSecondary
-                                        : LpColors.accentBright,
-                                  ),
-                                  onPressed: controller.cycleRepeat,
-                                ),
+                                const SizedBox(height: 8),
                               ],
                             ),
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: IconButton(
-                                tooltip: 'Coda',
-                                icon: const Icon(Icons.queue_music_outlined),
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(builder: (_) => const QueueScreen()),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                          ],
-                        ),
+                          ),
+                        ],
                       );
                     },
                   ),
                 ),
         ),
       ),
-    );
-  }
-}
-
-/// The turntable, following the song position (needle moves inwards).
-/// Its own widget, so only it rebuilds on every position tick.
-class _PlayerTurntable extends ConsumerWidget {
-  const _PlayerTurntable({required this.song, required this.size, required this.playing});
-  final Song song;
-  final double size;
-  final bool playing;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final position = ref.watch(positionProvider).value ?? Duration.zero;
-    final duration = ref.watch(durationProvider).value ?? Duration.zero;
-    final progress = duration.inMilliseconds <= 0
-        ? 0.0
-        : position.inMilliseconds / duration.inMilliseconds;
-    return Turntable(
-      song: song,
-      size: size,
-      playing: playing,
-      progress: progress,
-      heroTag: 'lp-cover',
     );
   }
 }
@@ -254,22 +249,23 @@ class _PlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The button is the record itself: white, with the red label.
     return Material(
-      color: LpColors.accent,
+      color: Colors.transparent,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onPressed,
         child: SizedBox.square(
-          dimension: 72,
+          dimension: 80,
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 180),
             transitionBuilder: (child, animation) =>
                 ScaleTransition(scale: animation, child: child),
-            child: Icon(
-              playing ? Icons.pause_outlined : Icons.play_arrow_outlined,
+            child: LpIcon(
+              playing ? LpGlyph.pause : LpGlyph.play,
               key: ValueKey(playing),
-              size: 40,
+              size: 80,
               color: LpColors.textPrimary,
               semanticLabel: playing ? 'Pausa' : 'Riproduci',
             ),

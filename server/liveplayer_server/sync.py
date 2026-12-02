@@ -60,6 +60,9 @@ class SyncSong(BaseModel):
     # None: sent by an older app, which does not know them (not stored, so
     # the other devices keep theirs).
     otherAlbums: list[SyncAlbumLink] | None = Field(default=None, max_length=50)
+    # None: an older app (see above). likedAt: when, in ms.
+    liked: bool | None = None
+    likedAt: int | None = None
     updatedAt: int
     deleted: bool = False
 

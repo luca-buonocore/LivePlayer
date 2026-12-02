@@ -1,3 +1,5 @@
+import '../../widgets/sleeve.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +18,7 @@ import 'album_actions.dart';
 import 'album_crate.dart';
 import 'album_screen.dart';
 import 'library_logic.dart';
+import '../../widgets/lp_icons.dart';
 
 /// The library as a stack of records to flip through (a long flat song list
 /// does not scale; single songs are found with Search). Songs without an
@@ -32,13 +35,13 @@ class LibraryScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Importa file audio',
-            icon: const Icon(Icons.file_upload_outlined),
+            icon: const LpIcon(LpGlyph.upload),
             onPressed: () => importAudioFiles(context, ref),
           ),
           const DownloadsButton(),
           IconButton(
             tooltip: 'Impostazioni',
-            icon: const Icon(Icons.settings_outlined),
+            icon: const LpIcon(LpGlyph.settings),
             onPressed: () =>
                 Navigator.of(context)
                     .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
@@ -60,7 +63,7 @@ class LibraryScreen extends ConsumerWidget {
     body: 'Cerca un brano o un album per scaricarlo.',
     action: OutlinedButton.icon(
       onPressed: () => importAudioFiles(context, ref),
-      icon: const Icon(Icons.file_upload_outlined),
+      icon: const LpIcon(LpGlyph.upload),
       label: const Text('Importa un file audio'),
     ),
   );
@@ -87,8 +90,8 @@ class LibraryScreen extends ConsumerWidget {
         Expanded(
           child: AlbumCrate(
             albums: groups,
-            onOpen: (album) => Navigator.of(context)
-                .push(MaterialPageRoute<void>(builder: (_) => AlbumScreen(albumKey: album.key))),
+            onOpen: (album) =>
+                Navigator.of(context).push(albumRoute(AlbumScreen(albumKey: album.key))),
             onActions: (album) => showAlbumActions(context, ref, album),
           ),
         ),
@@ -125,12 +128,13 @@ class _PlayAllBar extends StatelessWidget {
           const Spacer(),
           IconButton(
             tooltip: 'Tutto in ordine casuale',
-            icon: const Icon(Icons.shuffle_outlined),
+            icon: const LpIcon(LpGlyph.shuffle),
             onPressed: onShuffle,
           ),
-          IconButton.filled(
+          IconButton(
             tooltip: 'Riproduci tutto',
-            icon: const Icon(Icons.play_arrow_outlined),
+            iconSize: 48,
+            icon: const LpIcon(LpGlyph.play),
             onPressed: onPlay,
           ),
         ],

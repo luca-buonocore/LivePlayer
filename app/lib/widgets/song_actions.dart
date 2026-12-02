@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/db/database.dart';
 import '../features/player/player_controller.dart';
 import '../providers.dart';
-import 'cover_art.dart';
+import 'vinyl_disc.dart';
 import 'dialogs.dart';
+import 'like_button.dart';
 import 'edit_song_dialog.dart';
 import '../features/library/library_logic.dart';
+import 'lp_icons.dart';
 
 /// Bottom sheet with the actions available on a song.
 ///
@@ -28,7 +30,7 @@ Future<void> showSongActions(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: CoverArt(song: song),
+              leading: VinylDisc(song: song, size: 44, spinning: false),
               title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(
                 [song.artist, if (song.album != null) song.album!].join(' · '),
@@ -37,6 +39,19 @@ Future<void> showSongActions(
               ),
             ),
             const Divider(height: 1),
+            Consumer(
+              builder: (context, ref, _) {
+                final liked = isLiked(ref, song.id);
+                return ListTile(
+                  leading: LpIcon(liked ? LpGlyph.liked : LpGlyph.like),
+                  title: Text(liked ? 'Togli mi piace' : 'Mi piace'),
+                  onTap: () {
+                    close();
+                    toggleLike(ref, song.id, liked: liked);
+                  },
+                );
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.queue_play_next_outlined),
               title: const Text('Riproduci dopo'),
@@ -133,7 +148,7 @@ Future<void> showAddSongsToPlaylistSheet(BuildContext context, WidgetRef ref, Li
                 ),
                 for (final summary in playlists)
                   ListTile(
-                    leading: const Icon(Icons.queue_music_outlined),
+                    leading: const LpIcon(LpGlyph.playlists),
                     title: Text(summary.playlist.name),
                     subtitle: Text('${summary.songCount} brani'),
                     onTap: () async {

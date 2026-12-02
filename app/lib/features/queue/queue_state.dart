@@ -205,6 +205,27 @@ class QueueState<T> {
     return next();
   }
 
+  /// The queue again from its first song, when it is over. [shuffled]: in a
+  /// new random order (shuffle turns on), avoiding the song that just played
+  /// as the first one.
+  QueueState<T> restarted({required bool shuffled, Random? random}) {
+    if (entries.isEmpty) return this;
+    if (!shuffled) return _copy(currentIndex: 0);
+    final last = current;
+    final order = [...entries]..shuffle(random);
+    if (order.length > 1 && order.first.id == last?.id) {
+      order.add(order.removeAt(0));
+    }
+    return QueueState<T>(
+      entries: List.unmodifiable(order),
+      originalOrder: List.unmodifiable(originalOrder),
+      currentIndex: 0,
+      shuffle: true,
+      repeat: repeat,
+      nextId: nextId,
+    );
+  }
+
   // -- modes --------------------------------------------------------------------
 
   QueueState<T> withRepeat(QueueRepeat mode) => _copy(repeat: mode);

@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../widgets/vinyl_disc.dart';
 import 'player_controller.dart';
 import 'player_screen.dart';
+import '../../widgets/lp_icons.dart';
 
 /// Compact player pinned above the tab bar.
 class MiniPlayer extends ConsumerWidget {
@@ -44,7 +45,12 @@ class MiniPlayer extends ConsumerWidget {
                   children: [
                     Hero(
                       tag: 'lp-cover',
-                      child: VinylDisc(song: song, size: 46, spinning: playing),
+                      child: VinylDisc(
+                        song: song,
+                        size: 46,
+                        spinning: playing,
+                        labelFraction: VinylDisc.fullPicture,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -80,10 +86,10 @@ class MiniPlayer extends ConsumerWidget {
                         duration: const Duration(milliseconds: 160),
                         transitionBuilder: (child, animation) =>
                             ScaleTransition(scale: animation, child: child),
-                        child: Icon(
-                          playing ? Icons.pause_outlined : Icons.play_arrow_outlined,
+                        child: LpIcon(
+                          playing ? LpGlyph.pause : LpGlyph.play,
                           key: ValueKey(playing),
-                          size: 30,
+                          size: 34,
                         ),
                       ),
                       onPressed: () {

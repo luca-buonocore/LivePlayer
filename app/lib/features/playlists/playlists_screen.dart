@@ -7,6 +7,7 @@ import '../../providers.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/lp_logo.dart';
+import 'liked_songs_screen.dart';
 import 'playlist_cover.dart';
 import 'playlist_detail_screen.dart';
 
@@ -32,6 +33,24 @@ class PlaylistsScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Errore: $e')),
         data: (list) {
+          final liked = ref.watch(likedSongsProvider).length;
+          // Always there once something has a like, above the playlists.
+          final likedTile = ListTile(
+            leading: const LikedSongsCover(size: 48),
+            title: const Text(
+              likedSongsTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(liked == 1 ? '1 brano' : '$liked brani'),
+            onTap: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => const LikedSongsScreen())),
+          );
+          if (list.isEmpty && liked > 0) {
+            return ListView(children: [likedTile]);
+          }
           if (list.isEmpty) {
             return EmptyState(
               icon: Icons.queue_music_outlined,
@@ -43,10 +62,12 @@ class PlaylistsScreen extends ConsumerWidget {
               ),
             );
           }
+          final first = liked > 0 ? 1 : 0;
           return ListView.builder(
-            itemCount: list.length,
-            itemBuilder: (context, i) {
-              final summary = list[i];
+            itemCount: list.length + first,
+            itemBuilder: (context, index) {
+              if (index < first) return likedTile;
+              final summary = list[index - first];
               return ListTile(
                 leading: PlaylistCover(playlist: summary.playlist, size: 48),
                 title: Text(

@@ -46,6 +46,11 @@ class Songs extends Table {
   /// same YouTube video is track 3 of "Rockstar" and of "Rockstar
   /// (International Version)". The file is downloaded once.
   TextColumn get otherAlbums => text().nullable()();
+
+  // -- since schema v6 ----------------------------------------------------------
+
+  /// When the song got a like; null = not liked. Synced.
+  DateTimeColumn get likedAt => dateTime().nullable()();
 }
 
 class Playlists extends Table {

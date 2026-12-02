@@ -11,6 +11,7 @@ import 'features/playlists/playlists_screen.dart';
 import 'features/search/search_screen.dart';
 import 'features/sync/sync_engine.dart';
 import 'providers.dart';
+import 'widgets/lp_icons.dart';
 
 class LivePlayerApp extends StatelessWidget {
   const LivePlayerApp({super.key});
@@ -43,6 +44,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 1; // Library first
   final _navigatorKeys = List.generate(3, (_) => GlobalKey<NavigatorState>());
 
+  /// One per tab: without it a nested Navigator flies no Hero (the album
+  /// cover from the library to the album page). MaterialApp only gives one
+  /// to the root Navigator.
+  final _heroControllers = List.generate(3, (_) => MaterialApp.createMaterialHeroController());
+
   static const _tabs = <Widget>[SearchScreen(), LibraryScreen(), PlaylistsScreen()];
 
   @override
@@ -73,6 +79,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             for (var i = 0; i < _tabs.length; i++)
               Navigator(
                 key: _navigatorKeys[i],
+                observers: [_heroControllers[i]],
                 onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _tabs[i]),
               ),
           ],
@@ -92,21 +99,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 }
               },
               destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_outlined),
-                  label: 'Home',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.library_music_outlined),
-                  selectedIcon: Icon(Icons.library_music_outlined),
-                  label: 'Libreria',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.queue_music_outlined),
-                  selectedIcon: Icon(Icons.queue_music_outlined),
-                  label: 'Playlist',
-                ),
+                NavigationDestination(icon: LpIcon(LpGlyph.home), label: 'Home'),
+                NavigationDestination(icon: LpIcon(LpGlyph.library), label: 'Libreria'),
+                NavigationDestination(icon: LpIcon(LpGlyph.playlists), label: 'Playlist'),
               ],
             ),
           ],

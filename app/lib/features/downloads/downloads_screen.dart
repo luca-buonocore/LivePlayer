@@ -7,6 +7,7 @@ import '../../widgets/empty_state.dart';
 import 'download_flow.dart';
 import 'download_manager.dart';
 import '../../widgets/disk_cached_image.dart';
+import '../../widgets/lp_icons.dart';
 
 /// App bar button that opens the downloads, with the number of active ones.
 class DownloadsButton extends ConsumerWidget {
@@ -29,7 +30,7 @@ class DownloadsButton extends ConsumerWidget {
         isLabelVisible: active > 0 || failed,
         backgroundColor: active > 0 ? LpColors.accent : Colors.redAccent,
         label: active > 0 ? Text('$active') : null,
-        child: const Icon(Icons.download_outlined),
+        child: const LpIcon(LpGlyph.download),
       ),
     );
   }

@@ -64,6 +64,14 @@ class SongsRepository {
   Future<void> applyRemote(int songId, SongsCompanion fields) =>
       (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(fields);
 
+  /// Gives or removes a like, as a change to sync.
+  Future<void> setLiked(int songId, bool liked) {
+    final now = DateTime.now();
+    return (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(
+      SongsCompanion(likedAt: Value(liked ? now : null), updatedAt: Value(now)),
+    );
+  }
+
   /// Sets the other albums of a song ([otherAlbums]: JSON, see AlbumLink),
   /// as a change to sync.
   Future<void> setOtherAlbums(int songId, String? otherAlbums) =>

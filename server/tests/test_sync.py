@@ -123,3 +123,11 @@ def test_other_albums_of_a_song_reach_the_other_device(client):
     [link] = got["aaaaaaaaaaa"]["otherAlbums"]
     assert (link["album"], link["albumId"], link["trackNumber"]) == ("Rockstar", "2", 4)
     assert got["bbbbbbbbbbb"].get("otherAlbums") is None
+
+
+def test_likes_reach_the_other_device(client):
+    sync(client, PHONE, songs={"aaaaaaaaaaa": song("CENERE", 100, liked=True, likedAt=90)})
+    sync(client, PHONE, songs={"bbbbbbbbbbb": song("Cupido", 100)})  # older app: none sent
+    got = sync(client, PC)["songs"]
+    assert (got["aaaaaaaaaaa"]["liked"], got["aaaaaaaaaaa"]["likedAt"]) == (True, 90)
+    assert got["bbbbbbbbbbb"].get("liked") is None

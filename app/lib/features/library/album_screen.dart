@@ -15,6 +15,7 @@ import '../search/remote_album_screen.dart';
 import '../../widgets/sleeve.dart';
 import 'album_actions.dart';
 import 'library_logic.dart';
+import '../../widgets/lp_icons.dart';
 
 /// One album of the library, songs in track order.
 class AlbumScreen extends ConsumerWidget {
@@ -90,13 +91,15 @@ class AlbumScreen extends ConsumerWidget {
                     sleeve: GestureDetector(
                       onTap: () => openCoverViewer(
                         context,
-                        heroTag: 'cover-$albumKey',
+                        heroTag: albumCoverTag(albumKey),
                         builder: (side) => CoverArt(song: album.coverSong, size: side, radius: 0),
                       ),
                       child: MouseRegion(
                         cursor: SystemMouseCursors.zoomIn,
-                        child: Hero(
-                          tag: 'cover-$albumKey',
+                        child: AlbumCoverHero(
+                          albumKey: albumKey,
+                          song: album.coverSong,
+                          spinning: albumPlaying,
                           child: CoverArt(
                             song: album.coverSong,
                             size: coverSize,
@@ -151,7 +154,7 @@ class AlbumScreen extends ConsumerWidget {
                 children: [
                   FilledButton.icon(
                     onPressed: () => player.playSongs(list, shuffle: false),
-                    icon: const Icon(Icons.play_arrow_outlined),
+                    icon: const LpIcon(LpGlyph.play),
                     label: const Text('Riproduci'),
                   ),
                   const SizedBox(width: 12),
@@ -161,7 +164,7 @@ class AlbumScreen extends ConsumerWidget {
                       startIndex: DateTime.now().microsecond % list.length,
                       shuffle: true,
                     ),
-                    icon: const Icon(Icons.shuffle_outlined),
+                    icon: const LpIcon(LpGlyph.shuffle),
                     label: const Text('Casuale'),
                   ),
                 ],

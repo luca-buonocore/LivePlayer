@@ -177,4 +177,24 @@ void main() {
       expect([for (final e in q.entriesInOriginalOrder) e.item], items(q));
     });
   });
+
+  group('end of an album or playlist', () {
+    test('it starts again from the first song', () {
+      final atEnd = abcd.jumpTo(3);
+      expect(atEnd.onTrackCompleted(), isNull);
+      final again = atEnd.restarted(shuffled: false);
+      expect(cur(again), 'a');
+      expect(items(again), ['a', 'b', 'c', 'd']);
+    });
+
+    test('or in a new random order, not with the song just played', () {
+      for (var seed = 0; seed < 20; seed++) {
+        final again = abcd.jumpTo(3).restarted(shuffled: true, random: Random(seed));
+        expect(again.shuffle, isTrue);
+        expect(again.currentIndex, 0);
+        expect(cur(again), isNot('d'));
+        expect(items(again).toSet(), {'a', 'b', 'c', 'd'});
+      }
+    });
+  });
 }
