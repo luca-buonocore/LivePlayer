@@ -59,6 +59,13 @@ class SongsRepository {
     );
   }
 
+  /// Fills in catalog artist credits on an untouched, downloaded track.
+  /// Manual edits always win; the timestamp also lets this update sync.
+  Future<void> setCatalogArtistIfUnedited(int songId, String oldArtist, String artist) =>
+      (_db.update(_db.songs)
+            ..where((t) => t.id.equals(songId) & t.artist.equals(oldArtist) & t.updatedAt.isNull()))
+          .write(SongsCompanion(artist: Value(artist), updatedAt: Value(DateTime.now())));
+
   /// Applies a change made on another device, keeping its time (so it is
   /// not sent back as a new change).
   Future<void> applyRemote(int songId, SongsCompanion fields) =>

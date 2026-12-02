@@ -94,6 +94,9 @@ class FakeCatalog:
             raise OSError("catalog offline")
         return self.tracks[:limit]
 
+    def track_details(self, track_id: str) -> CatalogTrack | None:
+        return next((track for track in self.tracks if track.id == track_id), None)
+
     def search_albums(self, query: str, limit: int) -> list[CatalogAlbum]:
         if self.fail:
             raise OSError("catalog offline")

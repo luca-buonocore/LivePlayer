@@ -51,13 +51,29 @@ Future<void> showLpActions(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    showDragHandle: false,
     builder: (sheet) => SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.85),
         child: ListView(
           shrinkWrap: true,
           children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: LpColors.textSecondary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
             ListTile(
+              visualDensity: const VisualDensity(vertical: -2),
+              minVerticalPadding: 4,
               leading: cover(44),
               title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -5,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/layout.dart';
 import 'core/theme.dart';
+import 'data/db/database.dart' show Song;
 import 'features/downloads/audio_repair.dart';
+import 'features/library/artist_credits_refresh.dart';
 import 'features/library/library_screen.dart';
 import 'features/player/mini_player.dart';
 import 'features/player/player_controller.dart';
@@ -14,6 +18,7 @@ import 'features/playlists/playlists_screen.dart';
 import 'features/search/search_screen.dart';
 import 'features/siri/siri_bridge.dart';
 import 'features/sync/sync_engine.dart';
+import 'features/settings/settings.dart';
 import 'providers.dart';
 import 'widgets/lp_icons.dart';
 
@@ -68,6 +73,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.dispose();
   }
 
+  void _refreshCredits(List<Song>? songs) {
+    if (songs == null || !ref.read(settingsProvider).isServerConfigured) return;
+    unawaited(
+      refreshArtistCredits(
+        api: ref.read(apiProvider),
+        repository: ref.read(songsRepositoryProvider),
+        songs: songs,
+      ),
+    );
+  }
+
   /// Keyboard shortcuts (computer): Space plays or pauses, Ctrl+→ and Ctrl+←
   /// change song. Ignored while typing in a text field.
   bool _onKey(KeyEvent event) {
@@ -105,7 +121,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     // Keep queued song objects fresh when the library changes (e.g. edits).
     ref.listen(songsProvider, (_, next) {
       final songs = next.value;
-      if (songs != null) ref.read(playerControllerProvider.notifier).refreshSongs(songs);
+      if (songs != null) {
+        ref.read(playerControllerProvider.notifier).refreshSongs(songs);
+        _refreshCredits(songs);
+      }
+    });
+    ref.listen(settingsProvider, (_, settings) {
+      if (settings.isServerConfigured) _refreshCredits(ref.read(songsProvider).value);
     });
     // Library sync with the other devices of the account (kept alive here).
     if (ref.read(syncAutoStartProvider)) {

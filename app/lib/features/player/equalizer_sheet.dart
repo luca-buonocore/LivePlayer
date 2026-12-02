@@ -84,7 +84,7 @@ class _EqualizerPanel extends ConsumerWidget {
   }
 }
 
-/// A rotary knob, like an amplifier's: drag up (or right) to turn it up,
+/// A rotary knob, like an amplifier's: drag down (or right) to turn it up,
 /// double tap to put it back to 0. The value is in dB.
 class Knob extends StatefulWidget {
   const Knob({
@@ -117,7 +117,9 @@ class _KnobState extends State<Knob> {
 
   void _drag(DragUpdateDetails d) {
     final from = _dragging ?? widget.value;
-    final delta = (d.delta.dx - d.delta.dy) / _travel * (widget.max - widget.min);
+    // A downward or rightward finger movement turns the knob clockwise and
+    // increases the level. This also matches the natural touch direction on iOS.
+    final delta = (d.delta.dx + d.delta.dy) / _travel * (widget.max - widget.min);
     final next = (from + delta).clamp(widget.min, widget.max);
     // A small click when crossing 0, like a knob with a centre detent.
     if (from.sign != next.sign && next.abs() < 1) HapticFeedback.selectionClick();

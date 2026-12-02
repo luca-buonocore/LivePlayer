@@ -46,6 +46,7 @@ class CatalogTrack:
     title: str
     artist: str
     duration_sec: int | None
+    contributors: tuple[str, ...] = ()
     album_id: str | None = None
     album_title: str | None = None
     artwork_url: str | None = None
@@ -78,6 +79,8 @@ class CatalogArtist:
 
 class CatalogClient(Protocol):
     def search_tracks(self, query: str, limit: int) -> list[CatalogTrack]: ...
+
+    def track_details(self, track_id: str) -> CatalogTrack | None: ...
 
     def album(self, album_id: str) -> CatalogAlbum | None: ...
 
@@ -125,11 +128,19 @@ class DeezerClient:
     @staticmethod
     def _track(item: dict[str, Any], album: dict[str, Any] | None = None) -> CatalogTrack:
         album = album or item.get("album") or {}
+        contributors = tuple(
+            dict.fromkeys(
+                contributor.get("name", "").strip()
+                for contributor in item.get("contributors") or []
+                if isinstance(contributor, dict) and isinstance(contributor.get("name"), str) and contributor.get("name")
+            )
+        )
         return CatalogTrack(
             id=str(item["id"]),
             title=item.get("title") or "",
             artist=(item.get("artist") or {}).get("name") or "",
             duration_sec=item.get("duration") or None,
+            contributors=contributors,
             album_id=str(album["id"]) if album.get("id") else None,
             album_title=album.get("title"),
             artwork_url=album.get("cover_xl") or album.get("cover_big"),
@@ -138,6 +149,10 @@ class DeezerClient:
     def search_tracks(self, query: str, limit: int) -> list[CatalogTrack]:
         data = self._get("search", {"q": query, "limit": limit})
         return [self._track(i) for i in data.get("data") or [] if i.get("type") == "track"]
+
+    def track_details(self, track_id: str) -> CatalogTrack | None:
+        data = self._get(f"track/{track_id}")
+        return self._track(data) if data.get("id") else None
 
     def search_albums(self, query: str, limit: int) -> list[CatalogAlbum]:
         data = self._get("search/album", {"q": query, "limit": limit})
@@ -360,6 +375,19 @@ def metadata_from_youtube(track: TrackInfo) -> TrackMetadata:
     )
 
 
+def _artist_credit(item: CatalogTrack, fallback: str = "") -> str:
+    names = [item.artist or fallback, *item.contributors]
+    result: list[str] = []
+    seen: set[str] = set()
+    for name in names:
+        cleaned = clean_artist(name).strip()
+        key = normalize(cleaned)
+        if cleaned and key not in seen:
+            seen.add(key)
+            result.append(cleaned)
+    return ", ".join(result)
+
+
 def metadata_from_catalog(
     track: TrackInfo, item: CatalogTrack, album: CatalogAlbum | None
 ) -> TrackMetadata:
@@ -371,7 +399,7 @@ def metadata_from_catalog(
     return TrackMetadata(
         videoId=track.videoId,
         title=item.title or track.title,
-        artist=item.artist or track.artist,
+        artist=_artist_credit(item, track.artist),
         rawTitle=track.title,
         durationSec=track.durationSec,
         album=item.album_title,
@@ -490,6 +518,10 @@ class MetadataService:
         try:
             item = self._find_in_catalog(fallback)
             if item is not None:
+                try:
+                    item = self._with_contributors(item)
+                except Exception as exc:
+                    log.warning("Deezer credits lookup failed for %r: %s", item.title, exc)
                 album = self._catalog_album(item.album_id) if item.album_id else None
                 result = metadata_from_catalog(track, item, album)
         except Exception as exc:  # catalog down: YouTube data is still fine
@@ -497,6 +529,14 @@ class MetadataService:
             return fallback  # do not cache: retry next time
         self._metadata[track.videoId] = result
         return result
+
+    def _with_contributors(self, item: CatalogTrack) -> CatalogTrack:
+        if item.contributors:
+            return item
+        details = self._catalog.track_details(item.id)
+        if details is None or not details.contributors:
+            return item
+        return details
 
     def _find_in_catalog(self, meta: TrackMetadata) -> CatalogTrack | None:
         bare = search_query(meta.title)
@@ -571,7 +611,12 @@ class MetadataService:
 
         def resolve(indexed: tuple[int, CatalogTrack]) -> AlbumTrack:
             index, item = indexed
+            try:
+                item = self._with_contributors(item)
+            except Exception as exc:
+                log.warning("Deezer credits lookup failed for %r: %s", item.title, exc)
             artist = item.artist or catalog_album.artist
+            credited_artists = _artist_credit(item, artist)
             match = None
             query = f"{artist} {search_query(item.title)}"
             try:
@@ -593,7 +638,7 @@ class MetadataService:
             return AlbumTrack(
                 trackNumber=index + 1,
                 title=item.title,
-                artist=artist,
+                artist=credited_artists,
                 durationSec=item.duration_sec,
                 videoId=match.videoId if match else None,
                 youtubeTitle=match.title if match else None,
