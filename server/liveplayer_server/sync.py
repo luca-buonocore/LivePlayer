@@ -51,6 +51,7 @@ class SyncSong(BaseModel):
     title: str = Field(default="", max_length=500)
     artist: str = Field(default="", max_length=500)
     album: str | None = Field(default=None, max_length=500)
+    albumArtist: str | None = Field(default=None, max_length=500)
     albumId: str | None = Field(default=None, max_length=32)
     trackNumber: int | None = None
     year: int | None = None
@@ -135,7 +136,10 @@ def _merge(table: dict[str, dict[str, Any]], incoming: dict[str, BaseModel], rev
         current = table.get(key)
         if current is not None and item.updatedAt <= current["updatedAt"]:
             continue  # the server already has this change or a newer one
-        table[key] = {**item.model_dump(), "rev": rev}
+        data = item.model_dump()
+        if current is not None and data.get("albumArtist") is None:
+            data["albumArtist"] = current.get("albumArtist")
+        table[key] = {**data, "rev": rev}
         changed = True
     return changed
 

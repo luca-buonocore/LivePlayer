@@ -433,6 +433,7 @@ class SyncEngine extends Notifier<SyncStatus> {
     'title': s.title,
     'artist': s.artist,
     'album': s.album,
+    if (s.albumArtist != null) 'albumArtist': s.albumArtist,
     'albumId': s.albumId,
     'trackNumber': s.trackNumber,
     'year': s.year,
@@ -618,6 +619,7 @@ class SyncEngine extends Notifier<SyncStatus> {
         title != s.title ||
         artist != s.artist ||
         str('album') != s.album ||
+        (item['albumArtist'] is String && item['albumArtist'] != s.albumArtist) ||
         str('albumId') != s.albumId ||
         number('trackNumber') != s.trackNumber ||
         number('year') != s.year ||
@@ -630,6 +632,9 @@ class SyncEngine extends Notifier<SyncStatus> {
       title: Value(title),
       artist: Value(artist),
       album: Value(str('album')),
+      albumArtist: item['albumArtist'] is String
+          ? Value(item['albumArtist'] as String)
+          : const Value.absent(),
       albumId: Value(str('albumId')),
       trackNumber: Value(number('trackNumber')),
       year: Value(number('year')),
@@ -653,6 +658,7 @@ class SyncEngine extends Notifier<SyncStatus> {
       rawTitle: (item['sourceTitle'] as String?) ?? title,
       durationSec: durationMs == null ? null : durationMs ~/ 1000,
       album: item['album'] as String?,
+      albumArtist: item['albumArtist'] as String?,
       albumId: item['albumId'] as String?,
       trackNumber: (item['trackNumber'] as num?)?.toInt(),
       year: (item['year'] as num?)?.toInt(),

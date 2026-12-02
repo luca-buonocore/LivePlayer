@@ -22,6 +22,9 @@ class Songs extends Table {
 
   TextColumn get album => text().nullable()();
 
+  /// Primary artist credited on the album, separate from track featuring credits.
+  TextColumn get albumArtist => text().nullable()();
+
   /// Catalog album id (Deezer), used to group songs and share the cover.
   TextColumn get albumId => text().nullable()();
   IntColumn get trackNumber => integer().nullable()();

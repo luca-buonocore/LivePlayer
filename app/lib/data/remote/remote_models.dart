@@ -39,6 +39,7 @@ class TrackMetadata {
     required this.rawTitle,
     this.durationSec,
     this.album,
+    this.albumArtist,
     this.albumId,
     this.trackNumber,
     this.trackCount,
@@ -56,6 +57,7 @@ class TrackMetadata {
     rawTitle: _str(j['rawTitle']) ?? _str(j['title']) ?? '',
     durationSec: _int(j['durationSec']),
     album: _str(j['album']),
+    albumArtist: _str(j['albumArtist']),
     albumId: _str(j['albumId']),
     trackNumber: _int(j['trackNumber']),
     trackCount: _int(j['trackCount']),
@@ -74,6 +76,7 @@ class TrackMetadata {
     rawTitle: t.youtubeTitle ?? t.title,
     durationSec: t.durationSec,
     album: album.name,
+    albumArtist: album.artist,
     albumId: album.albumId,
     trackNumber: t.trackNumber,
     trackCount: album.trackCount,
@@ -92,6 +95,7 @@ class TrackMetadata {
   final String rawTitle;
   final int? durationSec;
   final String? album;
+  final String? albumArtist;
   final String? albumId;
   final int? trackNumber;
   final int? trackCount;
@@ -115,6 +119,7 @@ class TrackMetadata {
     rawTitle: rawTitle,
     durationSec: durationSec,
     album: album,
+    albumArtist: albumArtist,
     albumId: albumId,
     trackNumber: trackNumber,
     trackCount: trackCount,

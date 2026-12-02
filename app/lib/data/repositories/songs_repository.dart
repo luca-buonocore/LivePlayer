@@ -54,6 +54,7 @@ class SongsRepository {
         artist: Value(artist),
         album: Value(album),
         albumId: album == current.album ? const Value.absent() : const Value(null),
+        albumArtist: album == current.album ? const Value.absent() : const Value(null),
         updatedAt: Value(DateTime.now()),
       ),
     );
@@ -62,8 +63,15 @@ class SongsRepository {
   /// Adds missing catalog credits only while the artist is still the catalog primary.
   /// A different artist value is treated as a user edit and is left untouched.
   Future<void> setCatalogArtistIfUnedited(int songId, String oldArtist, String artist) =>
-      (_db.update(_db.songs)..where((t) => t.id.equals(songId) & t.artist.equals(oldArtist)))
-          .write(SongsCompanion(artist: Value(artist), updatedAt: Value(DateTime.now())));
+      (_db.update(_db.songs)..where((t) => t.id.equals(songId) & t.artist.equals(oldArtist))).write(
+        SongsCompanion(artist: Value(artist), updatedAt: Value(DateTime.now())),
+      );
+
+  /// Stores the catalog album credit once, without replacing track-level artists.
+  Future<void> setCatalogAlbumArtistIfMissing(int songId, String albumArtist) =>
+      (_db.update(_db.songs)..where((t) => t.id.equals(songId) & t.albumArtist.isNull())).write(
+        SongsCompanion(albumArtist: Value(albumArtist), updatedAt: Value(DateTime.now())),
+      );
 
   /// Applies a change made on another device, keeping its time (so it is
   /// not sent back as a new change).

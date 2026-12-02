@@ -7,7 +7,7 @@ import '../../data/db/database.dart';
 import '../../data/remote/lp_api.dart';
 import '../../data/repositories/songs_repository.dart';
 
-const _checkedPrefix = 'artist_credits_checked_v2.';
+const _checkedPrefix = 'artist_credits_checked_v3.';
 var _refreshing = false;
 
 /// Adds catalog featuring credits to older downloaded songs in the background.
@@ -37,6 +37,9 @@ Future<void> refreshArtistCredits({
             final metadata = await api.metadata(id);
             if (!metadata.creditsResolved) return;
             final mainArtist = metadata.mainArtist?.trim();
+            if (metadata.albumArtist case final albumArtist? when albumArtist.trim().isNotEmpty) {
+              await repository.setCatalogAlbumArtistIfMissing(song.id, albumArtist.trim());
+            }
             if (metadata.matched &&
                 mainArtist != null &&
                 mainArtist.isNotEmpty &&

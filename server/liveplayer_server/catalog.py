@@ -412,6 +412,7 @@ def metadata_from_catalog(
         rawTitle=track.title,
         durationSec=track.durationSec,
         album=item.album_title,
+        albumArtist=album.artist if album is not None else item.artist,
         albumId=item.album_id,
         trackNumber=track_number,
         trackCount=len(album.tracks) if album is not None else None,

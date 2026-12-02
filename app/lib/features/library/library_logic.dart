@@ -88,7 +88,24 @@ class AlbumGroup {
 
   Song get _first => songs.first;
   String get name => displayName ?? _first.album ?? '';
-  String get artist => _first.artist;
+  String get artist {
+    for (final song in songs) {
+      final catalogArtist = song.albumArtist?.trim();
+      if (catalogArtist != null && catalogArtist.isNotEmpty) return catalogArtist;
+    }
+    final counts = <String, int>{};
+    for (final song in songs) {
+      final primary = song.artist.split(',').first.trim();
+      if (primary.isNotEmpty) counts.update(primary, (count) => count + 1, ifAbsent: () => 1);
+    }
+    if (counts.isEmpty) return _first.artist;
+    final highest = counts.values.reduce((a, b) => a > b ? a : b);
+    return counts.entries
+        .where((entry) => entry.value == highest)
+        .map((entry) => entry.key)
+        .join(', ');
+  }
+
   int? get year => songs.map((s) => s.year).firstWhere((y) => y != null, orElse: () => null);
 
   /// Any song with a cover (they normally share the same file).

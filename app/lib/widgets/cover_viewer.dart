@@ -18,7 +18,7 @@ Future<void> openCoverViewer(
   required Widget Function(double side) builder,
 }) async {
   coverZoomInFlight = true;
-  await Navigator.of(context, rootNavigator: true).push(
+  await Navigator.of(context).push(
     PageRouteBuilder<void>(
       opaque: false,
       barrierDismissible: true,

@@ -265,6 +265,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
           filePath: finalRelative,
           coverPath: Value(cover),
           album: Value(meta.album),
+          albumArtist: Value(meta.albumArtist),
           albumId: Value(meta.albumId),
           trackNumber: Value(meta.trackNumber),
           year: Value(meta.year),

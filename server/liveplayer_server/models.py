@@ -50,6 +50,7 @@ class TrackMetadata(BaseModel):
     rawTitle: str
     durationSec: int | None
     album: str | None = None
+    albumArtist: str | None = None
     albumId: str | None = None
     trackNumber: int | None = None
     trackCount: int | None = None
