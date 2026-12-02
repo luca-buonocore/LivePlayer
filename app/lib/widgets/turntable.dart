@@ -156,7 +156,7 @@ class HalfDiscStage extends StatelessWidget {
   static const discWidthFactor = 1.3;
 
   /// The sleeve, as a fraction of the screen width.
-  static const sleeveWidthFactor = 0.5;
+  static const sleeveWidthFactor = 0.56;
 
   /// How crooked the sleeve lies (radians).
   static const sleeveTilt = -32 * math.pi / 180;
