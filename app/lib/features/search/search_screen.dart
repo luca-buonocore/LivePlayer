@@ -608,6 +608,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return _artists.where((a) => normalizeForSearch(a.name) == key).firstOrNull;
   }
 
+  String _catalogAlbumKey(AlbumSummary album) =>
+      'id:${album.albumId}|name:${normalizeForSearch(album.name)}';
+
   /// Library albums first (they work offline), then catalog albums that are
   /// not in the library.
   List<Widget> _albumCards(List<Song> songs, {required bool fill}) {
@@ -615,7 +618,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final localKeys = {for (final a in local) a.key};
     final owned = {for (final a in groupAlbums(songs)) a.key};
     final width = fill ? null : 140.0;
-    final catalogById = {for (final r in _albums) 'id:${r.albumId}': r};
+    final catalogByKey = {for (final r in _albums) _catalogAlbumKey(r): r};
     return [
       // Library albums open from the device, at once; long press: the album
       // menu (play, queue, download the rest...).
@@ -625,7 +628,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           title: a.name,
           subtitle: [
             a.artist,
-            if (catalogById[a.key] case final r? when isIncomplete(a, r.trackCount))
+            if (catalogByKey[a.key] case final r? when isIncomplete(a, r.trackCount))
               'in parte scaricato'
             else
               'nella libreria',
@@ -638,13 +641,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           onLongPress: () => showAlbumActions(context, ref, a),
         ),
       for (final r in _albums)
-        if (!localKeys.contains('id:${r.albumId}'))
+        if (!localKeys.contains(_catalogAlbumKey(r)))
           AlbumCard(
             width: width,
             title: r.name,
             subtitle: [
               r.artist,
-              if (owned.contains('id:${r.albumId}')) 'in parte scaricato' else r.kindLabel,
+              if (owned.contains(_catalogAlbumKey(r))) 'in parte scaricato' else r.kindLabel,
             ].join(' · '),
             image: Hero(tag: 'remote-cover-${r.albumId}', child: NetImage(r.artworkUrl, size: 200)),
             onTap: () => _push(RemoteAlbumScreen(summary: r)),
