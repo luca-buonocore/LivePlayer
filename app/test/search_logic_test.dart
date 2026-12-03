@@ -38,4 +38,13 @@ void main() {
   test('title prefix matches rank first', () {
     expect(ids('one'), [5, 4]);
   });
+
+  test('same song: exactly the same title and the same main artist', () {
+    expect(songIdentity('Cupido', 'Sfera Ebbasta'), songIdentity('CUPIDO', 'Sfera Ebbasta, Shiva'));
+    expect(
+      songIdentity('Cupido', 'Sfera Ebbasta') == songIdentity('Cupido (RMX)', 'Sfera Ebbasta'),
+      isFalse,
+    );
+    expect(songIdentity('Cupido', 'Sfera Ebbasta') == songIdentity('Cupido', 'Shiva'), isFalse);
+  });
 }

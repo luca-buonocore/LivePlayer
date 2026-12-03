@@ -27,7 +27,7 @@ from .cache import AudioCache
 from .catalog import CatalogClient, DeezerClient, MetadataService
 from .pictures import ArtistPictures
 from .config import Settings
-from .models import AlbumInfo, AlbumSummary, ArtistPicture, ArtistSummary, Health, SearchResult, TrackInfo, TrackMetadata
+from .models import AlbumArtist, AlbumInfo, AlbumSummary, ArtistPicture, ArtistSummary, Health, SearchResult, TrackInfo, TrackMetadata
 from .sync import (
     COVER_ID_PATTERN,
     MAX_COVER_BYTES,
@@ -221,6 +221,15 @@ def create_app(
         except (TrackUnavailable, UpstreamError) as exc:
             raise _http_error(exc) from exc
         return await run_in_threadpool(metadata_service.metadata, track)
+
+    @app.get("/album/{album_id}/artist", response_model=AlbumArtist, dependencies=protected)
+    async def album_artist(album_id: str = PathParam(pattern=r"^\d{1,15}$")) -> AlbumArtist:
+        """Who the album is by (its main artists), without its tracklist."""
+        try:
+            artist = await run_in_threadpool(metadata_service.album_artist, album_id)
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Catalog error: {exc}") from exc
+        return AlbumArtist(artist=artist)
 
     @app.get("/album/{album_id}", response_model=AlbumInfo, dependencies=protected)
     async def album(album_id: str = PathParam(pattern=r"^\d{1,15}$")) -> AlbumInfo:

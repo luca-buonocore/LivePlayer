@@ -314,14 +314,17 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     }
   }
 
-  /// The cover already downloaded for album [albumId], whatever its format.
+  /// The cover already downloaded for album [albumId], whatever its format:
+  /// the one of this edition, else the one saved before editions had their
+  /// own (`album_<id>`).
   static Future<String?> _existingAlbumCover(AppPaths paths, String? albumId, String? album) async {
     if (albumId == null || album == null) return null;
-    final stem = albumCoverStem(albumId, album);
-    for (final ext in const ['jpg', 'png', 'webp']) {
-      final relative = AppPaths.relative(AppPaths.coversDir, '$stem.$ext');
-      final file = File(paths.absolute(relative));
-      if (await file.exists() && await file.length() > 0) return relative;
+    for (final stem in [albumCoverStem(albumId, album), 'album_$albumId']) {
+      for (final ext in const ['jpg', 'png', 'webp']) {
+        final relative = AppPaths.relative(AppPaths.coversDir, '$stem.$ext');
+        final file = File(paths.absolute(relative));
+        if (await file.exists() && await file.length() > 0) return relative;
+      }
     }
     return null;
   }

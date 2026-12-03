@@ -63,6 +63,12 @@ class FakeLpApi implements LpApi {
   @override
   Future<String?> artistPicture(String name) async => pictures[name];
 
+  /// Album artists by album id ([albumArtist]).
+  final albumArtists = <String, String>{};
+
+  @override
+  Future<String?> albumArtist(String albumId) async => albumArtists[albumId];
+
   @override
   Future<DownloadedAudio> downloadAudio(
     String videoId,

@@ -7,12 +7,10 @@ import '../data/db/database.dart';
 import 'cover_art.dart';
 import 'vinyl_disc.dart';
 
-/// The player's record: the whole disc, almost as wide as the screen, with
-/// its sleeve (the cover) small and a little crooked behind it, bottom right,
-/// as if just put down next to it. No turntable around it.
+/// The player's record (computer): the whole disc, with the cover on its
+/// label, big. No sleeve beside it.
 ///
-/// [width] is the room across; [disc] the diameter of the record (the stage
-/// is [heightFactor] times as tall).
+/// [width] is the room across; [disc] the diameter of the record.
 class RecordStage extends StatelessWidget {
   const RecordStage({
     super.key,
@@ -29,20 +27,12 @@ class RecordStage extends StatelessWidget {
   final bool playing;
   final Object? heroTag;
 
-  /// The sleeve, as a fraction of the record.
-  static const sleeveFraction = 0.46;
+  /// The cover on the label: a little more than on the small records, so on
+  /// this big one the black ring does not swallow it.
+  static const labelFraction = 0.8;
 
-  /// The center cover label is slightly larger on the desktop player.
-  static const labelFraction = 0.39;
-
-  /// Where the sleeve's centre is, from the record's, in diameters.
-  static const sleeveAt = Offset(0.35, 0.36);
-
-  /// How crooked the sleeve lies (radians, anticlockwise).
-  static const sleeveTilt = -8 * math.pi / 180;
-
-  /// The stage is a little taller than the record, for the sleeve below.
-  static const heightFactor = 1.1;
+  /// The stage is as tall as the record.
+  static const heightFactor = 1.0;
 
   /// The record diameter for a stage of [width] with [maxHeight] of room.
   static double discFor(double width, double maxHeight) =>
@@ -50,16 +40,6 @@ class RecordStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = disc * heightFactor;
-    final sleeve = disc * sleeveFraction;
-    // The record a little left of the middle, so the sleeve shows on the
-    // right; the sleeve never past the screen edge.
-    final discCenter = Offset(width / 2 - disc * 0.04, disc / 2);
-    final sleeveCenter = Offset(
-      math.min(discCenter.dx + disc * sleeveAt.dx, width - 4 - sleeve * 0.55),
-      discCenter.dy + disc * sleeveAt.dy,
-    );
-    // The desktop disc gets a slightly larger circular cover label.
     final record = VinylDisc(
       song: song,
       size: disc,
@@ -68,73 +48,41 @@ class RecordStage extends StatelessWidget {
     );
     return SizedBox(
       width: width,
-      height: height,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // The record sits beneath the sleeve, with its shadow.
-          Positioned(
-            left: discCenter.dx - disc / 2,
-            top: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    blurRadius: 30,
-                    offset: const Offset(8, 6),
+      height: disc * heightFactor,
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.55),
+                blurRadius: 30,
+                offset: const Offset(8, 6),
+              ),
+            ],
+          ),
+          child: heroTag == null
+              ? record
+              : Hero(
+                  tag: heroTag!,
+                  // The mini player shows the cover on the whole record:
+                  // it shrinks to the label along the flight.
+                  flightShuttleBuilder: (_, animation, _, _, _) => AnimatedBuilder(
+                    animation: animation,
+                    builder: (context, _) => VinylDisc(
+                      song: song,
+                      size: disc,
+                      spinning: playing,
+                      labelFraction: lerpDouble(
+                        VinylDisc.fullPicture,
+                        labelFraction,
+                        animation.value,
+                      )!,
+                    ),
                   ),
-                ],
-              ),
-              child: heroTag == null
-                  ? record
-                  : Hero(
-                      tag: heroTag!,
-                      // The mini player shows the cover on the whole record:
-                      // it shrinks to the label along the flight.
-                      flightShuttleBuilder: (_, animation, _, _, _) => AnimatedBuilder(
-                        animation: animation,
-                        builder: (context, _) => VinylDisc(
-                          song: song,
-                          size: disc,
-                          spinning: playing,
-                          labelFraction: lerpDouble(
-                            VinylDisc.fullPicture,
-                            labelFraction,
-                            animation.value,
-                          )!,
-                        ),
-                      ),
-                      child: record,
-                    ),
-            ),
-          ),
-          // The sleeve sits on top of the record, put down crooked.
-          Positioned(
-            left: sleeveCenter.dx - sleeve / 2,
-            top: sleeveCenter.dy - sleeve / 2,
-            child: Transform.rotate(
-              angle: sleeveTilt,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+                  child: record,
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: CoverArt(song: song, size: sleeve, radius: 0),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

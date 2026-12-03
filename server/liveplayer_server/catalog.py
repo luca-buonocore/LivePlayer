@@ -239,7 +239,7 @@ class DeezerClient:
         return CatalogAlbum(
             id=str(data["id"]),
             title=data.get("title") or "",
-            artist=(data.get("artist") or {}).get("name") or "",
+            artist=album_artists(data),
             year=int(date[:4]) if date[:4].isdigit() else None,
             artwork_url=data.get("cover_xl") or data.get("cover_big"),
             record_type=data.get("record_type"),
@@ -255,6 +255,21 @@ class _QuotaExceeded(Exception):
 # --------------------------------------------------------------------------
 # Pure helpers
 # --------------------------------------------------------------------------
+
+
+def album_artists(data: dict[str, Any]) -> str:
+    """The artists of an album: its main contributors ("Drake, 21 Savage"
+    for a joint album), never the guests of a track. The album's own artist
+    first; just that one when the catalog lists no contributors."""
+    main = ((data.get("artist") or {}).get("name") or "").strip()
+    names = [main] if main else []
+    for c in data.get("contributors") or []:
+        if not isinstance(c, dict) or c.get("role") != "Main":
+            continue
+        name = (c.get("name") or "").strip()
+        if name and all(normalize(name) != normalize(n) for n in names):
+            names.append(name)
+    return ", ".join(names)
 
 
 def _label_key(label: str) -> str:
@@ -519,6 +534,12 @@ class MetadataService:
         if album_id not in self._catalog_albums:
             self._catalog_albums[album_id] = self._catalog.album(album_id)
         return self._catalog_albums[album_id]
+
+    def album_artist(self, album_id: str) -> str | None:
+        """The artists of an album (catalog only, no YouTube): one name, or
+        the main ones of a joint album ("Drake, 21 Savage")."""
+        album = self._catalog_album(album_id)
+        return album.artist or None if album is not None else None
 
     def metadata(self, track: TrackInfo) -> TrackMetadata:
         cached = self._metadata.get(track.videoId)

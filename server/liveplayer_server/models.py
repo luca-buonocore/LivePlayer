@@ -71,6 +71,10 @@ class AlbumTrack(BaseModel):
     creditsResolved: bool = False
 
 
+class AlbumArtist(BaseModel):
+    artist: str | None = None
+
+
 class AlbumInfo(BaseModel):
     albumId: str
     name: str

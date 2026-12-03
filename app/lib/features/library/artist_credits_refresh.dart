@@ -12,6 +12,10 @@ import '../search/search_logic.dart';
 import 'library_logic.dart';
 
 const _checkedPrefix = 'artist_credits_checked_v4.';
+
+/// Albums whose artists were asked to the catalog (a joint album such as
+/// "Her Loss" is by "Drake, 21 Savage"). v1: once per album.
+const _albumCheckedPrefix = 'album_artist_checked_v1.';
 var _refreshing = false;
 
 /// Adds catalog featuring credits to older downloaded songs in the background.
@@ -30,8 +34,10 @@ Future<void> refreshArtistCredits({
     final pending = [
       for (final song in songs)
         if (song.youtubeId case final id?)
-          if (prefs.getBool('$_checkedPrefix$id') != true || _needsCoverRepair(song)) song,
+          if (prefs.getBool('$_checkedPrefix$id') != true || _needsCoverRepair(paths, song)) song,
     ];
+
+    await _refreshAlbumArtists(api, repository, prefs, songs);
 
     for (var start = 0; start < pending.length; start += 3) {
       final batch = pending.skip(start).take(3);
@@ -71,13 +77,44 @@ Future<void> refreshArtistCredits({
   }
 }
 
+/// Asks the catalog once who each album of the library is by, and puts it on
+/// its songs: the album artist is the album's, never a track's guests.
+Future<void> _refreshAlbumArtists(
+  LpApi api,
+  SongsRepository repository,
+  SharedPreferences prefs,
+  List<Song> songs,
+) async {
+  final albumIds = <String>{
+    for (final song in songs)
+      if (song.albumId case final id? when prefs.getBool('$_albumCheckedPrefix$id') != true) id,
+  };
+  for (final id in albumIds) {
+    try {
+      final artist = (await api.albumArtist(id))?.trim();
+      if (artist != null && artist.isNotEmpty) await repository.setAlbumArtistOf(id, artist);
+      await prefs.setBool('$_albumCheckedPrefix$id', true);
+    } catch (error) {
+      debugPrint('Album artist refresh failed for $id: $error');
+      return; // server unreachable: try again on the next change
+    }
+  }
+}
+
 bool _isLegacyCover(String? path, String albumId) =>
     path != null && path.startsWith('covers/album_$albumId.');
 
-bool _needsCoverRepair(Song song) {
+/// No cover file where the song says (deleted, or never fully downloaded).
+bool _coverMissing(AppPaths paths, String? path) {
+  if (path == null) return true;
+  final file = File(paths.absolute(path));
+  return !file.existsSync() || file.lengthSync() == 0;
+}
+
+bool _needsCoverRepair(AppPaths paths, Song song) {
   if (song.albumId != null &&
       song.album != null &&
-      (song.coverPath == null || _isLegacyCover(song.coverPath, song.albumId!))) {
+      (_coverMissing(paths, song.coverPath) || _isLegacyCover(song.coverPath, song.albumId!))) {
     return true;
   }
   return otherAlbumsOf(song).any(
@@ -99,7 +136,7 @@ Future<void> _repairCovers(
   final songAlbum = song.album;
   if (songAlbumId != null &&
       songAlbum != null &&
-      (song.coverPath == null || _isLegacyCover(song.coverPath, songAlbumId))) {
+      (_coverMissing(paths, song.coverPath) || _isLegacyCover(song.coverPath, songAlbumId))) {
     final artwork = song.artworkUrl ?? metadataArtwork;
     final path = await _saveEditionCover(api, paths, songAlbumId, songAlbum, artwork);
     if (path != null && path != song.coverPath) await repository.setCatalogCover(song.id, path);

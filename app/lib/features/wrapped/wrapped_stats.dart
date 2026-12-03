@@ -112,11 +112,23 @@ WrappedStats? computeWrapped(
   final ofYear = plays.where((p) => p.playedAt.year == year).toList();
   if (ofYear.isEmpty) return null;
   final byId = {for (final s in library) s.id: s};
+  // When the played song is no longer in the library under that id (deleted
+  // and downloaded again, moved to another edition), a song with the same
+  // title and artist, or of the same album, still gives the cover.
+  final byName = <String, Song>{};
+  final byAlbum = <String, Song>{};
+  for (final s in library) {
+    byName.putIfAbsent(songIdentity(s.title, s.artist), () => s);
+    if (s.album case final album? when album.isNotEmpty && s.coverPath != null) {
+      byAlbum.putIfAbsent(normalizeForSearch(album), () => s);
+    }
+  }
+  Song? songOf(Play p) => byId[p.songId] ?? byName[songIdentity(p.title, p.artist)];
 
   // Songs: by library id, or by title and artist once deleted.
   String songKey(Play p) => p.songId != null && byId.containsKey(p.songId)
       ? 'id:${p.songId}'
-      : 'name:${normalizeForSearch('${p.artist} ${p.title}')}';
+      : 'name:${songIdentity(p.title, p.artist)}';
   final songs = <String, ({Play first, int plays, int ms})>{};
   final artists = <String, ({String name, int plays, int ms})>{};
   final albums = <String, ({String name, String artist, int plays, int ms, Song? song})>{};
@@ -130,23 +142,25 @@ WrappedStats? computeWrapped(
     final s = songs[k];
     songs[k] = (first: s?.first ?? p, plays: (s?.plays ?? 0) + 1, ms: (s?.ms ?? 0) + p.listenedMs);
 
-    final ak = normalizeForSearch(p.artist);
+    // By main artist: a featuring does not make another artist.
+    final main = mainArtistOf(p.artist);
+    final ak = normalizeForSearch(main);
     final a = artists[ak];
     artists[ak] = (
-      name: a?.name ?? p.artist,
+      name: a?.name ?? main,
       plays: (a?.plays ?? 0) + 1,
       ms: (a?.ms ?? 0) + p.listenedMs,
     );
 
     if (p.album case final album? when album.isNotEmpty) {
-      final lk = normalizeForSearch('$album ${p.artist}');
+      final lk = normalizeForSearch('$album $main');
       final l = albums[lk];
       albums[lk] = (
         name: l?.name ?? album,
-        artist: l?.artist ?? p.artist,
+        artist: l?.artist ?? main,
         plays: (l?.plays ?? 0) + 1,
         ms: (l?.ms ?? 0) + p.listenedMs,
-        song: l?.song ?? byId[p.songId],
+        song: l?.song ?? songOf(p) ?? byAlbum[normalizeForSearch(album)],
       );
     }
 
@@ -161,7 +175,7 @@ WrappedStats? computeWrapped(
             (s) => WrappedSong(
               title: s.first.title,
               artist: s.first.artist,
-              song: byId[s.first.songId],
+              song: songOf(s.first),
               plays: s.plays,
               ms: s.ms,
             ),
@@ -170,7 +184,7 @@ WrappedStats? computeWrapped(
         ..sort((a, b) => b.plays != a.plays ? b.plays - a.plays : b.ms - a.ms);
 
   Song? coverOf(String artistKey) => topSongs
-      .where((s) => s.song != null && normalizeForSearch(s.artist) == artistKey)
+      .where((s) => s.song != null && normalizeForSearch(mainArtistOf(s.artist)) == artistKey)
       .firstOrNull
       ?.song;
   final topArtists =

@@ -21,7 +21,7 @@ String? albumKey(Song song) {
   if (album == null || album.trim().isEmpty) return null;
   final exactName = normalizeForSearch(album);
   if (song.albumId != null) return 'id:${song.albumId}|name:$exactName';
-  return 'name:$exactName|${normalizeForSearch(song.artist)}';
+  return 'name:$exactName|${normalizeForSearch(mainArtistOf(song.artist))}';
 }
 
 /// Track order inside an album: track number, then title.
@@ -89,22 +89,35 @@ class AlbumGroup {
 
   Song get _first => songs.first;
   String get name => displayName ?? _first.album ?? '';
+
+  /// The artist of the album: one name, never the featuring of a track
+  /// (an intro with a guest does not make the album a duet). The catalog's
+  /// album artist most of its songs carry, else the main artist of most of
+  /// its songs; a tie goes to the one of the earlier track.
   String get artist {
-    for (final song in songs) {
-      final catalogArtist = song.albumArtist?.trim();
-      if (catalogArtist != null && catalogArtist.isNotEmpty) return catalogArtist;
+    String? mostCommon(Iterable<String?> names) {
+      final counts = <String, int>{};
+      final display = <String, String>{};
+      for (final name in names) {
+        final n = name?.trim();
+        if (n == null || n.isEmpty) continue;
+        final key = normalizeForSearch(n);
+        display.putIfAbsent(key, () => n);
+        counts.update(key, (c) => c + 1, ifAbsent: () => 1);
+      }
+      if (counts.isEmpty) return null;
+      // Songs are in track order and Dart maps keep insertion order: on a
+      // tie the first one found wins.
+      var best = counts.keys.first;
+      for (final e in counts.entries) {
+        if (e.value > counts[best]!) best = e.key;
+      }
+      return display[best];
     }
-    final counts = <String, int>{};
-    for (final song in songs) {
-      final primary = song.artist.split(',').first.trim();
-      if (primary.isNotEmpty) counts.update(primary, (count) => count + 1, ifAbsent: () => 1);
-    }
-    if (counts.isEmpty) return _first.artist;
-    final highest = counts.values.reduce((a, b) => a > b ? a : b);
-    return counts.entries
-        .where((entry) => entry.value == highest)
-        .map((entry) => entry.key)
-        .join(', ');
+
+    return mostCommon(songs.map((s) => s.albumArtist)) ??
+        mostCommon(songs.map((s) => mainArtistOf(s.artist))) ??
+        mainArtistOf(_first.artist);
   }
 
   int? get year => songs.map((s) => s.year).firstWhere((y) => y != null, orElse: () => null);
@@ -171,13 +184,17 @@ class ArtistGroup {
   Song get coverSong => songs.firstWhere((s) => s.coverPath != null, orElse: () => songs.first);
 }
 
-/// Artists in the library (by exact name, accent/case-insensitive).
+/// Artists in the library (by exact name, accent/case-insensitive). A song
+/// with a featuring is under each of its artists, never under the
+/// "Lazza, Sfera Ebbasta" pair.
 List<ArtistGroup> groupArtists(List<Song> songs) {
-  final groups = <String, List<Song>>{};
+  final groups = <String, (String, List<Song>)>{};
   for (final s in songs) {
-    groups.putIfAbsent(normalizeForSearch(s.artist), () => []).add(s);
+    for (final name in creditedArtists(s.artist)) {
+      groups.putIfAbsent(normalizeForSearch(name), () => (name, [])).$2.add(s);
+    }
   }
-  final artists = [for (final g in groups.values) ArtistGroup(g.first.artist, g)];
+  final artists = [for (final (name, list) in groups.values) ArtistGroup(name, list)];
   artists.sort((a, b) => _compareText(a.name, b.name));
   return artists;
 }
@@ -301,16 +318,26 @@ class AlbumLink {
     return albumId == null || otherId == null || albumId == otherId;
   }
 
-  /// [song] as a track of this album.
+  /// [song] as a track of this album. Until this album's own cover is on the
+  /// device, the song's cover stands in for it.
   Song applyTo(Song song) => song.copyWith(
     album: Value(album),
     albumId: Value(albumId),
     albumArtist: Value(albumArtist),
     trackNumber: Value(trackNumber),
     year: Value(year ?? song.year),
-    coverPath: Value(coverPath),
-    artworkUrl: Value(artworkUrl),
+    coverPath: Value(coverPath ?? song.coverPath),
+    artworkUrl: Value(artworkUrl ?? song.artworkUrl),
   );
+}
+
+/// [fresh] (the song as the library has it now) on the same album as [old]:
+/// a song played from one of its other albums keeps that album's cover and
+/// track number when the library changes.
+Song sameEdition(Song old, Song fresh) {
+  if (old.album == fresh.album && old.albumId == fresh.albumId) return fresh;
+  final link = otherAlbumsOf(fresh).where((l) => l.isAlbum(old.album, old.albumId)).firstOrNull;
+  return link == null ? fresh : link.applyTo(fresh);
 }
 
 List<AlbumLink> otherAlbumsOf(Song song) => decodeAlbumLinks(song.otherAlbums);

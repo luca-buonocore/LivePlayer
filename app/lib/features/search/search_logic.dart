@@ -39,10 +39,22 @@ String normalizeForSearch(String input) {
   return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
-/// Identity of a song for duplicate detection: same title and same artist,
-/// ignoring case, accents and extra spaces.
+/// Every artist credited on a song: the catalog writes them as
+/// "Lazza, Sfera Ebbasta" (the main artist first, then the featuring).
+List<String> creditedArtists(String artist) => [
+  for (final name in artist.split(','))
+    if (name.trim().isNotEmpty) name.trim(),
+];
+
+/// The main artist of a song: the first one credited. "Lazza, Sfera Ebbasta"
+/// is a song of Lazza, like "Lazza" before its featuring was known.
+String mainArtistOf(String artist) => creditedArtists(artist).firstOrNull ?? artist.trim();
+
+/// Identity of a song for duplicate detection: exactly the same title and the
+/// same main artist, ignoring case, accents and extra spaces. "Cupido" and
+/// "Cupido (RMX)" are two songs.
 String songIdentity(String title, String artist) =>
-    '${normalizeForSearch(title)}|${normalizeForSearch(artist)}';
+    '${normalizeForSearch(title)}|${normalizeForSearch(mainArtistOf(artist))}';
 
 /// Song identity for downloads and sync is title + artist. Album edition
 /// identity is handled separately by [albumKey].

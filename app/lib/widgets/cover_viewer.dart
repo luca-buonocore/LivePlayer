@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/layout.dart';
+
 /// True while a cover is zoomed in, or flying in or out of the zoom. A Hero
 /// with its own flight (the album sleeve, which pulls its record out) flies
 /// as a plain cover then: see [AlbumCoverHero].
@@ -18,7 +20,9 @@ Future<void> openCoverViewer(
   required Widget Function(double side) builder,
 }) async {
   coverZoomInFlight = true;
-  await Navigator.of(context).push(
+  // Phone: over the whole screen, so the cover sits in its middle. Computer:
+  // over the page it was opened from (the side bar and player bar stay clear).
+  await Navigator.of(context, rootNavigator: !isWideLayout(context)).push(
     PageRouteBuilder<void>(
       opaque: false,
       barrierDismissible: true,

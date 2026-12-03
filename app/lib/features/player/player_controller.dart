@@ -266,9 +266,20 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
   /// Keeps the song objects in the queue up to date (e.g. after a rename).
   void refreshSongs(List<Song> songs) {
     final byId = {for (final s in songs) s.id: s};
-    if (state.entries.every((e) => identical(byId[e.item.id], e.item))) return;
+    final entries = [
+      for (final e in state.entries)
+        QueueEntry(e.id, switch (byId[e.item.id]) {
+          final fresh? => sameEdition(e.item, fresh),
+          null => e.item,
+        }),
+    ];
+    var changed = false;
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].item != state.entries[i].item) changed = true;
+    }
+    if (!changed) return;
     state = QueueState<Song>(
-      entries: [for (final e in state.entries) QueueEntry(e.id, byId[e.item.id] ?? e.item)],
+      entries: entries,
       originalOrder: state.originalOrder,
       currentIndex: state.currentIndex,
       shuffle: state.shuffle,

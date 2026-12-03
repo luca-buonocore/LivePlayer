@@ -165,4 +165,92 @@ void main() {
     expect(addAlbumLink(linked, const AlbumLink(album: 'Rockstar', albumId: '1')), isNull);
     expect(addAlbumLink(linked, const AlbumLink(album: 'X', albumId: '1')), isNotNull);
   });
+
+  test('a song played from its other album keeps that album when the library changes', () {
+    final s = song(
+      1,
+      'Cupido',
+      album: 'SIRIO',
+      albumId: '7',
+    ).copyWith(coverPath: const Value('a.jpg'));
+    final linked = s.copyWith(
+      otherAlbums: Value(
+        encodeAlbumLinks([
+          const AlbumLink(album: 'SIRIO (Concertos)', albumId: '8', coverPath: 'b.jpg'),
+        ]),
+      ),
+    );
+    final played = otherAlbumsOf(linked).single.applyTo(linked);
+    final fresh = linked.copyWith(durationMs: const Value(1000));
+    final kept = sameEdition(played, fresh);
+    expect(kept.album, 'SIRIO (Concertos)');
+    expect(kept.coverPath, 'b.jpg');
+    expect(kept.durationMs, 1000);
+    expect(sameEdition(linked, fresh).coverPath, 'a.jpg');
+  });
+
+  test('a featuring puts the song under each artist, never under the pair', () {
+    final artists = groupArtists([
+      song(1, 'A', artist: 'Lazza'),
+      song(2, 'B', artist: 'Lazza, Sfera Ebbasta'),
+    ]);
+    expect([for (final a in artists) a.name], ['Lazza', 'Sfera Ebbasta']);
+    expect(artists.first.songs, hasLength(2));
+  });
+
+  test('album artist: one name, never the featuring of the intro', () {
+    AlbumGroup album(List<Song> songs) => groupAlbums(songs).single;
+    expect(
+      album([
+        song(
+          1,
+          'Intro',
+          artist: 'tha Supreme, Mara Sattei',
+          album: '23 6451',
+          albumId: '1',
+          track: 1,
+        ),
+        song(2, 'B', artist: 'tha Supreme', album: '23 6451', albumId: '1', track: 2),
+      ]).artist,
+      'tha Supreme',
+    );
+    // A tie: the artist of the first track, alone.
+    expect(
+      album([
+        song(1, 'A', artist: 'Drake, 21 Savage', album: 'Her Loss', albumId: '2', track: 1),
+        song(2, 'B', artist: '21 Savage', album: 'Her Loss', albumId: '2', track: 2),
+      ]).artist,
+      'Drake',
+    );
+    // The catalog album artist most songs carry wins over a stray one.
+    expect(
+      album([
+        song(
+          1,
+          'A',
+          artist: 'Jul',
+          album: 'R',
+          albumId: '3',
+          track: 1,
+        ).copyWith(albumArtist: const Value('LJK')),
+        song(
+          2,
+          'B',
+          artist: 'Jul',
+          album: 'R',
+          albumId: '3',
+          track: 2,
+        ).copyWith(albumArtist: const Value('Jul')),
+        song(
+          3,
+          'C',
+          artist: 'Jul',
+          album: 'R',
+          albumId: '3',
+          track: 3,
+        ).copyWith(albumArtist: const Value('Jul')),
+      ]).artist,
+      'Jul',
+    );
+  });
 }

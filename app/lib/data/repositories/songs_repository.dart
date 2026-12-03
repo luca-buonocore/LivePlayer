@@ -68,6 +68,14 @@ class SongsRepository {
       );
 
   /// Stores the catalog album credit once, without replacing track-level artists.
+  /// Every song of catalog album [albumId] is by [albumArtist] (the album,
+  /// not the track: its guests are not in it).
+  Future<void> setAlbumArtistOf(String albumId, String albumArtist) =>
+      (_db.update(_db.songs)..where(
+            (t) => t.albumId.equals(albumId) & t.albumArtist.equalsNullable(albumArtist).not(),
+          ))
+          .write(SongsCompanion(albumArtist: Value(albumArtist), updatedAt: Value(DateTime.now())));
+
   Future<void> setCatalogAlbumArtistIfMissing(int songId, String albumArtist) =>
       (_db.update(_db.songs)..where((t) => t.id.equals(songId) & t.albumArtist.isNull())).write(
         SongsCompanion(albumArtist: Value(albumArtist), updatedAt: Value(DateTime.now())),

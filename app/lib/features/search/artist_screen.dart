@@ -85,7 +85,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
     final key = normalizeForSearch(widget.name);
     final mine = [
       for (final s in songs)
-        if (normalizeForSearch(s.artist) == key) s,
+        if (creditedArtists(s.artist).any((a) => normalizeForSearch(a) == key)) s,
     ];
     final myAlbums = groupAlbums(mine);
     final myAlbumsByKey = {for (final a in myAlbums) a.key: a};

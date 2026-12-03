@@ -249,3 +249,18 @@ def test_album_track_falls_back_to_youtube_music(catalog):
     assert [t.videoId for t in service.album("600").tracks] == ["audio000001"]
     without = MetadataService(catalog, lambda q, n: [video])
     assert [t.videoId for t in without.album("600").tracks] == [None]
+
+
+def test_album_artists_are_the_main_contributors_only():
+    from liveplayer_server.catalog import album_artists
+
+    joint = {
+        "artist": {"name": "Drake"},
+        "contributors": [
+            {"name": "Drake", "role": "Main"},
+            {"name": "21 Savage", "role": "Main"},
+            {"name": "Travis Scott", "role": "Featured"},
+        ],
+    }
+    assert album_artists(joint) == "Drake, 21 Savage"
+    assert album_artists({"artist": {"name": "Jul"}}) == "Jul"
