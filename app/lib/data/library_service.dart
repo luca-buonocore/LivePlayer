@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/app_paths.dart';
 import '../core/strings.dart';
+import '../features/library/library_logic.dart';
 import '../features/player/audio_engine.dart';
 import 'db/database.dart';
 import 'repositories/songs_repository.dart';
@@ -56,8 +57,82 @@ class LibraryService {
     if (cover != null && !coverShared) await _deleteQuietly(_paths.absolute(cover));
   }
 
-  /// Deletes several songs (e.g. a whole album). Shared covers are removed
-  /// with the last song that uses them.
+  /// Removes one album membership. A song shared with another edition is
+  /// retained and promoted to that edition instead of being deleted.
+  Future<List<Song>> deleteAlbum(
+    AlbumGroup album, {
+    Future<void> Function(Song song)? beforeDelete,
+  }) async {
+    final deleted = <Song>[];
+    final seen = <int>{};
+    final coversToClean = <String>{};
+
+    if (album.isLoose) {
+      for (final song in album.songs) {
+        if (!seen.add(song.id)) continue;
+        await beforeDelete?.call(song);
+        await deleteSong(song);
+        deleted.add(song);
+      }
+      return deleted;
+    }
+
+    for (final displayed in album.songs) {
+      if (!seen.add(displayed.id)) continue;
+      final song = await _songs.getById(displayed.id);
+      if (song == null) continue;
+      final links = otherAlbumsOf(song);
+
+      if (albumKey(song) == album.key) {
+        final remaining = links.where((link) => albumKey(link.applyTo(song)) != album.key).toList();
+        if (remaining.length < links.length) {
+          for (final link in links) {
+            if (albumKey(link.applyTo(song)) == album.key && link.coverPath != null) {
+              coversToClean.add(link.coverPath!);
+            }
+          }
+        }
+        coversToClean.addAll([if (song.coverPath != null) song.coverPath!]);
+        if (remaining.isEmpty) {
+          await beforeDelete?.call(song);
+          await deleteSong(song);
+          deleted.add(song);
+        } else {
+          final promoted = remaining.removeAt(0);
+          await _songs.moveSongToAlbum(
+            songId: song.id,
+            album: promoted.album,
+            albumId: promoted.albumId,
+            albumArtist: promoted.albumArtist,
+            trackNumber: promoted.trackNumber,
+            year: promoted.year ?? song.year,
+            artworkUrl: promoted.artworkUrl,
+            coverPath: promoted.coverPath,
+            otherAlbums: encodeAlbumLinks(remaining),
+          );
+        }
+      } else {
+        final remaining = links.where((link) => albumKey(link.applyTo(song)) != album.key).toList();
+        if (remaining.length != links.length) {
+          for (final link in links) {
+            if (albumKey(link.applyTo(song)) == album.key && link.coverPath != null) {
+              coversToClean.add(link.coverPath!);
+            }
+          }
+          await _songs.setOtherAlbums(song.id, encodeAlbumLinks(remaining));
+        }
+      }
+    }
+
+    for (final cover in coversToClean) {
+      if (!await _songs.isCoverShared(cover, exceptSongId: -1)) {
+        await _deleteQuietly(_paths.absolute(cover));
+      }
+    }
+    return deleted;
+  }
+
+  /// Deletes several songs (e.g. loose songs).
   Future<void> deleteSongs(List<Song> songs) async {
     for (final song in songs) {
       await deleteSong(song);

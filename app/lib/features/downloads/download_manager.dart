@@ -90,15 +90,9 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
   /// The library song that [meta] would duplicate: same video, or the same
   /// song uploaded again (see [SongIdentities]).
   Future<Song?> findInLibrary(TrackMetadata meta) async {
+    final identity = songIdentity(meta.title, meta.artist);
     for (final s in await ref.read(songsRepositoryProvider).getAll()) {
-      if (s.youtubeId == meta.videoId) return s;
-      if ((SongIdentities()..add(s.title, s.artist, s.album)).contains(
-        meta.title,
-        meta.artist,
-        meta.album,
-      )) {
-        return s;
-      }
+      if (s.youtubeId == meta.videoId || songIdentity(s.title, s.artist) == identity) return s;
     }
     return null;
   }
@@ -113,33 +107,29 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       for (final j in state)
         if (j.status != DownloadStatus.failed && j.status != DownloadStatus.duplicate) j.videoId,
     };
-    final songs = SongIdentities();
-    for (final s in library) {
-      songs.add(s.title, s.artist, s.album);
-    }
-    for (final j in state) {
-      if (j.status != DownloadStatus.failed && j.status != DownloadStatus.duplicate) {
-        songs.add(j.meta.title, j.meta.artist, j.meta.album);
-      }
-    }
     final byVideo = {
       for (final s in library)
         if (s.youtubeId != null) s.youtubeId!: s,
     };
+    final byIdentity = <String, Song>{for (final s in library) songIdentity(s.title, s.artist): s};
+    final identities = <String>{
+      ...byIdentity.keys,
+      for (final j in state)
+        if (j.status != DownloadStatus.failed && j.status != DownloadStatus.duplicate)
+          songIdentity(j.meta.title, j.meta.artist),
+    };
     final added = <DownloadJob>[];
     var linked = 0;
     for (final meta in tracks) {
-      // Already here on another album (the same video is track 3 of both
-      // editions): it shows in this album too, without downloading it again.
-      if (byVideo[meta.videoId] case final song? when meta.album != null) {
-        if (await _linkAlbum(song, meta)) linked++;
+      final identity = songIdentity(meta.title, meta.artist);
+      final existing = byVideo[meta.videoId] ?? byIdentity[identity];
+      if (existing != null) {
+        if (meta.album != null && await _linkAlbum(existing, meta)) linked++;
         continue;
       }
-      if (videos.contains(meta.videoId) || songs.contains(meta.title, meta.artist, meta.album)) {
-        continue;
-      }
+      if (videos.contains(meta.videoId) || identities.contains(identity)) continue;
       videos.add(meta.videoId);
-      songs.add(meta.title, meta.artist, meta.album);
+      identities.add(identity);
       added.add(DownloadJob(meta: meta, findArtwork: findArtwork));
     }
     if (added.isEmpty) return linked;
@@ -154,6 +144,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     final link = AlbumLink(
       album: meta.album!,
       albumId: meta.albumId,
+      albumArtist: meta.albumArtist,
       trackNumber: meta.trackNumber,
       year: meta.year,
       artworkUrl: meta.artworkUrl,
@@ -286,7 +277,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
   /// [meta] with the cover URL the server finds for the video, unless the
   /// album cover is already on this device. Never fails.
   Future<TrackMetadata> _withArtwork(LpApi api, AppPaths paths, TrackMetadata meta) async {
-    if (await _existingAlbumCover(paths, meta.albumId) != null) return meta;
+    if (await _existingAlbumCover(paths, meta.albumId, meta.album) != null) return meta;
     try {
       final found = (await api.metadata(meta.videoId)).artworkUrl;
       return found == null ? meta : meta.copyWithArtwork(found);
@@ -300,13 +291,16 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
   /// A missing cover never fails the download.
   Future<String?> _ensureCover(LpApi api, AppPaths paths, TrackMetadata meta) async {
     final url = meta.artworkUrl;
-    if (url == null) return _existingAlbumCover(paths, meta.albumId);
+    if (url == null) return _existingAlbumCover(paths, meta.albumId, meta.album);
     final ext = switch (Uri.tryParse(url)?.path.split('.').last.toLowerCase()) {
       'png' => 'png',
       'webp' => 'webp',
       _ => 'jpg',
     };
-    final name = meta.albumId != null ? 'album_${meta.albumId}.$ext' : 'yt_${meta.videoId}.$ext';
+    final stem = meta.albumId != null && meta.album != null
+        ? albumCoverStem(meta.albumId!, meta.album!)
+        : 'yt_${meta.videoId}';
+    final name = '$stem.$ext';
     final relative = AppPaths.relative(AppPaths.coversDir, name);
     final file = File(paths.absolute(relative));
     if (await file.exists() && await file.length() > 0) return relative;
@@ -321,10 +315,11 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
   }
 
   /// The cover already downloaded for album [albumId], whatever its format.
-  static Future<String?> _existingAlbumCover(AppPaths paths, String? albumId) async {
-    if (albumId == null) return null;
+  static Future<String?> _existingAlbumCover(AppPaths paths, String? albumId, String? album) async {
+    if (albumId == null || album == null) return null;
+    final stem = albumCoverStem(albumId, album);
     for (final ext in const ['jpg', 'png', 'webp']) {
-      final relative = AppPaths.relative(AppPaths.coversDir, 'album_$albumId.$ext');
+      final relative = AppPaths.relative(AppPaths.coversDir, '$stem.$ext');
       final file = File(paths.absolute(relative));
       if (await file.exists() && await file.length() > 0) return relative;
     }

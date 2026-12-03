@@ -102,7 +102,7 @@ void main() {
     expect(loose.name, 'Brani singoli');
     expect(titles(loose.songs), ['Singola', 'Vecchia']);
     expect(findAlbum(library, looseSongsKey)!.songs.length, 2);
-    expect(findAlbum(library, 'id:9')!.name, 'PUROSANGUE');
+    expect(findAlbum(library, 'id:9|name:purosangue')!.name, 'PUROSANGUE');
     expect(looseSongs(library.where((s) => s.album != null).toList()), isNull);
   });
 
@@ -131,7 +131,7 @@ void main() {
   test('editions with another name are other albums', () {
     final albums = groupAlbums([
       song(1, 'A', album: 'Rockstar (International Version)', albumId: '1', track: 1),
-      song(2, 'B', album: 'Rockstar', albumId: '2', track: 1, minute: 9),
+      song(2, 'B', album: 'Rockstar', albumId: '1', track: 1, minute: 9),
       song(3, 'C', album: 'Rockstar (Popstar Edition)', albumId: '3', track: 1),
       song(4, 'D', artist: 'Lazza', album: 'SIRIO', albumId: '4', track: 1),
       song(5, 'D', artist: 'Lazza', album: 'SIRIO (Concertos)', albumId: '5', track: 1),
@@ -143,19 +143,26 @@ void main() {
     final s = song(1, 'Brano 4', album: 'Rockstar (International Version)', albumId: '1', track: 5);
     final links = addAlbumLink(
       s,
-      const AlbumLink(album: 'Rockstar', albumId: '2', trackNumber: 4),
+      const AlbumLink(album: 'Rockstar', albumId: '1', trackNumber: 4),
     )!;
     final linked = s.copyWith(otherAlbums: Value(encodeAlbumLinks(links)));
     final albums = groupAlbums([
       linked,
-      song(2, 'Brano 1', album: 'Rockstar', albumId: '2', track: 1),
+      song(2, 'Brano 1', album: 'Rockstar', albumId: '1', track: 1),
     ]);
     expect(albums, hasLength(2));
-    final rockstar = albums.firstWhere((a) => a.key == 'id:2');
+    final rockstar = albums.firstWhere((a) => a.key == 'id:1|name:rockstar');
     expect([for (final s in rockstar.songs) s.trackNumber], [1, 4]);
-    expect(albums.firstWhere((a) => a.key == 'id:1').songs.single.trackNumber, 5);
+    expect(
+      albums
+          .firstWhere((a) => a.key == 'id:1|name:rockstar (international version)')
+          .songs
+          .single
+          .trackNumber,
+      5,
+    );
     // Already there: nothing to add.
-    expect(addAlbumLink(linked, const AlbumLink(album: 'Rockstar', albumId: '2')), isNull);
-    expect(addAlbumLink(linked, const AlbumLink(album: 'X', albumId: '1')), isNull);
+    expect(addAlbumLink(linked, const AlbumLink(album: 'Rockstar', albumId: '1')), isNull);
+    expect(addAlbumLink(linked, const AlbumLink(album: 'X', albumId: '1')), isNotNull);
   });
 }

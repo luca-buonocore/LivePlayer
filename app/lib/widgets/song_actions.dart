@@ -155,10 +155,9 @@ Future<bool> deleteAlbumWithConfirm(BuildContext context, WidgetRef ref, AlbumGr
   );
   if (!ok) return false;
   final player = ref.read(playerControllerProvider.notifier);
-  for (final song in album.songs) {
-    await player.removeSong(song.id);
-  }
-  await ref.read(libraryServiceProvider).deleteSongs(album.songs);
+  await ref
+      .read(libraryServiceProvider)
+      .deleteAlbum(album, beforeDelete: (song) => player.removeSong(song.id));
   if (context.mounted) {
     showSnack(context, album.isLoose ? 'Brani eliminati' : 'Album eliminato ($songs)');
   }

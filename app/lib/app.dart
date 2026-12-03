@@ -78,6 +78,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     unawaited(
       refreshArtistCredits(
         api: ref.read(apiProvider),
+        paths: ref.read(appPathsProvider),
         repository: ref.read(songsRepositoryProvider),
         songs: songs,
       ),

@@ -17,10 +17,11 @@ enum SongSort {
 
 /// Groups songs of the same album: by catalog id, else by album + artist name.
 String? albumKey(Song song) {
-  if (song.albumId != null) return 'id:${song.albumId}';
   final album = song.album;
   if (album == null || album.trim().isEmpty) return null;
-  return 'name:${normalizeForSearch(album)}|${normalizeForSearch(song.artist)}';
+  final exactName = normalizeForSearch(album);
+  if (song.albumId != null) return 'id:${song.albumId}|name:$exactName';
+  return 'name:$exactName|${normalizeForSearch(song.artist)}';
 }
 
 /// Track order inside an album: track number, then title.
@@ -152,9 +153,14 @@ AlbumGroup? looseSongs(List<Song> songs) {
 }
 
 /// Album (or the loose-songs group) with [key], if it still exists.
-AlbumGroup? findAlbum(List<Song> songs, String key) => key == looseSongsKey
-    ? looseSongs(songs)
-    : groupAlbums(songs).where((a) => a.key == key).firstOrNull;
+AlbumGroup? findAlbum(List<Song> songs, String key) {
+  if (key == looseSongsKey) return looseSongs(songs);
+  final albums = groupAlbums(songs);
+  return albums.where((a) => a.key == key).firstOrNull ??
+      (key.startsWith('id:') && !key.contains('|')
+          ? albums.where((a) => catalogAlbumId(a.key) == key.substring(3)).firstOrNull
+          : null);
+}
 
 class ArtistGroup {
   ArtistGroup(this.name, this.songs);
@@ -202,10 +208,24 @@ List<ArtistGroup> searchLocalArtists(List<Song> songs, String query) {
       .toList();
 }
 
-/// The catalog id of a library album downloaded from the online catalog
-/// (key `id:<albumId>`); null for albums grouped by name.
-String? catalogAlbumId(String albumKey) =>
-    albumKey.startsWith('id:') && albumKey.length > 3 ? albumKey.substring(3) : null;
+/// Stable, album-specific cover stem. Catalog ids alone can be shared by
+/// differently named editions, so the exact normalized name participates.
+String albumCoverStem(String albumId, String album) {
+  var hash = 0x811c9dc5;
+  for (final unit in normalizeForSearch(album).codeUnits) {
+    hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+  }
+  return 'album_${albumId}_${hash.toRadixString(16).padLeft(8, '0')}';
+}
+
+/// The catalog id of a library album downloaded from the online catalog;
+/// null for albums grouped by name.
+
+String? catalogAlbumId(String albumKey) {
+  if (!albumKey.startsWith('id:')) return null;
+  final id = albumKey.substring(3).split('|').first;
+  return id.isEmpty ? null : id;
+}
 
 /// True when the library has fewer songs of the album than the catalog lists:
 /// the online page must open, to download the rest.
@@ -225,6 +245,7 @@ class AlbumLink {
   const AlbumLink({
     required this.album,
     this.albumId,
+    this.albumArtist,
     this.trackNumber,
     this.year,
     this.artworkUrl,
@@ -234,6 +255,7 @@ class AlbumLink {
   factory AlbumLink.fromJson(Map<String, Object?> j) => AlbumLink(
     album: j['album'] as String? ?? '',
     albumId: j['albumId'] as String?,
+    albumArtist: j['albumArtist'] as String?,
     trackNumber: (j['trackNumber'] as num?)?.toInt(),
     year: (j['year'] as num?)?.toInt(),
     artworkUrl: j['artworkUrl'] as String?,
@@ -242,6 +264,7 @@ class AlbumLink {
 
   final String album;
   final String? albumId;
+  final String? albumArtist;
   final int? trackNumber;
   final int? year;
   final String? artworkUrl;
@@ -253,6 +276,7 @@ class AlbumLink {
   Map<String, Object?> toJson({bool withCover = true}) => {
     'album': album,
     if (albumId != null) 'albumId': albumId,
+    if (albumArtist != null) 'albumArtist': albumArtist,
     if (trackNumber != null) 'trackNumber': trackNumber,
     if (year != null) 'year': year,
     if (artworkUrl != null) 'artworkUrl': artworkUrl,
@@ -262,6 +286,7 @@ class AlbumLink {
   AlbumLink withCover(String? path) => AlbumLink(
     album: album,
     albumId: albumId,
+    albumArtist: albumArtist,
     trackNumber: trackNumber,
     year: year,
     artworkUrl: artworkUrl,
@@ -269,14 +294,18 @@ class AlbumLink {
   );
 
   /// Same album: same catalog id, else same name.
-  bool isAlbum(String? otherAlbum, String? otherId) => albumId != null && otherId != null
-      ? albumId == otherId
-      : otherAlbum != null && normalizeForSearch(otherAlbum) == normalizeForSearch(album);
+  bool isAlbum(String? otherAlbum, String? otherId) {
+    if (otherAlbum == null || normalizeForSearch(otherAlbum) != normalizeForSearch(album)) {
+      return false;
+    }
+    return albumId == null || otherId == null || albumId == otherId;
+  }
 
   /// [song] as a track of this album.
   Song applyTo(Song song) => song.copyWith(
     album: Value(album),
     albumId: Value(albumId),
+    albumArtist: Value(albumArtist),
     trackNumber: Value(trackNumber),
     year: Value(year ?? song.year),
     coverPath: Value(coverPath),

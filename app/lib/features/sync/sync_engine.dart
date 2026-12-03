@@ -547,7 +547,24 @@ class SyncEngine extends Notifier<SyncStatus> {
       }
       final s = local.find(id);
       if (s != null) {
-        if (s.youtubeId == id && _sec(at) > _sec(_ms(s.updatedAt ?? s.addedAt))) {
+        if (s.youtubeId != id) {
+          final meta = _trackMetadata(id, item);
+          if (meta.album case final album? when album.isNotEmpty) {
+            final link = AlbumLink(
+              album: album,
+              albumId: meta.albumId,
+              albumArtist: meta.albumArtist,
+              trackNumber: meta.trackNumber,
+              year: meta.year,
+              artworkUrl: meta.artworkUrl,
+              coverPath: await _downloadLinkedAlbumCover(api, meta),
+            );
+            final links = addAlbumLink(s, link);
+            if (links != null) {
+              await songsRepo.setOtherAlbums(s.id, encodeAlbumLinks(links));
+            }
+          }
+        } else if (_sec(at) > _sec(_ms(s.updatedAt ?? s.addedAt))) {
           final change = _songChange(s, item, at);
           if (change != null) await songsRepo.applyRemote(s.id, change);
         } else if (s.youtubeId == id && s.updatedAt == null) {
@@ -602,6 +619,32 @@ class SyncEngine extends Notifier<SyncStatus> {
     ];
     if (tracks.isEmpty) return 0;
     return manager.enqueueAll(tracks, findArtwork: true);
+  }
+
+  Future<String?> _downloadLinkedAlbumCover(LpApi api, TrackMetadata meta) async {
+    final albumId = meta.albumId;
+    final album = meta.album;
+    final url = meta.artworkUrl;
+    if (albumId == null || album == null || url == null) return null;
+    final ext = switch (Uri.tryParse(url)?.path.split('.').last.toLowerCase()) {
+      'png' => 'png',
+      'webp' => 'webp',
+      _ => 'jpg',
+    };
+    final relative = AppPaths.relative(
+      AppPaths.coversDir,
+      '${albumCoverStem(albumId, album)}.$ext',
+    );
+    final file = File(ref.read(appPathsProvider).absolute(relative));
+    try {
+      if (!await file.exists() || await file.length() == 0) {
+        await api.downloadImage(url, file);
+      }
+      return relative;
+    } catch (error) {
+      debugPrint('Linked album cover download failed for $album: $error');
+      return null;
+    }
   }
 
   /// A video YouTube no longer has: do not retry it every few minutes.
@@ -758,8 +801,7 @@ class SyncEngine extends Notifier<SyncStatus> {
 }
 
 /// Finds the local copy of a song of the account: same video, or the same
-/// song downloaded from another upload (same title, artist and album; see
-/// [SongIdentities]).
+/// track title and artist, regardless of which album edition contains it.
 class _LocalIndex {
   _LocalIndex(List<Song> songs, this._mirror)
     : byYoutubeId = {
@@ -779,13 +821,9 @@ class _LocalIndex {
     if (item == null || item['deleted'] == true) return null;
     final title = (item['title'] as String?) ?? '';
     final artist = (item['artist'] as String?) ?? '';
-    final album = item['album'] as String?;
     final key = songIdentity(title, artist);
     for (final s in _songs) {
-      if (songIdentity(s.title, s.artist) == key &&
-          (SongIdentities()..add(s.title, s.artist, s.album)).contains(title, artist, album)) {
-        return s;
-      }
+      if (songIdentity(s.title, s.artist) == key) return s;
     }
     return null;
   }

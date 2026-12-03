@@ -65,7 +65,7 @@ void main() {
     expect(song.year, 2026);
     expect(song.durationMs, 200000);
     expect(song.filePath, 'songs/yt_aaaaaaaaaaa.m4a');
-    expect(song.coverPath, 'covers/album_500.jpg');
+    expect(song.coverPath, startsWith('covers/album_500_'));
     expect(File('${root.path}/songs/yt_aaaaaaaaaaa.m4a').lengthSync(), 1000);
     expect(File('${root.path}/songs/yt_aaaaaaaaaaa.part').existsSync(), isFalse);
   });
@@ -73,7 +73,9 @@ void main() {
   test('songs of the same album share one cover file', () async {
     await manager().enqueueAll([meta('aaaaaaaaaaa'), meta('bbbbbbbbbbb', track: 2)]);
     await settle();
-    expect({for (final s in await songs()) s.coverPath}, {'covers/album_500.jpg'});
+    final coverPaths = {for (final s in await songs()) s.coverPath};
+    expect(coverPaths, hasLength(1));
+    expect(coverPaths.single, startsWith('covers/album_500_'));
     expect(api.imageCalls, 1);
   });
 
@@ -126,23 +128,45 @@ void main() {
     expect([for (final j in jobs()) j.videoId], ['ccccccccccc']);
   });
 
-  TrackMetadata named(String videoId, String title, String artist) => TrackMetadata(
+  TrackMetadata named(
+    String videoId,
+    String title,
+    String artist, {
+    String? album,
+    String? albumId,
+  }) => TrackMetadata(
     videoId: videoId,
     title: title,
     artist: artist,
     rawTitle: '$artist - $title (Official Video)',
+    album: album,
+    albumId: albumId,
   );
 
   test('same title and artist from another video is blocked', () async {
-    await manager().enqueue(named('aaaaaaaaaaa', 'Moonlight', 'Sfera Ebbasta'));
+    await manager().enqueue(
+      named(
+        'aaaaaaaaaaa',
+        'Moonlight',
+        'Sfera Ebbasta',
+        album: 'Rockstar International',
+        albumId: '1',
+      ),
+    );
     await settle();
 
-    final other = named('zzzzzzzzzzz', '  MOONLIGHT ', 'sfera  ebbasta');
+    final other = named(
+      'zzzzzzzzzzz',
+      '  MOONLIGHT ',
+      'sfera  ebbasta',
+      album: 'Rockstar',
+      albumId: '1',
+    );
     expect(await manager().findInLibrary(other), isNotNull);
-    expect(await manager().enqueue(other), isFalse);
-    // Same title, other artist: a different song.
+    expect(await manager().enqueueAll([other]), 1); // linked to the edition, no second file
     expect(await manager().findInLibrary(named('yyyyyyyyyyy', 'Moonlight', 'Altro')), isNull);
     expect(api.downloadCalls, ['aaaaaaaaaaa']);
+    expect((await songs()), hasLength(1));
   });
 
   test('duplicates inside one album batch are queued once', () async {
@@ -204,11 +228,11 @@ void main() {
 
       final all = await songs();
       expect(all, hasLength(3));
-      final edition = findAlbum(all, 'id:600')!;
+      final edition = findAlbum(all, 'id:600|name:disco (altra edizione)')!;
       expect([for (final s in edition.songs) s.title], ['Brano ccccccccccc', 'Brano aaaaaaaaaaa']);
       expect(edition.songs.last.trackNumber, 3);
       // Still in its first album, at its place there.
-      expect(findAlbum(all, 'id:500')!.songs.first.title, 'Brano aaaaaaaaaaa');
+      expect(findAlbum(all, 'id:500|name:disco')!.songs.first.title, 'Brano aaaaaaaaaaa');
 
       // Asked again: nothing new.
       expect(await manager().enqueueAll([rockstar('aaaaaaaaaaa', 3)]), 0);

@@ -44,22 +44,15 @@ String normalizeForSearch(String input) {
 String songIdentity(String title, String artist) =>
     '${normalizeForSearch(title)}|${normalizeForSearch(artist)}';
 
-/// Songs already in the library (or on the way), to skip copies: a song is
-/// the same as one we have if title and artist match and they are on the
-/// same album, or one of the two has no album (a single). "Cupido" from
-/// "SIRIO" is not "Cupido" from "SIRIO (Concertos)": another recording.
+/// Song identity for downloads and sync is title + artist. Album edition
+/// identity is handled separately by [albumKey].
 class SongIdentities {
-  final _albums = <String, Set<String?>>{};
+  final _songs = <String>{};
 
-  void add(String title, String artist, String? album) => _albums
-      .putIfAbsent(songIdentity(title, artist), () => {})
-      .add(album == null ? null : normalizeForSearch(album));
+  void add(String title, String artist, String? _) => _songs.add(songIdentity(title, artist));
 
-  bool contains(String title, String artist, String? album) {
-    final albums = _albums[songIdentity(title, artist)];
-    if (albums == null) return false;
-    return album == null || albums.contains(null) || albums.contains(normalizeForSearch(album));
-  }
+  bool contains(String title, String artist, String? _) =>
+      _songs.contains(songIdentity(title, artist));
 }
 
 /// Instant offline search over the library. Every word of [query] must

@@ -73,6 +73,12 @@ class SongsRepository {
         SongsCompanion(albumArtist: Value(albumArtist), updatedAt: Value(DateTime.now())),
       );
 
+  /// Repoints a legacy/shared catalog cover to its edition-specific file.
+  Future<void> setCatalogCover(int songId, String coverPath) =>
+      (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(
+        SongsCompanion(coverPath: Value(coverPath), updatedAt: Value(DateTime.now())),
+      );
+
   /// Applies a change made on another device, keeping its time (so it is
   /// not sent back as a new change).
   Future<void> applyRemote(int songId, SongsCompanion fields) =>
@@ -92,6 +98,31 @@ class SongsRepository {
       (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(
         SongsCompanion(otherAlbums: Value(otherAlbums), updatedAt: Value(DateTime.now())),
       );
+
+  /// Makes a linked edition the song's primary album while preserving the audio row.
+  Future<void> moveSongToAlbum({
+    required int songId,
+    required String album,
+    required String? albumId,
+    required String? albumArtist,
+    required int? trackNumber,
+    required int? year,
+    required String? artworkUrl,
+    required String? coverPath,
+    required String? otherAlbums,
+  }) => (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(
+    SongsCompanion(
+      album: Value(album),
+      albumId: Value(albumId),
+      albumArtist: Value(albumArtist),
+      trackNumber: Value(trackNumber),
+      year: Value(year),
+      artworkUrl: Value(artworkUrl),
+      coverPath: Value(coverPath),
+      otherAlbums: Value(otherAlbums),
+      updatedAt: Value(DateTime.now()),
+    ),
+  );
 
   /// Whether a song other than [exceptSongId] uses [coverPath]
   /// (songs of the same album share the cover file, also as another album
