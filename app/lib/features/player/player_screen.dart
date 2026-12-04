@@ -137,7 +137,18 @@ void _openAlbumOf(BuildContext context, Song song, GlobalKey disc, double labelF
   } else {
     Navigator.of(context).pop();
   }
+  // Already on that album's page (opened, then the player over it): the new
+  // page takes its place, so one back leaves the album.
+  Route<dynamic>? top;
+  tabs.popUntil((r) {
+    top = r;
+    return true;
+  });
   tabs.push(albumFromPlayerRoute(AlbumScreen(albumKey: key)));
+  final previous = top;
+  if (previous != null && !previous.isFirst && AlbumScreen.shownIn[previous] == key) {
+    tabs.removeRoute(previous);
+  }
 }
 
 /// Full-screen "now playing" view.

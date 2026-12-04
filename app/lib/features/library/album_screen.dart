@@ -24,8 +24,13 @@ class AlbumScreen extends ConsumerWidget {
   const AlbumScreen({super.key, required this.albumKey});
   final String albumKey;
 
+  /// The album each route shows (to avoid the same page twice in a row).
+  static final shownIn = Expando<String>('album');
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final route = ModalRoute.of(context);
+    if (route != null) shownIn[route] = albumKey;
     final songs = ref.watch(songsProvider).value ?? const [];
     final album = findAlbum(songs, albumKey);
     if (album == null) {

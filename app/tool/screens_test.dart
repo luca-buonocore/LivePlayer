@@ -17,6 +17,7 @@ import 'package:liveplayer/data/repositories/playlists_repository.dart';
 import 'package:liveplayer/features/home/recent_plays.dart';
 import 'package:liveplayer/features/library/album_crate.dart';
 import 'package:liveplayer/features/library/album_screen.dart';
+import 'package:liveplayer/features/library/library_logic.dart';
 import 'package:liveplayer/features/library/library_view.dart';
 import 'package:liveplayer/features/player/player_controller.dart';
 import 'package:liveplayer/features/playlists/playlist_detail_screen.dart';
@@ -379,8 +380,44 @@ void main() {
       expect(find.byType(AlbumScreen), findsOneWidget);
       expect(find.byType(PlayerScreen), findsNothing);
       await tester.pump(const Duration(seconds: 3));
+      // One tap on back leaves the album.
+      await tester.tap(find.byType(BackButton));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(AlbumScreen), findsNothing);
     });
   }
+
+  // On the album's page, then the player over it, then its record: one back
+  // leaves the album (no second copy of the page under it).
+  testWidgets('disc_to_same_album', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+    await shot(
+      tester,
+      'disc_to_same_album_start',
+      ProviderScope(overrides: overrides(queue, playing: true), child: const LivePlayerApp()),
+      size: const Size(1100, 760),
+    );
+    currentTabNavigator!()!.push(
+      MaterialPageRoute<void>(builder: (_) => AlbumScreen(albumKey: albumKey(songs[4])!)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    openPlayerScreen(tester.element(find.byType(HomeShell)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byType(RecordStage));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(AlbumScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(AlbumScreen, skipOffstage: false), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
 
   testWidgets('player_open_tall', (tester) async {
     final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
