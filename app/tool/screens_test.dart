@@ -382,6 +382,29 @@ void main() {
     });
   }
 
+  testWidgets('player_open_tall', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+    await shot(
+      tester,
+      'player_open_tall_start',
+      ProviderScope(overrides: overrides(queue, playing: true), child: const LivePlayerApp()),
+      size: const Size(800, 1350),
+    );
+    openPlayerScreen(tester.element(find.byType(HomeShell)));
+    for (final ms in [0, 16, 32, 80, 160, 240, 330, 500]) {
+      await tester.pump(Duration(milliseconds: ms == 0 ? 0 : 16));
+      if (ms > 16) await tester.pump(Duration(milliseconds: ms - 32));
+      await tester.runAsync(() async {
+        final boundary =
+            tester.renderObject(find.byType(RepaintBoundary).first) as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 0.5);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('build/screens/player_open_tall_$ms.png').writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('player_playing', (tester) async {
     final queue = const QueueState<Song>().replace(songs.sublist(0, 4)).withShuffle(true);
     await shot(

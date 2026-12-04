@@ -75,16 +75,25 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
       for (final song in mine)
         if (song.youtubeId != null) song.youtubeId!: song,
     };
-    // Same title and artist on this album, or as a single (not the song of
-    // another album with the same title, e.g. a "Concertos" version).
-    final byIdentity = <String, Song>{
-      for (final song in mine) songIdentity(song.title, song.artist): song,
-    };
-    // Same video, or the same song from another upload. A video that is
-    // only on another album is not here yet: downloading it adds it to this
+    // Same video, or the same song from another upload, on this album or as
+    // a single (not the song of another album with the same title, e.g. a
+    // "Concertos" version). With known credits the guests must match too:
+    // "Bancomat" is not "Bancomat" feat. Tinie Tempah. A video that is only
+    // on another album is not here yet: downloading it adds it to this
     // album too (without downloading it again).
     Song? inLibrary(AlbumTrack t) =>
-        byYoutubeId[t.videoId] ?? byIdentity[songIdentity(t.title, t.artist)];
+        byYoutubeId[t.videoId] ??
+        mine
+            .where(
+              (song) => sameTrack(
+                song.title,
+                song.artist,
+                t.title,
+                t.artist,
+                creditsKnown: t.creditsResolved && song.albumId != null,
+              ),
+            )
+            .firstOrNull;
     final player = ref.read(playerControllerProvider.notifier);
     // Opened from the library the summary has no cover/count: the loaded
     // album fills them in.

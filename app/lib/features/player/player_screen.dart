@@ -62,7 +62,10 @@ class PlayerRoute extends PageRoute<void> {
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> _) =>
-      _HeroesOffWhileLeaving(animation: animation, child: const PlayerScreen());
+      // The controller, not [animation]: while the hero controller measures
+      // the page offstage, [animation] reads as completed and the record
+      // would fly in on its own, after the sleeve.
+      _HeroesOffWhileLeaving(animation: controller ?? animation, child: const PlayerScreen());
 
   @override
   Widget buildTransitions(

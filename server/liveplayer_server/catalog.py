@@ -453,13 +453,29 @@ _VERSIONS = (
 )
 
 
+_FEAT = re.compile(r"\b(feat\.?|ft\.?|featuring)\s", re.IGNORECASE)
+
+
 def best_youtube_match(
-    results: list[SearchResult], *, title: str, artist: str, duration_sec: int | None
+    results: list[SearchResult],
+    *,
+    title: str,
+    artist: str,
+    duration_sec: int | None,
+    guests: tuple[str, ...] | None = None,
 ) -> SearchResult | None:
+    """The YouTube upload of a catalog track. [guests]: its featured
+    artists when known (() = none): the same song with or without a guest
+    is another recording ("Bancomat" vs "Bancomat feat. Tinie Tempah" on
+    two editions of an album), told apart by the names in the title and,
+    for uploads that do not name them, by the exact length."""
     best: tuple[float, SearchResult] | None = None
     wanted = title.lower()
     for r in results:
         candidate = clean_title(clean_title(r.title, clean_artist(r.channel)), artist)
+        if guests is not None and not _FEAT.search(title):
+            # "Bancomat feat. Tinie Tempah": the guests are checked below.
+            candidate = _FEAT.split(candidate)[0].strip(" -") or candidate
         score = _title_score(candidate, title)
         if score < 0.6:
             continue
@@ -496,6 +512,17 @@ def best_youtube_match(
                 score -= 1.0
         if not own_channel and any(w in lowered for w in ("lyric", "testo")):
             score -= 0.15  # fan lyric videos: often cut or re-encoded
+        if guests is not None:
+            where = _compact(f"{r.channel} {r.title}")
+            named = [g for g in guests if _compact(g) and _compact(g) in where]
+            close = bool(duration_sec and r.durationSec and abs(r.durationSec - duration_sec) <= 2)
+            if guests:
+                if len(named) == len(guests):
+                    score += 0.4
+                elif not close:
+                    score -= 0.5  # likely the version without the guest
+            elif _FEAT.search(r.title) and not _FEAT.search(title) and not close:
+                score -= 0.5  # a version with a guest, the solo one is wanted
         if best is None or score > best[0]:
             best = (score, r)
     return best[1] if best else None
@@ -649,21 +676,30 @@ class MetadataService:
                 log.warning("Deezer credits lookup failed for %r: %s", item.title, exc)
             artist = item.artist or catalog_album.artist
             credited_artists = _artist_credit(item, artist)
+            # Known featuring: the search names them too and the match must
+            # be that version (two editions can differ just by a guest).
+            guests = (
+                tuple(n.strip() for n in credited_artists.split(",")[1:] if n.strip())
+                if item.credits_resolved
+                else None
+            )
             match = None
-            query = f"{artist} {search_query(item.title)}"
+            query = " ".join([artist, search_query(item.title), *(guests or ())])
             try:
                 match = best_youtube_match(
-                    self._search(query, 6),
+                    self._search(query, 8),
                     title=item.title,
                     artist=artist,
                     duration_sec=item.duration_sec,
+                    guests=guests,
                 )
                 if match is None and self._music_search is not None:
                     match = best_youtube_match(
-                        self._music_search(query, 6),
+                        self._music_search(query, 8),
                         title=item.title,
                         artist=artist,
                         duration_sec=item.duration_sec,
+                        guests=guests,
                     )
             except Exception as exc:
                 log.warning("YouTube search failed for %r: %s", item.title, exc)

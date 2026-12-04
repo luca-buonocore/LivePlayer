@@ -180,6 +180,23 @@ void main() {
     expect((await songs()).length, 2);
   });
 
+  test('the same title with another guest is another song', () async {
+    // Rockstar and its International edition, both from the catalog.
+    final added = await manager().enqueueAll([
+      named('aaaaaaaaaaa', 'Bancomat', 'Sfera Ebbasta', album: 'Rockstar', albumId: '1'),
+      named(
+        'bbbbbbbbbbb',
+        'Bancomat',
+        'Sfera Ebbasta, Tinie Tempah',
+        album: 'Rockstar (International Version)',
+        albumId: '2',
+      ),
+    ]);
+    expect(added, 2);
+    await settle();
+    expect(api.downloadCalls, ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+  });
+
   test('a queued song that reaches the library meanwhile is skipped', () async {
     await db
         .into(db.songs)

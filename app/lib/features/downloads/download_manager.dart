@@ -119,23 +119,31 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       for (final s in library)
         if (s.youtubeId != null) s.youtubeId!: s,
     };
-    final identities = <String>{
+    // Already queued: the same song (with the same guests, when known).
+    final queued = <TrackMetadata>[
       for (final j in state)
-        if (j.status != DownloadStatus.failed && j.status != DownloadStatus.duplicate)
-          songIdentity(j.meta.title, j.meta.artist),
-    };
+        if (j.status != DownloadStatus.failed && j.status != DownloadStatus.duplicate) j.meta,
+    ];
+    bool isQueued(TrackMetadata m) => queued.any(
+      (q) => sameTrack(
+        q.title,
+        q.artist,
+        m.title,
+        m.artist,
+        creditsKnown: q.albumId != null && m.albumId != null,
+      ),
+    );
     final added = <DownloadJob>[];
     var linked = 0;
     for (final meta in tracks) {
-      final identity = songIdentity(meta.title, meta.artist);
       final existing = byVideo[meta.videoId] ?? library.where((s) => _same(s, meta)).firstOrNull;
       if (existing != null) {
         if (meta.album != null && await _linkAlbum(existing, meta)) linked++;
         continue;
       }
-      if (videos.contains(meta.videoId) || identities.contains(identity)) continue;
+      if (videos.contains(meta.videoId) || isQueued(meta)) continue;
       videos.add(meta.videoId);
-      identities.add(identity);
+      queued.add(meta);
       added.add(DownloadJob(meta: meta, findArtwork: findArtwork));
     }
     if (added.isEmpty) return linked;
