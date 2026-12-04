@@ -92,7 +92,8 @@ class AlbumScreen extends ConsumerWidget {
                     120.0,
                     420.0,
                   );
-                  return SleeveWithRecord(
+                  final sleeve = SleeveWithRecord(
+                    albumKey: albumKey,
                     song: album.coverSong,
                     coverSize: coverSize,
                     spinning: albumPlaying,
@@ -113,6 +114,11 @@ class AlbumScreen extends ConsumerWidget {
                       ),
                     ),
                   );
+                  // On a computer the record half out makes the pair look
+                  // off to the left: a little to the right, it reads centred.
+                  return isWideLayout(context)
+                      ? Transform.translate(offset: Offset(coverSize * 0.06, 0), child: sleeve)
+                      : sleeve;
                 },
               ),
             ),

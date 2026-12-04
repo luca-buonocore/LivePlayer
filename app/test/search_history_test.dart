@@ -15,7 +15,7 @@ void main() {
     expect(addToHistory(h, '   '), h);
     final many = [for (var i = 0; i < 30; i++) 'q$i']
         .fold(<String>[], (l, q) => addToHistory(l, q));
-    expect(many.length, 20);
+    expect(many.length, 5);
     expect(many.first, 'q29');
   });
 

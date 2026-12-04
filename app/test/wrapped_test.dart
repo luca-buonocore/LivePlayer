@@ -88,6 +88,7 @@ void main() {
 
   group('computeWrapped', () {
     Play p(int id, Song s, DateTime at, int minutes) => Play(
+      synced: false,
       id: id,
       songId: s.id,
       title: s.title,
@@ -140,6 +141,7 @@ void main() {
 
     test('a deleted song still counts, by its name', () {
       final gone = Play(
+        synced: false,
         id: 1,
         songId: 99,
         title: 'Vecchia',

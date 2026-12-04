@@ -2704,6 +2704,28 @@ class $PlaysTable extends Plays with TableInfo<$PlaysTable, Play> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
+  @override
+  late final GeneratedColumn<bool> synced = GeneratedColumn<bool>(
+    'synced',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2713,6 +2735,8 @@ class $PlaysTable extends Plays with TableInfo<$PlaysTable, Play> {
     album,
     playedAt,
     listenedMs,
+    uid,
+    synced,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2773,6 +2797,18 @@ class $PlaysTable extends Plays with TableInfo<$PlaysTable, Play> {
     } else if (isInserting) {
       context.missing(_listenedMsMeta);
     }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('synced')) {
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
+    }
     return context;
   }
 
@@ -2810,6 +2846,14 @@ class $PlaysTable extends Plays with TableInfo<$PlaysTable, Play> {
         DriftSqlType.int,
         data['${effectivePrefix}listened_ms'],
       )!,
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      ),
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
     );
   }
 
@@ -2829,6 +2873,12 @@ class Play extends DataClass implements Insertable<Play> {
   final String? album;
   final DateTime playedAt;
   final int listenedMs;
+
+  /// The same listen on every device of the account (schema v9).
+  final String? uid;
+
+  /// Already on the server as it is now.
+  final bool synced;
   const Play({
     required this.id,
     this.songId,
@@ -2837,6 +2887,8 @@ class Play extends DataClass implements Insertable<Play> {
     this.album,
     required this.playedAt,
     required this.listenedMs,
+    this.uid,
+    required this.synced,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2852,6 +2904,10 @@ class Play extends DataClass implements Insertable<Play> {
     }
     map['played_at'] = Variable<DateTime>(playedAt);
     map['listened_ms'] = Variable<int>(listenedMs);
+    if (!nullToAbsent || uid != null) {
+      map['uid'] = Variable<String>(uid);
+    }
+    map['synced'] = Variable<bool>(synced);
     return map;
   }
 
@@ -2868,6 +2924,8 @@ class Play extends DataClass implements Insertable<Play> {
           : Value(album),
       playedAt: Value(playedAt),
       listenedMs: Value(listenedMs),
+      uid: uid == null && nullToAbsent ? const Value.absent() : Value(uid),
+      synced: Value(synced),
     );
   }
 
@@ -2884,6 +2942,8 @@ class Play extends DataClass implements Insertable<Play> {
       album: serializer.fromJson<String?>(json['album']),
       playedAt: serializer.fromJson<DateTime>(json['playedAt']),
       listenedMs: serializer.fromJson<int>(json['listenedMs']),
+      uid: serializer.fromJson<String?>(json['uid']),
+      synced: serializer.fromJson<bool>(json['synced']),
     );
   }
   @override
@@ -2897,6 +2957,8 @@ class Play extends DataClass implements Insertable<Play> {
       'album': serializer.toJson<String?>(album),
       'playedAt': serializer.toJson<DateTime>(playedAt),
       'listenedMs': serializer.toJson<int>(listenedMs),
+      'uid': serializer.toJson<String?>(uid),
+      'synced': serializer.toJson<bool>(synced),
     };
   }
 
@@ -2908,6 +2970,8 @@ class Play extends DataClass implements Insertable<Play> {
     Value<String?> album = const Value.absent(),
     DateTime? playedAt,
     int? listenedMs,
+    Value<String?> uid = const Value.absent(),
+    bool? synced,
   }) => Play(
     id: id ?? this.id,
     songId: songId.present ? songId.value : this.songId,
@@ -2916,6 +2980,8 @@ class Play extends DataClass implements Insertable<Play> {
     album: album.present ? album.value : this.album,
     playedAt: playedAt ?? this.playedAt,
     listenedMs: listenedMs ?? this.listenedMs,
+    uid: uid.present ? uid.value : this.uid,
+    synced: synced ?? this.synced,
   );
   Play copyWithCompanion(PlaysCompanion data) {
     return Play(
@@ -2928,6 +2994,8 @@ class Play extends DataClass implements Insertable<Play> {
       listenedMs: data.listenedMs.present
           ? data.listenedMs.value
           : this.listenedMs,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      synced: data.synced.present ? data.synced.value : this.synced,
     );
   }
 
@@ -2940,14 +3008,25 @@ class Play extends DataClass implements Insertable<Play> {
           ..write('artist: $artist, ')
           ..write('album: $album, ')
           ..write('playedAt: $playedAt, ')
-          ..write('listenedMs: $listenedMs')
+          ..write('listenedMs: $listenedMs, ')
+          ..write('uid: $uid, ')
+          ..write('synced: $synced')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, songId, title, artist, album, playedAt, listenedMs);
+  int get hashCode => Object.hash(
+    id,
+    songId,
+    title,
+    artist,
+    album,
+    playedAt,
+    listenedMs,
+    uid,
+    synced,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2958,7 +3037,9 @@ class Play extends DataClass implements Insertable<Play> {
           other.artist == this.artist &&
           other.album == this.album &&
           other.playedAt == this.playedAt &&
-          other.listenedMs == this.listenedMs);
+          other.listenedMs == this.listenedMs &&
+          other.uid == this.uid &&
+          other.synced == this.synced);
 }
 
 class PlaysCompanion extends UpdateCompanion<Play> {
@@ -2969,6 +3050,8 @@ class PlaysCompanion extends UpdateCompanion<Play> {
   final Value<String?> album;
   final Value<DateTime> playedAt;
   final Value<int> listenedMs;
+  final Value<String?> uid;
+  final Value<bool> synced;
   const PlaysCompanion({
     this.id = const Value.absent(),
     this.songId = const Value.absent(),
@@ -2977,6 +3060,8 @@ class PlaysCompanion extends UpdateCompanion<Play> {
     this.album = const Value.absent(),
     this.playedAt = const Value.absent(),
     this.listenedMs = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.synced = const Value.absent(),
   });
   PlaysCompanion.insert({
     this.id = const Value.absent(),
@@ -2986,6 +3071,8 @@ class PlaysCompanion extends UpdateCompanion<Play> {
     this.album = const Value.absent(),
     required DateTime playedAt,
     required int listenedMs,
+    this.uid = const Value.absent(),
+    this.synced = const Value.absent(),
   }) : title = Value(title),
        artist = Value(artist),
        playedAt = Value(playedAt),
@@ -2998,6 +3085,8 @@ class PlaysCompanion extends UpdateCompanion<Play> {
     Expression<String>? album,
     Expression<DateTime>? playedAt,
     Expression<int>? listenedMs,
+    Expression<String>? uid,
+    Expression<bool>? synced,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3007,6 +3096,8 @@ class PlaysCompanion extends UpdateCompanion<Play> {
       if (album != null) 'album': album,
       if (playedAt != null) 'played_at': playedAt,
       if (listenedMs != null) 'listened_ms': listenedMs,
+      if (uid != null) 'uid': uid,
+      if (synced != null) 'synced': synced,
     });
   }
 
@@ -3018,6 +3109,8 @@ class PlaysCompanion extends UpdateCompanion<Play> {
     Value<String?>? album,
     Value<DateTime>? playedAt,
     Value<int>? listenedMs,
+    Value<String?>? uid,
+    Value<bool>? synced,
   }) {
     return PlaysCompanion(
       id: id ?? this.id,
@@ -3027,6 +3120,8 @@ class PlaysCompanion extends UpdateCompanion<Play> {
       album: album ?? this.album,
       playedAt: playedAt ?? this.playedAt,
       listenedMs: listenedMs ?? this.listenedMs,
+      uid: uid ?? this.uid,
+      synced: synced ?? this.synced,
     );
   }
 
@@ -3054,6 +3149,12 @@ class PlaysCompanion extends UpdateCompanion<Play> {
     if (listenedMs.present) {
       map['listened_ms'] = Variable<int>(listenedMs.value);
     }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (synced.present) {
+      map['synced'] = Variable<bool>(synced.value);
+    }
     return map;
   }
 
@@ -3066,7 +3167,9 @@ class PlaysCompanion extends UpdateCompanion<Play> {
           ..write('artist: $artist, ')
           ..write('album: $album, ')
           ..write('playedAt: $playedAt, ')
-          ..write('listenedMs: $listenedMs')
+          ..write('listenedMs: $listenedMs, ')
+          ..write('uid: $uid, ')
+          ..write('synced: $synced')
           ..write(')'))
         .toString();
   }
@@ -5134,6 +5237,8 @@ typedef $$PlaysTableCreateCompanionBuilder = PlaysCompanion Function({
   Value<String?> album,
   required DateTime playedAt,
   required int listenedMs,
+  Value<String?> uid,
+  Value<bool> synced,
 });
 typedef $$PlaysTableUpdateCompanionBuilder = PlaysCompanion Function({
   Value<int> id,
@@ -5143,6 +5248,8 @@ typedef $$PlaysTableUpdateCompanionBuilder = PlaysCompanion Function({
   Value<String?> album,
   Value<DateTime> playedAt,
   Value<int> listenedMs,
+  Value<String?> uid,
+  Value<bool> synced,
 });
 
 class $$PlaysTableFilterComposer extends Composer<_$AppDatabase, $PlaysTable> {
@@ -5185,6 +5292,16 @@ class $$PlaysTableFilterComposer extends Composer<_$AppDatabase, $PlaysTable> {
 
   ColumnFilters<int> get listenedMs => $composableBuilder(
     column: $table.listenedMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5232,6 +5349,16 @@ class $$PlaysTableOrderingComposer
     column: $table.listenedMs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PlaysTableAnnotationComposer
@@ -5265,6 +5392,12 @@ class $$PlaysTableAnnotationComposer
     column: $table.listenedMs,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
 }
 
 class $$PlaysTableTableManager
@@ -5302,6 +5435,8 @@ class $$PlaysTableTableManager
                 Value<String?> album = const Value.absent(),
                 Value<DateTime> playedAt = const Value.absent(),
                 Value<int> listenedMs = const Value.absent(),
+                Value<String?> uid = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
               }) => PlaysCompanion(
                 id: id,
                 songId: songId,
@@ -5310,6 +5445,8 @@ class $$PlaysTableTableManager
                 album: album,
                 playedAt: playedAt,
                 listenedMs: listenedMs,
+                uid: uid,
+                synced: synced,
               ),
           createCompanionCallback:
               ({
@@ -5320,6 +5457,8 @@ class $$PlaysTableTableManager
                 Value<String?> album = const Value.absent(),
                 required DateTime playedAt,
                 required int listenedMs,
+                Value<String?> uid = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
               }) => PlaysCompanion.insert(
                 id: id,
                 songId: songId,
@@ -5328,6 +5467,8 @@ class $$PlaysTableTableManager
                 album: album,
                 playedAt: playedAt,
                 listenedMs: listenedMs,
+                uid: uid,
+                synced: synced,
               ),
           withReferenceMapper: (p0) => p0
               .map(

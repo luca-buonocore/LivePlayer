@@ -3,8 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/layout.dart';
 import '../../core/theme.dart';
+import '../../data/remote/failover_api.dart';
 import '../../data/remote/lp_api.dart';
 import '../downloads/download_flow.dart';
+import '../server/local_server.dart';
+import '../server/this_pc_section.dart';
 import '../sync/account_section.dart';
 import 'settings.dart';
 
@@ -20,6 +23,9 @@ enum _Check { idle, running, ok, failed }
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final TextEditingController _url;
   late final TextEditingController _key;
+
+  /// The other PCs with the server (the first address keeps the library).
+  late final TextEditingController _others;
   bool _showKey = false;
   _Check _check = _Check.idle;
   String _checkMessage = '';
@@ -28,26 +34,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void initState() {
     super.initState();
     final s = ref.read(settingsProvider);
-    _url = TextEditingController(text: s.serverUrl);
+    _url = TextEditingController();
+    _others = TextEditingController();
+    _showServers(s.serverUrl);
     _key = TextEditingController(text: s.apiKey);
   }
 
   @override
   void dispose() {
     _url.dispose();
+    _others.dispose();
     _key.dispose();
     super.dispose();
   }
 
+  void _showServers(String saved) {
+    final list = serverList(saved);
+    _url.text = list.firstOrNull ?? '';
+    _others.text = list.skip(1).join('\n');
+  }
+
+  String get _servers => '${_url.text} ${_others.text}';
+
   bool get _dirty {
     final s = ref.read(settingsProvider);
-    return HttpLpApi.normalizeBaseUrl(_url.text) != s.serverUrl || _key.text.trim() != s.apiKey;
+    return serverList(_servers).join(', ') != s.serverUrl || _key.text.trim() != s.apiKey;
   }
 
   Future<void> _saveAndTest() async {
     FocusScope.of(context).unfocus();
-    await ref.read(settingsProvider.notifier).setServer(_url.text, _key.text);
-    _url.text = ref.read(settingsProvider).serverUrl;
+    await ref.read(settingsProvider.notifier).setServer(_servers, _key.text);
+    _showServers(ref.read(settingsProvider).serverUrl);
     setState(() => _check = _Check.running);
     try {
       await ref.read(apiProvider).checkConnection();
@@ -99,6 +116,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             TextField(
+              controller: _others,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              minLines: 1,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Altri PC con LivePlayer (facoltativo)',
+                helperText:
+                    'Uno per riga. Se il primo è spento, ricerca e download passano da '
+                    'uno di questi. La libreria resta sul primo.',
+                helperMaxLines: 3,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            TextField(
               controller: _key,
               obscureText: !_showKey,
               autocorrect: false,
@@ -128,6 +161,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Expanded(child: _CheckResult(_check, _checkMessage)),
               ],
             ),
+            if (LocalServer.installed) ...[
+              const SizedBox(height: 28),
+              const _Header('Questo PC'),
+              ThisPcSection(
+                onKeyCreated: () {
+                  final s = ref.read(settingsProvider);
+                  setState(() {
+                    _showServers(s.serverUrl);
+                    _key.text = s.apiKey;
+                    _showKey = true;
+                  });
+                },
+              ),
+            ],
             const SizedBox(height: 28),
             const _Header('Riproduzione'),
             const Text(

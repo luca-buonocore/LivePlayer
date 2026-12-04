@@ -1,0 +1,115 @@
+LIVEPLAYER - COME INSTALLARLO
+=============================
+
+LivePlayer e' un lettore musicale: cerchi una canzone o un album, lui la
+scarica e poi la ascolti anche offline, sul PC e sull'iPhone.
+
+Non c'e' nessun server su internet: fa tutto il tuo PC. Quando il PC e'
+acceso (basta che sia acceso, LivePlayer puo' anche essere chiuso), anche
+l'iPhone puo' cercare e scaricare musica, da casa o da fuori.
+Con il PC spento la musica gia' scaricata si sente lo stesso; cerca e
+scarica di nuovo appena il PC si riaccende.
+
+
+COSA SERVE
+----------
+- Un PC con Windows 10 o 11 (64 bit).
+- Facoltativo: un iPhone.
+- Facoltativo: un secondo PC (per esempio un portatile).
+- Tailscale (gratis): collega i tuoi dispositivi tra loro anche quando
+  non sono sulla stessa rete. https://tailscale.com/download
+- Il file di installazione: LivePlayer-Setup-1.0.0.exe
+- Per l'iPhone: il file LivePlayer.ipa e Sideloadly (gratis).
+  https://sideloadly.io
+
+
+1. TAILSCALE (sul PC e sull'iPhone)
+-----------------------------------
+1. Installa Tailscale sul PC e sull'iPhone.
+2. Entra con lo STESSO account su tutti e due (va bene un account Google).
+3. Lascia Tailscale attivo, anche sull'iPhone.
+
+
+2. IL PC
+--------
+1. Avvia LivePlayer-Setup-1.0.0.exe e vai avanti fino alla fine.
+   Se Windows dice "PC protetto da Windows", premi "Ulteriori
+   informazioni" e poi "Esegui comunque".
+2. Se Windows chiede di consentire "liveplayer-server" in rete, premi
+   CONSENTI. Senza questo l'iPhone non lo raggiunge.
+3. Apri LivePlayer, vai in Impostazioni e scorri fino a "Questo PC".
+4. Premi "Usa questo PC come server".
+5. Segnati due cose, ti servono per l'iPhone:
+   - l'indirizzo: in "Questo PC", "Indirizzo da mettere sul telefono"
+     (qualcosa come http://100.x.x.x:8787). C'e' il tasto per copiarlo.
+   - la chiave: in "Server", campo "Chiave API". Premi l'occhio per
+     vederla.
+   Non dare la chiave ad altri: chi ce l'ha puo' usare il tuo PC.
+6. In alto, in "Account", scrivi il tuo nome e premi "Accedi".
+   Tutti i tuoi dispositivi con lo stesso nome condividono libreria,
+   playlist, like e ascolti.
+
+Da adesso il server parte da solo ogni volta che accendi il PC.
+
+
+3. IL TUO ACCOUNT YOUTUBE (facoltativo, consigliato)
+---------------------------------------------------
+Senza account la maggior parte dei brani si scarica lo stesso. Alcuni
+video (limite di eta', o quando YouTube chiede "non sei un bot") vogliono
+un account. LivePlayer usa il TUO, e resta solo sul tuo PC.
+
+Meglio usare un account YouTube secondario, non quello principale.
+
+1. Nel browser del PC (Chrome o Edge) installa l'estensione
+   "Get cookies.txt LOCALLY".
+2. Vai su youtube.com ed entra con l'account.
+3. Clicca l'estensione e premi "Export": viene salvato un file .txt.
+4. In LivePlayer: Impostazioni > Questo PC > "Importa cookies.txt" e
+   scegli quel file.
+Se dopo qualche mese i download con verifica smettono di andare, rifai
+questi passi (i cookie scadono).
+
+
+4. L'IPHONE
+-----------
+1. Installa LivePlayer.ipa con Sideloadly, usando il tuo Apple ID.
+   Con un Apple ID gratuito l'app va reinstallata ogni 7 giorni
+   (Sideloadly lo fa di nuovo in un attimo, la musica resta).
+2. Sull'iPhone: Impostazioni > Generali > VPN e gestione dispositivi >
+   autorizza il tuo Apple ID.
+3. Apri LivePlayer > Impostazioni > Server:
+   - "Indirizzo del server": l'indirizzo del PC (punto 2.5).
+   - "Chiave API": la chiave del PC.
+   - Premi "Salva e prova": deve dire "Server collegato.".
+4. In "Account" scrivi lo STESSO nome del PC e premi "Accedi".
+
+
+5. UN SECONDO PC (facoltativo)
+------------------------------
+Cosi' l'iPhone scarica anche quando e' acceso solo uno dei due PC.
+
+1. Installa Tailscale (stesso account) e LivePlayer anche li'.
+2. In LivePlayer > Impostazioni > Server metti l'indirizzo del PRIMO PC
+   e la STESSA chiave, poi "Salva e prova".
+   Non premere "Usa questo PC come server": la chiave deve essere la
+   stessa del primo PC.
+3. In "Account" accedi con lo stesso nome.
+4. In "Questo PC" copia l'indirizzo del secondo PC.
+5. Sull'iPhone: Impostazioni > Server > "Altri PC con LivePlayer":
+   incolla l'indirizzo del secondo PC, poi "Salva e prova".
+
+La libreria (playlist, like, ascolti) resta sul primo PC: se e' spento,
+cerchi e scarichi passando dal secondo, e la sincronizzazione riparte
+quando il primo si riaccende.
+
+
+SE QUALCOSA NON VA
+------------------
+- "Server non raggiungibile" sull'iPhone: il PC e' acceso? Tailscale e'
+  attivo su tutti e due? Hai premuto CONSENTI sul firewall di Windows?
+  (Se no: Pannello di controllo > Windows Defender Firewall > Consenti
+  app > attiva "liveplayer-server").
+- Prima di reinstallare o aggiornare LivePlayer chiudilo.
+- I download smettono di funzionare per tutti i brani: YouTube ha
+  cambiato qualcosa. Serve la versione nuova dell'installer: chiedila a
+  chi ti ha passato LivePlayer e reinstalla (la musica resta).

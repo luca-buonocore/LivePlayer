@@ -21,6 +21,7 @@ import 'package:liveplayer/features/library/library_view.dart';
 import 'package:liveplayer/features/player/player_controller.dart';
 import 'package:liveplayer/features/playlists/playlist_detail_screen.dart';
 import 'package:liveplayer/features/playlists/playlists_screen.dart';
+import 'package:liveplayer/features/player/lyrics.dart';
 import 'package:liveplayer/features/player/player_screen.dart';
 import 'package:liveplayer/features/queue/queue_state.dart';
 import 'package:liveplayer/features/search/search_screen.dart';
@@ -29,6 +30,7 @@ import 'package:liveplayer/features/wrapped/wrapped_stats.dart';
 import 'package:liveplayer/providers.dart';
 import 'package:liveplayer/widgets/lp_icons.dart';
 import 'package:liveplayer/widgets/sleeve.dart';
+import 'package:liveplayer/widgets/turntable.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _flutterFonts = r'C:\Users\Luca\dev\flutter\bin\cache\artifacts\material_fonts';
@@ -312,8 +314,76 @@ void main() {
     await frame('album_zoom_closed');
   });
 
-  testWidgets('player_playing', (tester) async {
+  testWidgets('player_desktop_lyrics', (tester) async {
     final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    await shot(
+      tester,
+      'player_desktop_lyrics',
+      ProviderScope(
+        overrides: [
+          ...overrides(queue, playing: true),
+          lyricsProvider.overrideWith(
+            (ref, q) async => Lyrics(
+              synced: [
+                for (var i = 0; i < 24; i++)
+                  LyricLine(
+                    Duration(seconds: i * 6),
+                    [
+                      'Heaven is a lie, just give me some truth',
+                      'Cenere sulle mani, cenere nei bicchieri',
+                      'Quello che volevo non era quello che serviva',
+                      'E ricomincio da qui',
+                    ][i % 4],
+                  ),
+              ],
+            ),
+          ),
+        ],
+        child: const _Themed(child: PlayerScreen()),
+      ),
+      size: const Size(1100, 760),
+    );
+  });
+
+  // Tapping the player's record: it flies into its album's sleeve.
+  for (final (name, size, safe) in [
+    ('phone', const Size(393, 852), const EdgeInsets.only(top: 59, bottom: 34)),
+    ('desktop', const Size(1100, 760), EdgeInsets.zero),
+  ]) {
+    testWidgets('disc_to_album_$name', (tester) async {
+      final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+      await shot(
+        tester,
+        'disc_to_album_${name}_start',
+        ProviderScope(overrides: overrides(queue, playing: true), child: const LivePlayerApp()),
+        size: size,
+        safeArea: safe,
+      );
+      openPlayerScreen(tester.element(find.byType(HomeShell)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byType(name == 'phone' ? HalfDiscStage : RecordStage));
+      var elapsed = 0;
+      for (final ms in [16, 250, 500, 650, 800, 1200]) {
+        await tester.pump(Duration(milliseconds: ms - elapsed));
+        elapsed = ms;
+        await tester.runAsync(() async {
+          final boundary =
+              tester.renderObject(find.byType(RepaintBoundary).first) as RenderRepaintBoundary;
+          final image = await boundary.toImage(pixelRatio: 1);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('build/screens/disc_to_album_${name}_$ms.png')
+              .writeAsBytesSync(png!.buffer.asUint8List());
+        });
+      }
+      expect(find.byType(AlbumScreen), findsOneWidget);
+      expect(find.byType(PlayerScreen), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
+
+  testWidgets('player_playing', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4)).withShuffle(true);
     await shot(
       tester,
       'player_playing',

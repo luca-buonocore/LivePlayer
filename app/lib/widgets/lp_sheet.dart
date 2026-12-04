@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app.dart' show lastPointerDown;
 import '../core/layout.dart';
 import '../core/theme.dart';
 
@@ -138,31 +139,49 @@ Future<T?> showLpSheet<T>({
 
 /// Opens a box in the middle of the page it was asked from: the area of the
 /// records, not the whole window (the side bar and the player bar stay
-/// clear), over a dark veil. It slides up into place, like a record pulled
-/// out of its sleeve, while the veil darkens.
-Future<T?> _showBox<T>(BuildContext context, WidgetBuilder builder) => showGeneralDialog<T>(
-  context: context,
-  useRootNavigator: false,
-  barrierDismissible: true,
-  barrierLabel: 'Chiudi',
-  barrierColor: Colors.black.withValues(alpha: 0.78),
-  transitionDuration: const Duration(milliseconds: 320),
-  pageBuilder: (context, _, _) => Builder(builder: builder),
-  transitionBuilder: (context, animation, _, child) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+/// clear), over a dark veil. It grows out of the button that opened it (the
+/// last click, if just now) and settles in the middle, while the veil
+/// darkens.
+Future<T?> _showBox<T>(BuildContext context, WidgetBuilder builder) {
+  // Where the button is, as a point of the area the box opens in.
+  var origin = Alignment.center;
+  final click = lastPointerDown;
+  final area = Navigator.of(context).context.findRenderObject() as RenderBox?;
+  if (click != null &&
+      area != null &&
+      area.hasSize &&
+      DateTime.now().difference(click.time) < const Duration(seconds: 2)) {
+    final p = area.globalToLocal(click.at);
+    origin = Alignment(
+      (p.dx / area.size.width * 2 - 1).clamp(-1.0, 1.0),
+      (p.dy / area.size.height * 2 - 1).clamp(-1.0, 1.0),
     );
-    return FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.6)),
-      child: SlideTransition(
-        position: Tween(begin: const Offset(0, 0.12), end: Offset.zero).animate(curved),
-        child: child,
-      ),
-    );
-  },
-);
+  }
+  return showGeneralDialog<T>(
+    context: context,
+    useRootNavigator: false,
+    barrierDismissible: true,
+    barrierLabel: 'Chiudi',
+    barrierColor: Colors.black.withValues(alpha: 0.78),
+    transitionDuration: const Duration(milliseconds: 340),
+    pageBuilder: (context, _, _) => Builder(builder: builder),
+    transitionBuilder: (context, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.5)),
+        child: ScaleTransition(
+          alignment: origin,
+          scale: Tween(begin: 0.05, end: 1.0).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
 
 /// The box in the middle of the page: square, like the rest of the app.
 class _LpDialog extends StatelessWidget {

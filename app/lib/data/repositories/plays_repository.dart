@@ -19,12 +19,69 @@ class PlaysRepository {
           album: Value(song.album),
           playedAt: at,
           listenedMs: listenedMs,
+          uid: Value(newUid()),
         ),
       );
 
-  Future<void> setListened(int id, int listenedMs) => (_db.update(
-    _db.plays,
-  )..where((p) => p.id.equals(id))).write(PlaysCompanion(listenedMs: Value(listenedMs)));
+  Future<void> setListened(int id, int listenedMs) =>
+      (_db.update(_db.plays)..where((p) => p.id.equals(id))).write(
+        PlaysCompanion(listenedMs: Value(listenedMs), synced: const Value(false)),
+      );
+
+  // -- sync with the other devices of the account -------------------------------
+
+  /// Listens the server does not have yet (or has with less time).
+  Future<List<Play>> unsynced({int limit = 2000}) =>
+      (_db.select(_db.plays)
+            ..where((p) => p.synced.equals(false) & p.uid.isNotNull())
+            ..orderBy([(p) => OrderingTerm.asc(p.id)])
+            ..limit(limit))
+          .get();
+
+  /// [play] reached the server, unless it grew in the meantime.
+  Future<void> markSynced(Play play) =>
+      (_db.update(_db.plays)
+            ..where((p) => p.id.equals(play.id) & p.listenedMs.equals(play.listenedMs)))
+          .write(const PlaysCompanion(synced: Value(true)));
+
+  /// The server lost its data: everything goes again.
+  Future<void> markAllUnsynced() =>
+      _db.update(_db.plays).write(const PlaysCompanion(synced: Value(false)));
+
+  /// A listen from another device: added, or its time brought up to date.
+  Future<void> applyRemote({
+    required String uid,
+    required int? songId,
+    required String title,
+    required String artist,
+    required String? album,
+    required DateTime playedAt,
+    required int listenedMs,
+  }) async {
+    final current = await (_db.select(
+      _db.plays,
+    )..where((p) => p.uid.equals(uid))).getSingleOrNull();
+    if (current == null) {
+      await _db
+          .into(_db.plays)
+          .insert(
+            PlaysCompanion.insert(
+              songId: Value(songId),
+              title: title,
+              artist: artist,
+              album: Value(album),
+              playedAt: playedAt,
+              listenedMs: listenedMs,
+              uid: Value(uid),
+              synced: const Value(true),
+            ),
+          );
+    } else if (listenedMs > current.listenedMs) {
+      await (_db.update(_db.plays)..where((p) => p.id.equals(current.id))).write(
+        PlaysCompanion(listenedMs: Value(listenedMs)),
+      );
+    }
+  }
 
   /// The listens of [year], oldest first.
   Future<List<Play>> ofYear(int year) =>

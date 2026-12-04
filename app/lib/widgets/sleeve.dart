@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/db/database.dart';
 import 'cover_art.dart';
 import 'cover_viewer.dart';
+import 'disc_flight.dart';
 import 'vinyl_disc.dart';
 
 /// An album sleeve with its record half pulled out to the right; the record
@@ -11,14 +12,18 @@ import 'vinyl_disc.dart';
 /// When the page opens, the record comes out along the cover's flight (see
 /// [AlbumCoverHero]): here it shows only once the page is in place, already
 /// out, so the two never overlap.
-class SleeveWithRecord extends StatelessWidget {
+class SleeveWithRecord extends StatefulWidget {
   const SleeveWithRecord({
     super.key,
     required this.song,
     required this.coverSize,
     required this.sleeve,
     this.spinning = false,
+    this.albumKey,
   });
+
+  /// The album (for the record coming from the player: [DiscFlight]).
+  final String? albumKey;
 
   /// Any song of the album (its cover is the record label).
   final Song song;
@@ -37,32 +42,66 @@ class SleeveWithRecord extends StatelessWidget {
   static double widthFor(double coverSize) => coverSize * (1 + pulledOut);
 
   @override
+  State<SleeveWithRecord> createState() => _SleeveWithRecordState();
+}
+
+class _SleeveWithRecordState extends State<SleeveWithRecord> {
+  /// The record from the player, waiting to know where to land.
+  void _landFlight() {
+    final key = widget.albumKey;
+    if (key == null) return;
+    final flight = DiscFlight.landing(key);
+    if (flight == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = context.findRenderObject() as RenderBox?;
+      if (!mounted || box == null || !box.hasSize) return;
+      final origin = box.localToGlobal(Offset.zero);
+      final size = widget.coverSize;
+      final disc = size * SleeveWithRecord.discFraction;
+      flight.land(
+        song: widget.song,
+        sleeve: origin & Size.square(size),
+        disc: Rect.fromLTWH(
+          origin.dx + (size - disc) / 2 + size * SleeveWithRecord.pulledOut,
+          origin.dy + (size - disc) / 2,
+          disc,
+          disc,
+        ),
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final disc = coverSize * discFraction;
+    _landFlight();
+    final coverSize = widget.coverSize;
+    final disc = coverSize * SleeveWithRecord.discFraction;
     final route = ModalRoute.of(context)?.animation;
+    final record = VinylDisc(song: widget.song, size: disc, spinning: widget.spinning);
     return SizedBox(
-      width: widthFor(coverSize),
+      width: SleeveWithRecord.widthFor(coverSize),
       height: coverSize,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned(
-            left: (coverSize - disc) / 2 + coverSize * pulledOut,
+            left: (coverSize - disc) / 2 + coverSize * SleeveWithRecord.pulledOut,
             top: (coverSize - disc) / 2,
-            child: route == null
-                ? VinylDisc(song: song, size: disc, spinning: spinning)
-                : AnimatedBuilder(
-                    animation: route,
-                    // Hidden while the page comes and goes: the flying cover
-                    // carries its own record then.
-                    builder: (context, child) => Visibility.maintain(
-                      visible: route.status == AnimationStatus.completed,
-                      child: child!,
-                    ),
-                    child: VinylDisc(song: song, size: disc, spinning: spinning),
-                  ),
+            child: AnimatedBuilder(
+              animation: Listenable.merge([?route, DiscFlight.flyingTo]),
+              // Hidden while the page comes and goes (the flying cover
+              // carries its own record then) and while the player's record
+              // flies in.
+              builder: (context, child) => Visibility.maintain(
+                visible:
+                    (route == null || route.status == AnimationStatus.completed) &&
+                    (widget.albumKey == null || DiscFlight.flyingTo.value != widget.albumKey),
+                child: child!,
+              ),
+              child: record,
+            ),
           ),
-          Positioned(left: 0, top: 0, child: _SleeveShadow(child: sleeve)),
+          Positioned(left: 0, top: 0, child: _SleeveShadow(child: widget.sleeve)),
         ],
       ),
     );
@@ -176,6 +215,56 @@ class LiftRectTween extends RectTween {
     if (t >= _placed) return e;
     return Rect.lerp(up, e, Curves.easeInOut.transform((t - _lift) / (_placed - _lift)));
   }
+}
+
+/// Opens an album page from the player: the page fades in while the
+/// player's record flies into its sleeve ([DiscFlight]). The cover does not
+/// fly from the pile on the way in; going back, it returns to it.
+Route<void> albumFromPlayerRoute(Widget page) => PageRouteBuilder<void>(
+  transitionDuration: DiscFlight.duration,
+  reverseTransitionDuration: const Duration(milliseconds: 650),
+  pageBuilder: (_, animation, _) => _HeroesAfterArrival(
+    animation: animation,
+    child: EdgeSwipeBack(child: page),
+  ),
+  transitionsBuilder: (_, animation, _, child) => FadeTransition(
+    opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.45)),
+    child: child,
+  ),
+);
+
+/// No Hero flies while the page comes in; from then on they do.
+class _HeroesAfterArrival extends StatefulWidget {
+  const _HeroesAfterArrival({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  State<_HeroesAfterArrival> createState() => _HeroesAfterArrivalState();
+}
+
+class _HeroesAfterArrivalState extends State<_HeroesAfterArrival> {
+  late bool _arrived = widget.animation.status == AnimationStatus.completed;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.animation.addStatusListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.animation.removeStatusListener(_changed);
+    super.dispose();
+  }
+
+  void _changed(AnimationStatus status) {
+    if (status == AnimationStatus.completed && !_arrived) setState(() => _arrived = true);
+  }
+
+  @override
+  Widget build(BuildContext context) => HeroMode(enabled: _arrived, child: widget.child);
 }
 
 /// Opens an album page: the page fades in while the cover flies to its

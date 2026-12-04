@@ -101,8 +101,15 @@ Future<void> _refreshAlbumArtists(
   }
 }
 
-bool _isLegacyCover(String? path, String albumId) =>
-    path != null && path.startsWith('covers/album_$albumId.');
+/// The cover is not this album's own file: the old one shared by every
+/// edition, or the one of another album (e.g. the standard edition's on
+/// the international one).
+bool _isOtherCover(String? path, String albumId, String album) {
+  if (path == null) return false;
+  final name = path.split('/').last;
+  final dot = name.lastIndexOf('.');
+  return (dot < 0 ? name : name.substring(0, dot)) != albumCoverStem(albumId, album);
+}
 
 /// No cover file where the song says (deleted, or never fully downloaded).
 bool _coverMissing(AppPaths paths, String? path) {
@@ -114,14 +121,15 @@ bool _coverMissing(AppPaths paths, String? path) {
 bool _needsCoverRepair(AppPaths paths, Song song) {
   if (song.albumId != null &&
       song.album != null &&
-      (_coverMissing(paths, song.coverPath) || _isLegacyCover(song.coverPath, song.albumId!))) {
+      (_coverMissing(paths, song.coverPath) ||
+          _isOtherCover(song.coverPath, song.albumId!, song.album!))) {
     return true;
   }
   return otherAlbumsOf(song).any(
     (link) =>
         link.albumId != null &&
         link.artworkUrl != null &&
-        (link.coverPath == null || _isLegacyCover(link.coverPath, link.albumId!)),
+        (link.coverPath == null || _isOtherCover(link.coverPath, link.albumId!, link.album)),
   );
 }
 
@@ -136,7 +144,8 @@ Future<void> _repairCovers(
   final songAlbum = song.album;
   if (songAlbumId != null &&
       songAlbum != null &&
-      (_coverMissing(paths, song.coverPath) || _isLegacyCover(song.coverPath, songAlbumId))) {
+      (_coverMissing(paths, song.coverPath) ||
+          _isOtherCover(song.coverPath, songAlbumId, songAlbum))) {
     final artwork = song.artworkUrl ?? metadataArtwork;
     final path = await _saveEditionCover(api, paths, songAlbumId, songAlbum, artwork);
     if (path != null && path != song.coverPath) await repository.setCatalogCover(song.id, path);
@@ -148,7 +157,7 @@ Future<void> _repairCovers(
   for (final link in links) {
     if (link.albumId != null &&
         link.artworkUrl != null &&
-        (link.coverPath == null || _isLegacyCover(link.coverPath, link.albumId!))) {
+        (link.coverPath == null || _isOtherCover(link.coverPath, link.albumId!, link.album))) {
       final path = await _saveEditionCover(api, paths, link.albumId!, link.album, link.artworkUrl);
       if (path != null) {
         repaired.add(link.withCover(path));
@@ -168,6 +177,15 @@ Future<String?> _saveEditionCover(
   String album,
   String? url,
 ) async {
+  // Already here (downloaded for another song of the album).
+  for (final ext in const ['jpg', 'png', 'webp']) {
+    final relative = AppPaths.relative(
+      AppPaths.coversDir,
+      '${albumCoverStem(albumId, album)}.$ext',
+    );
+    final file = File(paths.absolute(relative));
+    if (await file.exists() && await file.length() > 0) return relative;
+  }
   if (url == null || url.isEmpty) return null;
   final ext = switch (Uri.tryParse(url)?.path.split('.').last.toLowerCase()) {
     'png' => 'png',

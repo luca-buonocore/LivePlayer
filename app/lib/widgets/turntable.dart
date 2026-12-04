@@ -19,6 +19,7 @@ class RecordStage extends StatelessWidget {
     required this.disc,
     required this.playing,
     this.heroTag,
+    this.discKey,
   });
 
   final Song? song;
@@ -26,6 +27,9 @@ class RecordStage extends StatelessWidget {
   final double disc;
   final bool playing;
   final Object? heroTag;
+
+  /// On the record itself (to find where it is on screen).
+  final Key? discKey;
 
   /// The cover on the label: a little more than on the small records, so on
   /// this big one the black ring does not swallow it.
@@ -41,6 +45,7 @@ class RecordStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final record = VinylDisc(
+      key: discKey,
       song: song,
       size: disc,
       spinning: playing,
@@ -99,12 +104,16 @@ class HalfDiscStage extends StatelessWidget {
     required this.playing,
     required this.caption,
     this.heroTag,
+    this.discKey,
   });
 
   final Song? song;
   final bool playing;
   final Widget caption;
   final Object? heroTag;
+
+  /// On the record itself (to find where it is on screen).
+  final Key? discKey;
 
   /// The cover on the record, as a fraction of it.
   static const labelFraction = 0.34;
@@ -129,6 +138,7 @@ class HalfDiscStage extends StatelessWidget {
       final sleeve = w * sleeveWidthFactor;
       final sleeveCenter = Offset(w * 0.92, center.dy + disc * 0.22);
       final record = VinylDisc(
+        key: discKey,
         song: song,
         size: disc,
         spinning: playing,

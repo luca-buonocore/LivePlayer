@@ -68,26 +68,82 @@ Future<bool> _hasChild(RandomAccessFile raf, int offset, int size, String wanted
   return false;
 }
 
+/// Downloads again the audio of library songs whose file is gone (the song
+/// still shows as downloaded, but there is nothing to play). Same file
+/// name, so the library, playlists and queue are untouched. One download
+/// per song at a time, whoever asks (the player, the check at start).
+class MissingAudio {
+  MissingAudio({required this.api, required this.paths});
+
+  final LpApi Function() api;
+  final AppPaths paths;
+  final _running = <String, Future<bool>>{};
+
+  Future<bool> isMissing(Song song) async => !await File(paths.absolute(song.filePath)).exists();
+
+  /// True once [song]'s file is there again.
+  Future<bool> restore(Song song) {
+    final key = song.filePath;
+    return _running[key] ??= _restore(song).whenComplete(() {
+      _running.remove(key);
+    });
+  }
+
+  Future<bool> _restore(Song song) async {
+    final file = File(paths.absolute(song.filePath));
+    if (await file.exists()) return true;
+    final videoId = song.youtubeId;
+    final api = this.api();
+    if (videoId == null || api is UnconfiguredApi) return false;
+    final part = File('${file.path}.restore');
+    try {
+      await api.downloadAudio(videoId, part);
+      await part.rename(file.path);
+      debugPrint('Missing audio: downloaded again ${song.title}');
+      return true;
+    } on Object catch (e) {
+      await AudioRepair._delete(part);
+      debugPrint('Missing audio: ${song.title} not downloaded again: $e');
+      return false;
+    }
+  }
+}
+
+/// Null in tests: there files are not checked.
+final missingAudioProvider = Provider<MissingAudio?>((ref) => null);
+
 /// Downloads again, from the server, the songs saved before the server
 /// fixed YouTube's fragmented m4a files. Same file name, so the library,
 /// playlists and queue are untouched.
 class AudioRepair {
-  AudioRepair({required this.api, required this.paths, this.skip});
+  AudioRepair({required this.api, required this.paths, this.skip, this.missing});
 
   final LpApi api;
   final AppPaths paths;
 
+  /// Fetches the files that are gone altogether.
+  final MissingAudio? missing;
+
   /// Songs not to touch now (the one playing); retried next time.
   final bool Function(Song song)? skip;
 
-  /// Returns how many songs still need fixing (0 = all done).
-  Future<int> run(List<Song> songs) async {
+  /// Returns how many songs still need fixing (0 = all done). With
+  /// [onlyMissing] only the files that are gone are looked for.
+  Future<int> run(List<Song> songs, {bool onlyMissing = false}) async {
     var left = 0;
     for (final song in songs) {
       final videoId = song.youtubeId;
-      if (videoId == null || !song.filePath.toLowerCase().endsWith('.m4a')) continue;
+      if (videoId == null) continue;
       final file = File(paths.absolute(song.filePath));
-      if (!await file.exists() || !await isFragmentedMp4(file)) continue;
+      if (!await file.exists()) {
+        if (missing == null) continue;
+        if (!await missing!.restore(song)) {
+          left++;
+        }
+        continue;
+      }
+      if (onlyMissing || !song.filePath.toLowerCase().endsWith('.m4a')) continue;
+      if (!await isFragmentedMp4(file)) continue;
       if (skip?.call(song) ?? false) {
         left++;
         continue;
@@ -122,13 +178,14 @@ class AudioRepair {
 }
 
 /// Runs [AudioRepair] a few seconds after start and when the app comes back
-/// to the foreground, until no song needs it.
+/// to the foreground: the fragmented files until none is left, the missing
+/// ones every time.
 final audioRepairProvider = Provider<void>((ref) {
   var running = false;
   var done = false;
 
   Future<void> run() async {
-    if (running || done) return;
+    if (running) return;
     final api = ref.read(apiProvider);
     if (api is UnconfiguredApi) return;
     final songs = await ref.read(songsRepositoryProvider).getAll();
@@ -140,8 +197,9 @@ final audioRepairProvider = Provider<void>((ref) {
         api: api,
         paths: ref.read(appPathsProvider),
         skip: (s) => s.id == current,
-      ).run(songs);
-      done = left == 0;
+        missing: ref.read(missingAudioProvider),
+      ).run(songs, onlyMissing: done);
+      done = done || left == 0;
     } finally {
       running = false;
     }

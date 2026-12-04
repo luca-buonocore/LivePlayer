@@ -29,3 +29,10 @@ app/ios/Flutter/flutter_export_environment.sh
 *.iml
 .DS_Store
 Thumbs.db
+
+# Standalone server for the installer (serveruild_server.ps1)
+server/build/
+server/dist/
+server/*.spec
+server/scripts/migrate.log
+server/scripts/recover.log

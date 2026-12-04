@@ -110,6 +110,60 @@ void main() {
     await db.close();
   });
 
+  test('renaming the album back puts the song in its album again', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final songs = SongsRepository(db, PlaylistsRepository(db));
+    SongsCompanion track(String title, String file) => SongsCompanion.insert(
+      title: title,
+      artist: 'Sfera Ebbasta',
+      filePath: file,
+      album: const Value('Rockstar'),
+      albumId: const Value('54852172'),
+      albumArtist: const Value('Sfera Ebbasta'),
+      coverPath: const Value('covers/rockstar.jpg'),
+    );
+    final a = await songs.insert(track('XNX', 'songs/a.m4a'));
+    await songs.insert(track('Bancomat', 'songs/b.m4a'));
+
+    await songs.updateInfo(a.id, title: 'XNX', artist: 'Sfera Ebbasta', album: 'Altro');
+    var s = (await songs.getById(a.id))!;
+    expect(s.albumId, isNull);
+
+    await songs.updateInfo(a.id, title: 'XNX', artist: 'Sfera Ebbasta', album: 'rockstar');
+    s = (await songs.getById(a.id))!;
+    expect(s.albumId, '54852172');
+    expect(s.albumArtist, 'Sfera Ebbasta');
+    expect(s.coverPath, 'covers/rockstar.jpg');
+    await db.close();
+  });
+
+  test('the version with a guest is another song', () {
+    expect(
+      sameTrack('Tran Tran', 'Sfera Ebbasta', 'Tran Tran', 'Sfera Ebbasta, Lary Over'),
+      isTrue,
+    );
+    expect(
+      sameTrack(
+        'Tran Tran',
+        'Sfera Ebbasta',
+        'Tran Tran',
+        'Sfera Ebbasta, Lary Over',
+        creditsKnown: true,
+      ),
+      isFalse,
+    );
+    expect(
+      sameTrack(
+        'Cupido',
+        'Sfera Ebbasta, Quavo, DrefGold',
+        'cupido',
+        'Sfera Ebbasta, DrefGold, Quavo',
+        creditsKnown: true,
+      ),
+      isTrue,
+    );
+  });
+
   test('migration v1 → v4 keeps songs and playlists and adds the new columns', () async {
     final db = AppDatabase(
       NativeDatabase.memory(

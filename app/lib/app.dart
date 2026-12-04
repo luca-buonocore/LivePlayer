@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
@@ -11,6 +12,7 @@ import 'data/db/database.dart' show Song;
 import 'features/downloads/audio_repair.dart';
 import 'features/library/artist_credits_refresh.dart';
 import 'features/library/library_screen.dart';
+import 'features/player/lyrics.dart' show prefetchLyrics;
 import 'features/player/mini_player.dart';
 import 'features/player/player_controller.dart';
 import 'features/player/windows_media.dart';
@@ -18,9 +20,17 @@ import 'features/playlists/playlists_screen.dart';
 import 'features/search/search_screen.dart';
 import 'features/siri/siri_bridge.dart';
 import 'features/sync/sync_engine.dart';
+import 'features/server/local_server.dart';
 import 'features/settings/settings.dart';
 import 'providers.dart';
 import 'widgets/lp_icons.dart';
+
+/// The navigator of the tab on screen (Home, Libreria, Playlist), for pages
+/// opened from over the tabs (the player opening an album).
+NavigatorState? Function()? currentTabNavigator;
+
+/// The last click or touch on the window (global position), and when.
+({Offset at, DateTime time})? lastPointerDown;
 
 class LivePlayerApp extends StatelessWidget {
   const LivePlayerApp({super.key});
@@ -35,6 +45,13 @@ class LivePlayerApp extends StatelessWidget {
       themeMode: ThemeMode.dark,
       scrollBehavior: const LpScrollBehavior(),
       home: const HomeShell(),
+      // Where the last click or touch was: the boxes on a computer grow
+      // from there (the button that opened them).
+      builder: (context, child) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (e) => lastPointerDown = (at: e.position, time: DateTime.now()),
+        child: child,
+      ),
     );
   }
 }
@@ -65,11 +82,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    currentTabNavigator = () => _navigatorKeys[_index].currentState;
   }
 
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
+    currentTabNavigator = null;
     super.dispose();
   }
 
@@ -119,6 +138,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ref.watch(siriBridgeProvider);
     // Windows' media controls (lock screen, media keys).
     ref.watch(windowsMediaProvider);
+    // Lyrics (computer player): fetched as a song starts, and the next one,
+    // so the player opens with them already there.
+    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+      ref.listen(
+        playerControllerProvider.select((q) {
+          final i = q.currentIndex;
+          return (q.current?.item, i + 1 < q.entries.length ? q.entries[i + 1].item : null);
+        }),
+        (_, songs) {
+          for (final song in [songs.$1, songs.$2]) {
+            if (song != null) prefetchLyrics(ref, song);
+          }
+        },
+      );
+    }
     // Keep queued song objects fresh when the library changes (e.g. edits).
     ref.listen(songsProvider, (_, next) {
       final songs = next.value;
@@ -135,6 +169,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ref.listen(syncEngineProvider, (_, _) {});
       // Re-download songs saved as fragmented m4a (wrong length on iOS).
       ref.listen(audioRepairProvider, (_, _) {});
+      ref.listen(localServerProvider, (_, _) {});
     }
 
     final wide = isWideLayout(context);

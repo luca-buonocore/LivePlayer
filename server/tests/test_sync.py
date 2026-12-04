@@ -131,3 +131,18 @@ def test_likes_reach_the_other_device(client):
     got = sync(client, PC)["songs"]
     assert (got["aaaaaaaaaaa"]["liked"], got["aaaaaaaaaaa"]["likedAt"]) == (True, 90)
     assert got["bbbbbbbbbbb"].get("liked") is None
+
+
+def test_plays_reach_the_other_device(client):
+    play = {"id": "play-0001", "videoId": "aaaaaaaaaaa", "title": "CENERE", "artist": "Lazza",
+            "playedAt": 1000, "listenedMs": 30000}
+    first = sync(client, PHONE, plays=[play])
+    other = sync(client, PC)
+    assert [p["id"] for p in other["plays"]] == ["play-0001"]
+
+    # Still playing: the time listened grows; a smaller one is ignored.
+    sync(client, PHONE, since=first["rev"], plays=[{**play, "listenedMs": 90000}])
+    sync(client, PHONE, plays=[{**play, "listenedMs": 10}])
+    later = sync(client, PC, since=other["rev"])
+    assert [p["listenedMs"] for p in later["plays"]] == [90000]
+    assert sync(client, PC, since=later["rev"])["plays"] == []

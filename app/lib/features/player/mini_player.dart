@@ -12,6 +12,7 @@ import 'player_controller.dart';
 import 'player_screen.dart';
 import '../../widgets/lp_icons.dart';
 import '../../widgets/like_button.dart';
+import '../../widgets/toggle_icon.dart';
 import '../queue/queue_screen.dart';
 import '../queue/queue_state.dart';
 
@@ -159,7 +160,6 @@ class DesktopPlayerBar extends ConsumerWidget {
     _warmTint(ref, song.coverPath);
     final playing = ref.watch(playerStateProvider).value?.playing ?? false;
     final controller = ref.read(playerControllerProvider.notifier);
-    final off = LpColors.textSecondary.withValues(alpha: 0.55);
 
     return Material(
       color: LpColors.surface,
@@ -239,12 +239,8 @@ class DesktopPlayerBar extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             IconButton(
-                              tooltip: 'Casuale',
-                              icon: LpIcon(
-                                LpGlyph.shuffle,
-                                size: 20,
-                                color: queue.shuffle ? LpColors.textPrimary : off,
-                              ),
+                              tooltip: queue.shuffle ? 'Casuale: sì' : 'Casuale: no',
+                              icon: ToggleIcon(LpGlyph.shuffle, on: queue.shuffle, size: 20),
                               onPressed: controller.toggleShuffle,
                             ),
                             IconButton(
@@ -268,12 +264,12 @@ class DesktopPlayerBar extends ConsumerWidget {
                                 QueueRepeat.all => 'Ripeti: tutto',
                                 QueueRepeat.one => 'Ripeti: brano',
                               },
-                              icon: LpIcon(
+                              icon: ToggleIcon(
                                 queue.repeat == QueueRepeat.one
                                     ? LpGlyph.repeatOne
                                     : LpGlyph.repeat,
+                                on: queue.repeat != QueueRepeat.off,
                                 size: 20,
-                                color: queue.repeat == QueueRepeat.off ? off : LpColors.textPrimary,
                               ),
                               onPressed: controller.cycleRepeat,
                             ),

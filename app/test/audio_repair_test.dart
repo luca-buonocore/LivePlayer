@@ -123,4 +123,41 @@ void main() {
     expect(left, 1);
     expect(await File(paths.absolute(a.filePath)).readAsBytes(), fragmented);
   });
+
+  test('a song whose file is gone is downloaded again, once', () async {
+    final gone = await song(1, plain);
+    await File(paths.absolute(gone.filePath)).delete();
+    final missing = MissingAudio(api: () => server, paths: paths);
+
+    expect(await missing.isMissing(gone), isTrue);
+    final both = await Future.wait([missing.restore(gone), missing.restore(gone)]);
+    expect(both, [true, true]);
+    expect(server.downloadCalls, ['v1']);
+    expect(await File(paths.absolute(gone.filePath)).readAsBytes(), plain);
+  });
+
+  test('the check at start brings back the missing files', () async {
+    final gone = await song(1, plain);
+    final fine = await song(2, plain);
+    await File(paths.absolute(gone.filePath)).delete();
+
+    final left = await AudioRepair(
+      api: server,
+      paths: paths,
+      missing: MissingAudio(api: () => server, paths: paths),
+    ).run([gone, fine], onlyMissing: true);
+
+    expect(left, 0);
+    expect(server.downloadCalls, ['v1']);
+    expect(await File(paths.absolute(gone.filePath)).exists(), isTrue);
+  });
+
+  test('offline: a missing file stays missing, nothing left behind', () async {
+    server.failingVideos.add('v1');
+    final gone = await song(1, plain);
+    await File(paths.absolute(gone.filePath)).delete();
+
+    expect(await MissingAudio(api: () => server, paths: paths).restore(gone), isFalse);
+    expect(root.listSync(recursive: true).whereType<File>(), isEmpty);
+  });
 }

@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'core/app_paths.dart';
 import 'data/db/database.dart';
+import 'features/downloads/audio_repair.dart';
 import 'features/player/audio_engine.dart';
 import 'features/player/audio_handler.dart';
 import 'features/player/hot_restart_fix.dart';
@@ -83,6 +84,9 @@ Future<void> main() async {
         syncAutoStartProvider.overrideWithValue(true),
         syncMirrorStoreProvider.overrideWithValue(
           SyncMirrorStore(File('${paths.root.path}${Platform.pathSeparator}sync.json')),
+        ),
+        missingAudioProvider.overrideWith(
+          (ref) => MissingAudio(api: () => ref.read(apiProvider), paths: paths),
         ),
         queueStoreProvider.overrideWithValue(
           QueueStore(File('${paths.root.path}${Platform.pathSeparator}queue.json')),

@@ -5,7 +5,9 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/db/database.dart' show newUid;
+import '../../data/remote/failover_api.dart';
 import '../../data/remote/lp_api.dart';
+import '../server/local_server.dart';
 
 /// What to do when a downloaded song belongs to an album.
 enum AlbumPrompt {
@@ -161,7 +163,7 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   Future<void> setServer(String url, String apiKey) =>
-      update(state.copyWith(serverUrl: HttpLpApi.normalizeBaseUrl(url), apiKey: apiKey.trim()));
+      update(state.copyWith(serverUrl: serverList(url).join(', '), apiKey: apiKey.trim()));
 
   Future<void> setAlbumPrompt(AlbumPrompt prompt) => update(state.copyWith(albumPrompt: prompt));
 
@@ -183,5 +185,15 @@ final apiProvider = Provider<LpApi>((ref) {
   if (url.isEmpty || key.isEmpty) return const UnconfiguredApi();
   final client = http.Client();
   ref.onDispose(client.close);
-  return HttpLpApi(baseUrl: url, apiKey: key, client: client);
+  // The PCs with the server, the one with the library first; on a PC its
+  // own server last.
+  final urls = serverList(url);
+  if (LocalServer.installed && !urls.any(_isLocal)) urls.add(LocalServer.address);
+  final servers = [for (final u in urls) HttpLpApi(baseUrl: u, apiKey: key, client: client)];
+  return servers.length == 1 ? servers.single : FailoverLpApi(servers);
 });
+
+bool _isLocal(String url) {
+  final host = Uri.tryParse(url)?.host;
+  return host == '127.0.0.1' || host == 'localhost';
+}

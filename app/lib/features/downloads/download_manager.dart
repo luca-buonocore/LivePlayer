@@ -90,12 +90,20 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
   /// The library song that [meta] would duplicate: same video, or the same
   /// song uploaded again (see [SongIdentities]).
   Future<Song?> findInLibrary(TrackMetadata meta) async {
-    final identity = songIdentity(meta.title, meta.artist);
     for (final s in await ref.read(songsRepositoryProvider).getAll()) {
-      if (s.youtubeId == meta.videoId || songIdentity(s.title, s.artist) == identity) return s;
+      if (s.youtubeId == meta.videoId || _same(s, meta)) return s;
     }
     return null;
   }
+
+  /// [s] is [meta]'s song (also when uploaded again as another video).
+  static bool _same(Song s, TrackMetadata meta) => sameTrack(
+    s.title,
+    s.artist,
+    meta.title,
+    meta.artist,
+    creditsKnown: s.albumId != null && meta.albumId != null,
+  );
 
   /// Queues the tracks that are not in the library or already queued
   /// (same video, or same title + artist). Returns how many were added.
@@ -111,9 +119,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       for (final s in library)
         if (s.youtubeId != null) s.youtubeId!: s,
     };
-    final byIdentity = <String, Song>{for (final s in library) songIdentity(s.title, s.artist): s};
     final identities = <String>{
-      ...byIdentity.keys,
       for (final j in state)
         if (j.status != DownloadStatus.failed && j.status != DownloadStatus.duplicate)
           songIdentity(j.meta.title, j.meta.artist),
@@ -122,7 +128,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     var linked = 0;
     for (final meta in tracks) {
       final identity = songIdentity(meta.title, meta.artist);
-      final existing = byVideo[meta.videoId] ?? byIdentity[identity];
+      final existing = byVideo[meta.videoId] ?? library.where((s) => _same(s, meta)).firstOrNull;
       if (existing != null) {
         if (meta.album != null && await _linkAlbum(existing, meta)) linked++;
         continue;
@@ -241,9 +247,8 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
 
       _update(id, (j) => j.copyWith(status: DownloadStatus.saving));
       finalRelative = AppPaths.relative(AppPaths.songsDir, 'yt_$id.${audio.extension}');
-      final target = File(paths.absolute(finalRelative));
-      if (await target.exists()) await target.delete();
-      await partial.rename(target.path);
+      // Replaces the file in one step (never left without it).
+      await partial.rename(paths.absolute(finalRelative));
 
       if (job.findArtwork && meta.artworkUrl == null) meta = await _withArtwork(api, paths, meta);
       final cover = await _ensureCover(api, paths, meta);
@@ -268,7 +273,10 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     } catch (e) {
       debugPrint('Download of $id failed: $e');
       await _deleteQuietly(partial);
-      if (finalRelative != null) await _deleteQuietly(File(paths.absolute(finalRelative)));
+      // The file is removed only if no song of the library plays it.
+      if (finalRelative != null && !await songs.isFileUsed(finalRelative)) {
+        await _deleteQuietly(File(paths.absolute(finalRelative)));
+      }
       final error = e is ApiException ? e : ApiException(ApiErrorKind.server, '$e');
       _update(id, (j) => j.copyWith(status: DownloadStatus.failed, error: error));
     }

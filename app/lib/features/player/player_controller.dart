@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_paths.dart';
 import '../../data/db/database.dart';
 import '../../providers.dart';
+import '../downloads/audio_repair.dart' show missingAudioProvider;
 import '../home/recent_plays.dart';
 import '../library/library_logic.dart';
 import '../queue/queue_persistence.dart';
@@ -427,6 +428,15 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
     if (play) _noteRecent(entry.item);
     _playOnLoad = play;
     try {
+      // A song whose file is gone is downloaded again, then played (not
+      // skipped).
+      final missing = ref.read(missingAudioProvider);
+      if (missing != null && await missing.isMissing(entry.item)) {
+        debugPrint('"${entry.item.title}" has no file: downloading it again');
+        final back = await missing.restore(entry.item);
+        if (token != _loadToken) return;
+        if (!back) throw StateError('file missing and not downloaded again');
+      }
       // Opened and started in one step: the song plays by itself.
       await _player.open(_paths.absolute(entry.item.filePath), play: play);
       if (token != _loadToken) return;

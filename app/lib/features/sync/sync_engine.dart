@@ -326,6 +326,14 @@ class SyncEngine extends Notifier<SyncStatus> {
     final mirror = await _loadMirror(settings.accountName);
     final startedAt = DateTime.now().millisecondsSinceEpoch - _margin;
 
+    // Listens (Wrapped) the server does not have yet.
+    final playsRepo = ref.read(playsRepositoryProvider);
+    final outgoingPlays = await playsRepo.unsynced(limit: _playsPerRound);
+    final videoIds = {
+      for (final s in await ref.read(songsRepositoryProvider).getAll())
+        if (s.youtubeId != null) s.id: s.youtubeId!,
+    };
+
     final body = <String, Object?>{
       'account': settings.accountName,
       'device': {
@@ -335,8 +343,29 @@ class SyncEngine extends Notifier<SyncStatus> {
       },
       'since': mirror.rev,
       ...await _collectChanges(api, mirror),
+      'plays': [
+        for (final p in outgoingPlays)
+          {
+            'id': p.uid,
+            'videoId': ?videoIds[p.songId],
+            'title': p.title,
+            'artist': p.artist,
+            'album': p.album,
+            'playedAt': p.playedAt.millisecondsSinceEpoch,
+            'listenedMs': p.listenedMs,
+          },
+      ],
     };
     final res = await api.sync(body);
+    if (res['reset'] == true) {
+      await playsRepo.markAllUnsynced();
+    } else {
+      for (final p in outgoingPlays) {
+        await playsRepo.markSynced(p);
+      }
+      if (outgoingPlays.length == _playsPerRound) _again = true;
+    }
+    await _applyPlays(res['plays']);
 
     if (res['reset'] == true) {
       // The server lost its data: send everything again next time.
@@ -369,6 +398,37 @@ class SyncEngine extends Notifier<SyncStatus> {
     _set((s) => s.copyWith(devices: mirror.devices, accountName: mirror.displayName));
 
     await _apply(api, mirror, settings);
+  }
+
+  static const _playsPerRound = 2000;
+
+  /// Listens made on the other devices: into this device's history, tied to
+  /// the same song here when it is in the library.
+  Future<void> _applyPlays(Object? plays) async {
+    if (plays is! List || plays.isEmpty) return;
+    final library = await ref.read(songsRepositoryProvider).getAll();
+    final byVideo = {
+      for (final s in library)
+        if (s.youtubeId != null) s.youtubeId!: s.id,
+    };
+    final byIdentity = {for (final s in library) songIdentity(s.title, s.artist): s.id};
+    final repo = ref.read(playsRepositoryProvider);
+    for (final item in plays) {
+      if (item is! Map) continue;
+      final uid = item['id'] as String?;
+      if (uid == null) continue;
+      final title = item['title'] as String? ?? '';
+      final artist = item['artist'] as String? ?? '';
+      await repo.applyRemote(
+        uid: uid,
+        songId: byVideo[item['videoId']] ?? byIdentity[songIdentity(title, artist)],
+        title: title,
+        artist: artist,
+        album: item['album'] as String?,
+        playedAt: DateTime.fromMillisecondsSinceEpoch(_int(item['playedAt'])),
+        listenedMs: _int(item['listenedMs']),
+      );
+    }
   }
 
   // -- local → server ------------------------------------------------------------
@@ -454,8 +514,15 @@ class SyncEngine extends Notifier<SyncStatus> {
   };
 
   /// The other albums sent by another device, with this device's covers.
+  /// The albums [s] is on here, each with its cover on this device.
+  static List<AlbumLink> _localAlbums(Song s) => [
+    if (s.album case final album?)
+      AlbumLink(album: album, albumId: s.albumId, coverPath: s.coverPath),
+    ...otherAlbumsOf(s),
+  ];
+
   static List<AlbumLink> _remoteAlbums(Song s, Map<String, Object?> item) {
-    final local = otherAlbumsOf(s);
+    final local = _localAlbums(s);
     return [
       for (final j in (item['otherAlbums'] as List?) ?? const [])
         if (j is Map)
@@ -671,10 +738,20 @@ class SyncEngine extends Notifier<SyncStatus> {
             _albumsSignature(_remoteAlbums(s, item)) != _albumsSignature(otherAlbumsOf(s))) ||
         (item['liked'] is bool && (item['liked'] == true) != (s.likedAt != null));
     if (!changed) return null;
+    final sameAlbum = str('album') == s.album && str('albumId') == s.albumId;
+    // Another album comes first now: its cover with it (never the one of
+    // the album it was on).
+    final cover = sameAlbum
+        ? null
+        : _localAlbums(s)
+              .where((l) => l.isAlbum(str('album'), str('albumId')))
+              .firstOrNull
+              ?.coverPath;
     return SongsCompanion(
       title: Value(title),
       artist: Value(artist),
       album: Value(str('album')),
+      coverPath: sameAlbum ? const Value.absent() : Value(cover),
       albumArtist: item['albumArtist'] is String
           ? Value(item['albumArtist'] as String)
           : const Value.absent(),
@@ -821,9 +898,11 @@ class _LocalIndex {
     if (item == null || item['deleted'] == true) return null;
     final title = (item['title'] as String?) ?? '';
     final artist = (item['artist'] as String?) ?? '';
-    final key = songIdentity(title, artist);
+    final catalog = item['albumId'] is String;
     for (final s in _songs) {
-      if (songIdentity(s.title, s.artist) == key) return s;
+      if (sameTrack(s.title, s.artist, title, artist, creditsKnown: catalog && s.albumId != null)) {
+        return s;
+      }
     }
     return null;
   }

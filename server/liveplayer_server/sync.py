@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 from .ytdl import VIDEO_ID_PATTERN
 
 PLAYLIST_ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
+PLAY_ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
 COVER_ID_PATTERN = r"^[0-9a-f]{64}$"
 MAX_COVER_BYTES = 15 * 1024 * 1024
 
@@ -81,6 +82,19 @@ class SyncHistory(BaseModel):
     updatedAt: int
 
 
+class SyncPlay(BaseModel):
+    """One listen (for the yearly recap). Never deleted; [listenedMs] only
+    grows while the song keeps playing."""
+
+    id: str = Field(pattern=PLAY_ID_PATTERN)
+    videoId: str | None = Field(default=None, max_length=20)
+    title: str = Field(default="", max_length=500)
+    artist: str = Field(default="", max_length=500)
+    album: str | None = Field(default=None, max_length=500)
+    playedAt: int
+    listenedMs: int = Field(default=0, ge=0)
+
+
 class SyncDevice(BaseModel):
     id: str = Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")
     name: str = Field(default="", max_length=100)
@@ -95,6 +109,7 @@ class SyncRequest(BaseModel):
     songs: dict[str, SyncSong] = Field(default_factory=dict)
     playlists: dict[str, SyncPlaylist] = Field(default_factory=dict)
     searchHistory: SyncHistory | None = None
+    plays: list[SyncPlay] = Field(default_factory=list, max_length=5000)
 
 
 class SyncResponse(BaseModel):
@@ -108,6 +123,7 @@ class SyncResponse(BaseModel):
     playlists: dict[str, SyncPlaylist]
     searchHistory: SyncHistory | None
     devices: list[SyncDevice]
+    plays: list[SyncPlay] = Field(default_factory=list)
 
 
 class InvalidAccount(ValueError):
@@ -198,6 +214,13 @@ class SyncStore:
             if history is not None and (current is None or history.updatedAt > current["updatedAt"]):
                 doc["searchHistory"] = {**history.model_dump(), "rev": rev}
                 changed = True
+            plays = doc.setdefault("plays", {})
+            for play in request.plays:
+                current = plays.get(play.id)
+                if current is not None and play.listenedMs <= current["listenedMs"]:
+                    continue
+                plays[play.id] = {**play.model_dump(), "rev": rev}
+                changed = True
             if changed:
                 doc["rev"] = rev
 
@@ -221,6 +244,11 @@ class SyncStore:
                     (SyncDevice.model_validate(d) for d in doc["devices"].values()),
                     key=lambda d: -d.lastSync,
                 ),
+                plays=[
+                    SyncPlay.model_validate(p)
+                    for p in doc.get("plays", {}).values()
+                    if p.get("rev", 0) > since
+                ],
             )
 
     # -- playlist pictures (content-addressed: the id is the SHA-256) --------

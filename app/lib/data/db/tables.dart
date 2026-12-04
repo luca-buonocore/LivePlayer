@@ -133,4 +133,10 @@ class Plays extends Table {
   TextColumn get album => text().nullable()();
   DateTimeColumn get playedAt => dateTime()();
   IntColumn get listenedMs => integer()();
+
+  /// The same listen on every device of the account (schema v9).
+  TextColumn get uid => text().nullable()();
+
+  /// Already on the server as it is now.
+  BoolColumn get synced => boolean().withDefault(const Constant(false))();
 }

@@ -7,7 +7,10 @@ import 'search_logic.dart';
 /// Newest first. [query] goes to the top; the same search written
 /// differently ("Lazza" / "lazza ") and shorter searches it completes
 /// ("lazz" → "lazza") are dropped. At most [max] entries.
-List<String> addToHistory(List<String> history, String query, {int max = 20}) {
+/// How many recent searches are kept.
+const historyLimit = 5;
+
+List<String> addToHistory(List<String> history, String query, {int max = historyLimit}) {
   final q = query.trim();
   final key = normalizeForSearch(q);
   if (key.isEmpty) return history;
@@ -49,7 +52,7 @@ class SearchHistory extends Notifier<List<String>> {
     final prefs = await _prefs();
     final saved = prefs?.getStringList(_key);
     if (saved != null && ref.mounted && state.isEmpty) {
-      state = saved;
+      state = saved.take(historyLimit).toList();
       updatedAt = prefs?.getInt(_updatedKey) ?? 0;
     }
   }
@@ -64,7 +67,7 @@ class SearchHistory extends Notifier<List<String>> {
   /// The history as changed on another device at [at] (ms).
   void applyRemote(List<String> items, int at) {
     if (at <= updatedAt) return;
-    state = List.unmodifiable(items);
+    state = List.unmodifiable(items.take(historyLimit));
     _save(at: at);
   }
 

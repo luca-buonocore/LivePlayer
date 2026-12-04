@@ -2,6 +2,7 @@
 ;
 ; Build the app first, then the installer:
 ;   flutter build windows --release
+;   powershell -File ..\server\build_server.ps1   (the server, see below)
 ;   ISCC.exe windows\installer\liveplayer.iss
 ; The result is build\installer\LivePlayer-Setup-<version>.exe.
 ;
@@ -9,6 +10,10 @@
 ; Start menu shortcut and an uninstaller in "Installed apps". The Visual C++
 ; runtime the app needs is copied next to it, so it starts on a PC that does
 ; not have it.
+;
+; The server comes with it (server\, built by server\build_server.ps1): it
+; starts at Windows login, so the phone can search and download through any
+; PC that is on. Its files are in %LOCALAPPDATA%\LivePlayer\server.
 
 #define AppName "LivePlayer"
 #define AppVersion "1.0.0"
@@ -17,6 +22,8 @@
 ; The 64-bit runtime: the compiler is 32-bit, so System32 would be redirected
 ; to the 32-bit one; Sysnative is the real System32.
 #define System "C:\Windows\Sysnative"
+#define Server "..\..\..\server\dist\liveplayer-server"
+#define ServerExe "liveplayer-server.exe"
 
 [Setup]
 AppId={{E7A5E68F-96B8-4276-9CB2-2AF153BD829E}
@@ -50,10 +57,27 @@ Source: "{#Release}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cr
 Source: "{#System}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#System}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#System}\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Server}\*"; DestDir: "{app}\server"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+; The server at every login (no window).
+Name: "{userstartup}\LivePlayer Server"; Filename: "{app}\server\{#ServerExe}"; WorkingDir: "{app}\server"
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#ServerExe} /F"; Flags: runhidden; RunOnceId: "StopServer"
+
+[Code]
+// The running server would keep its files locked: stop it before copying.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM {#ServerExe} /F', '', SW_HIDE,
+    ewWaitUntilTerminated, Code);
+  Result := '';
+end;

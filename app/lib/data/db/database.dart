@@ -30,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -68,6 +68,18 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 8) {
         await m.addColumn(songs, songs.albumArtist);
+      }
+      if (from < 9) {
+        // A table made above (from < 7) already has them.
+        if (from >= 7) {
+          await m.addColumn(plays, plays.uid);
+          await m.addColumn(plays, plays.synced);
+        }
+        for (final p in await select(plays).get()) {
+          await (update(
+            plays,
+          )..where((t) => t.id.equals(p.id))).write(PlaysCompanion(uid: Value(newUid())));
+        }
       }
     },
     beforeOpen: (details) async {

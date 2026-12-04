@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../../features/library/library_logic.dart' show otherAlbumsOf;
+import '../../features/search/search_logic.dart' show mainArtistOf, normalizeForSearch;
 import '../db/database.dart';
 import 'playlists_repository.dart';
 
@@ -7,6 +9,25 @@ import 'playlists_repository.dart';
 abstract final class SyncKind {
   static const song = 'song';
   static const playlist = 'playlist';
+}
+
+/// An album of the catalog, as a song can be put in it.
+class CatalogAlbum {
+  const CatalogAlbum({
+    required this.album,
+    required this.albumId,
+    this.albumArtist,
+    this.coverPath,
+    this.artworkUrl,
+    this.year,
+  });
+
+  final String album;
+  final String albumId;
+  final String? albumArtist;
+  final String? coverPath;
+  final String? artworkUrl;
+  final int? year;
 }
 
 class SongsRepository {
@@ -38,26 +59,74 @@ class SongsRepository {
   /// Manual edit of the displayed info. The original YouTube title
   /// (sourceTitle) is never touched, so the song stays findable by it.
   ///
-  /// Renaming the album detaches the song from its catalog album, so it is
-  /// grouped under the new name.
+  /// Renaming the album moves the song to the album of the library with
+  /// that name (so renaming it back puts it in its album again), else
+  /// detaches it from its catalog album and groups it under the new name.
+  /// [catalog]: the album as the catalog has it (restoring the original).
   Future<void> updateInfo(
     int songId, {
     required String title,
     required String artist,
     String? album,
+    CatalogAlbum? catalog,
   }) async {
     final current = await getById(songId);
     if (current == null) return;
+    final keep = album == current.album && current.albumId != null && catalog == null;
+    final found = keep || album == null
+        ? null
+        : catalog ?? await _albumNamed(album, artist, exceptSongId: songId);
     await (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(
       SongsCompanion(
         title: Value(title),
         artist: Value(artist),
         album: Value(album),
-        albumId: album == current.album ? const Value.absent() : const Value(null),
-        albumArtist: album == current.album ? const Value.absent() : const Value(null),
+        albumId: keep ? const Value.absent() : Value(found?.albumId),
+        albumArtist: keep ? const Value.absent() : Value(found?.albumArtist),
+        coverPath: found?.coverPath == null ? const Value.absent() : Value(found!.coverPath),
+        artworkUrl: found?.artworkUrl == null ? const Value.absent() : Value(found!.artworkUrl),
+        year: found?.year == null ? const Value.absent() : Value(found!.year),
         updatedAt: Value(DateTime.now()),
       ),
     );
+  }
+
+  /// A catalog album of the library called [name], the one by [artist]
+  /// first.
+  Future<CatalogAlbum?> _albumNamed(String name, String artist, {required int exceptSongId}) async {
+    final wanted = normalizeForSearch(name);
+    final by = normalizeForSearch(mainArtistOf(artist));
+    CatalogAlbum? any;
+    for (final s in await getAll()) {
+      if (s.id == exceptSongId) continue;
+      final albums = [
+        if (s.album != null && s.albumId != null)
+          CatalogAlbum(
+            albumId: s.albumId!,
+            albumArtist: s.albumArtist,
+            coverPath: s.coverPath,
+            artworkUrl: s.artworkUrl,
+            year: s.year,
+            album: s.album!,
+          ),
+        for (final l in otherAlbumsOf(s))
+          if (l.albumId != null)
+            CatalogAlbum(
+              albumId: l.albumId!,
+              albumArtist: l.albumArtist,
+              coverPath: l.coverPath,
+              artworkUrl: l.artworkUrl,
+              year: l.year,
+              album: l.album,
+            ),
+      ];
+      for (final a in albums) {
+        if (normalizeForSearch(a.album) != wanted) continue;
+        if (normalizeForSearch(mainArtistOf(a.albumArtist ?? s.artist)) == by) return a;
+        any ??= a;
+      }
+    }
+    return any;
   }
 
   /// Adds missing catalog credits only while the artist is still the catalog primary.
@@ -131,6 +200,21 @@ class SongsRepository {
       updatedAt: Value(DateTime.now()),
     ),
   );
+
+  /// Whether a song (other than [exceptSongId]) plays the audio file
+  /// [filePath].
+  Future<bool> isFileUsed(String filePath, {int? exceptSongId}) async {
+    final row =
+        await (_db.select(_db.songs)
+              ..where(
+                (t) =>
+                    t.filePath.equals(filePath) &
+                    (exceptSongId == null ? const Constant(true) : t.id.equals(exceptSongId).not()),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
 
   /// Whether a song other than [exceptSongId] uses [coverPath]
   /// (songs of the same album share the cover file, also as another album

@@ -58,6 +58,26 @@ String songIdentity(String title, String artist) =>
 
 /// Song identity for downloads and sync is title + artist. Album edition
 /// identity is handled separately by [albumKey].
+/// The same artists credited, in any order.
+bool sameCredits(String a, String b) {
+  Set<String> of(String s) => {for (final n in creditedArtists(s)) normalizeForSearch(n)};
+  final x = of(a), y = of(b);
+  return x.length == y.length && x.containsAll(y);
+}
+
+/// Whether two tracks are the same song. Title and main artist must match;
+/// when both come from the catalog ([creditsKnown]) the featuring must too:
+/// the version with a guest is another recording.
+bool sameTrack(
+  String titleA,
+  String artistA,
+  String titleB,
+  String artistB, {
+  bool creditsKnown = false,
+}) =>
+    songIdentity(titleA, artistA) == songIdentity(titleB, artistB) &&
+    (!creditsKnown || sameCredits(artistA, artistB));
+
 class SongIdentities {
   final _songs = <String>{};
 

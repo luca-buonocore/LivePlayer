@@ -53,7 +53,9 @@ class LibraryService {
     final cover = song.coverPath;
     final coverShared = cover != null && await _songs.isCoverShared(cover, exceptSongId: song.id);
     await _songs.delete(song.id, deletedAt: deletedAt);
-    await _deleteQuietly(_paths.absolute(song.filePath));
+    if (!await _songs.isFileUsed(song.filePath)) {
+      await _deleteQuietly(_paths.absolute(song.filePath));
+    }
     if (cover != null && !coverShared) await _deleteQuietly(_paths.absolute(cover));
   }
 
