@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -42,6 +44,121 @@ Color? accentFromPixels(Uint8List rgba) {
   );
   // A grey cover stays grey instead of amplifying noise.
   return HSLColor.fromColor(weighted).saturation < 0.15 ? plain : weighted;
+}
+
+/// The colours of a cover as one would name them: [main], the colour of the
+/// cover (the yellow of a yellow background, even with a pink coat and a
+/// white guitar on it; the black of a black cover with a small yellow
+/// title), and [second], the most present one clearly different from it.
+typedef CoverPalette = ({Color main, Color? second});
+
+/// [CoverPalette] of raw RGBA pixels (a square image); null when empty.
+///
+/// Pixels are sorted into boxes of similar colour (8 levels a channel). A
+/// box scores its pixels, most of those of the boxes next to it (a gradient
+/// is one colour), double for the pixels along the edges (the background
+/// is there), and up to 2.5 times as much when it is vivid: one names a
+/// cover by its colour, not by the whites, greys and skin tones on it. The
+/// colour is the average of the pixels of the box: a colour of the cover,
+/// never a mix of two.
+CoverPalette? paletteFromPixels(Uint8List rgba) {
+  final weight = <int, double>{};
+  final count = <int, int>{};
+  final sums = <int, List<double>>{};
+  final slots = rgba.length ~/ 4;
+  final side = math.sqrt(slots).round();
+  final square = side * side == slots && side >= 8;
+  final rim = side * 0.12;
+  var pixels = 0;
+  for (var i = 0; i + 3 < rgba.length; i += 4) {
+    if (rgba[i + 3] < 128) continue; // transparent
+    final r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+    final box = (r >> 5) << 6 | (g >> 5) << 3 | (b >> 5);
+    var w = 1.0;
+    if (square) {
+      final x = (i ~/ 4) % side, y = (i ~/ 4) ~/ side;
+      if (x < rim || y < rim || x >= side - rim || y >= side - rim) w = 2;
+    }
+    weight[box] = (weight[box] ?? 0) + w;
+    count[box] = (count[box] ?? 0) + 1;
+    final sum = sums.putIfAbsent(box, () => [0, 0, 0]);
+    sum[0] += r;
+    sum[1] += g;
+    sum[2] += b;
+    pixels++;
+  }
+  if (pixels == 0) return null;
+  Color colorOf(int box) {
+    final sum = sums[box]!, n = count[box]!;
+    return Color.fromARGB(255, sum[0] ~/ n, sum[1] ~/ n, sum[2] ~/ n);
+  }
+
+  final scores = <int, double>{};
+  for (final box in weight.keys) {
+    final r = box >> 6, g = box >> 3 & 7, b = box & 7;
+    var near = 0.0;
+    for (var dr = -1; dr <= 1; dr++) {
+      for (var dg = -1; dg <= 1; dg++) {
+        for (var db = -1; db <= 1; db++) {
+          final nr = r + dr, ng = g + dg, nb = b + db;
+          if ((dr | dg | db) == 0 || nr < 0 || ng < 0 || nb < 0 || nr > 7 || ng > 7 || nb > 7) {
+            continue;
+          }
+          near += weight[nr << 6 | ng << 3 | nb] ?? 0;
+        }
+      }
+    }
+    final hsv = HSVColor.fromColor(colorOf(box));
+    scores[box] = (weight[box]! + near * 0.75) * (1 + 1.5 * hsv.saturation * hsv.value);
+  }
+
+  final ranked = scores.keys.toList()..sort((a, b) => scores[b]!.compareTo(scores[a]!));
+  final main = colorOf(ranked.first);
+  Color? second;
+  for (final box in ranked.skip(1)) {
+    if (count[box]! < pixels * 0.02) continue; // a speck
+    final c = colorOf(box);
+    final dr = c.r - main.r, dg = c.g - main.g, db = c.b - main.b;
+    if (dr * dr + dg * dg + db * db > 0.12) {
+      second = c;
+      break;
+    }
+  }
+  return (main: main, second: second);
+}
+
+/// [CoverPalette] of a cover, a file or from the network; null when it
+/// cannot be read. Kept by [key] (the album), once per run.
+Future<CoverPalette?> coverPalette(Object key, ImageProvider cover) =>
+    _palettes[key] ??= _readPalette(cover);
+
+final _palettes = <Object, Future<CoverPalette?>>{};
+
+Future<CoverPalette?> _readPalette(ImageProvider cover) {
+  final done = Completer<CoverPalette?>();
+  final stream = ResizeImage(cover, width: 48, height: 48).resolve(ImageConfiguration.empty);
+  late final ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (info, _) async {
+      stream.removeListener(listener);
+      try {
+        final data = await info.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        if (!done.isCompleted) {
+          done.complete(data == null ? null : paletteFromPixels(data.buffer.asUint8List()));
+        }
+      } catch (_) {
+        if (!done.isCompleted) done.complete(null);
+      } finally {
+        info.dispose();
+      }
+    },
+    onError: (_, _) {
+      stream.removeListener(listener);
+      if (!done.isCompleted) done.complete(null);
+    },
+  );
+  stream.addListener(listener);
+  return done.future;
 }
 
 /// Version of [color] usable as a dark background behind white text.

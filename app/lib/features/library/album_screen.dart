@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../../core/layout.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../../providers.dart';
 import '../../widgets/cover_art.dart';
 import '../../widgets/cover_color.dart';
 import '../../widgets/cover_viewer.dart';
+import '../../widgets/turnable_sleeve.dart';
 import '../../widgets/song_actions.dart';
 import '../../widgets/song_tile.dart';
 import '../../data/remote/remote_models.dart';
@@ -107,6 +110,26 @@ class AlbumScreen extends ConsumerWidget {
                         context,
                         heroTag: albumCoverTag(albumKey),
                         builder: (side) => CoverArt(song: album.coverSong, size: side, radius: 0),
+                        back: album.isLoose
+                            ? null
+                            : SleeveBackInfo(
+                                artist: album.artist,
+                                title: album.name,
+                                year: album.year,
+                                tint: tint,
+                                cover: coverPath == null
+                                    ? null
+                                    : FileImage(
+                                        File(ref.read(appPathsProvider).absolute(coverPath)),
+                                      ),
+                                tracks: [
+                                  for (final s in list)
+                                    (
+                                      title: s.title,
+                                      seconds: s.durationMs == null ? null : s.durationMs! ~/ 1000,
+                                    ),
+                                ],
+                              ),
                       ),
                       child: MouseRegion(
                         cursor: SystemMouseCursors.zoomIn,

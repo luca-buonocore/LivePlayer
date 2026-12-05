@@ -40,6 +40,10 @@ abstract final class LpFonts {
   /// Space Mono: small uppercase labels ("LATO A") and times, like the
   /// label of a record.
   static const label = 'SpaceMono';
+
+  /// Anton: tall, heavy and narrow, like a poster: the backs of the
+  /// sleeves (artist, album, the names of the sides).
+  static const poster = 'Anton';
 }
 
 /// Brand corner radii.

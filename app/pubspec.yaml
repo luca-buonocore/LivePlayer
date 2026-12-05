@@ -100,6 +100,10 @@ flutter:
           weight: 600
         - asset: assets/fonts/Manrope-Bold.ttf
           weight: 700
+    # Anton (OFL, assets/fonts/OFL-Anton.txt): the backs of the sleeves.
+    - family: Anton
+      fonts:
+        - asset: assets/fonts/Anton-Regular.ttf
     - family: SpaceMono
       fonts:
         - asset: assets/fonts/SpaceMono-Regular.ttf

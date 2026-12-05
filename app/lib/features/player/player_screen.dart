@@ -16,6 +16,7 @@ import '../library/album_screen.dart';
 import '../library/library_logic.dart' show albumKey;
 import '../queue/queue_screen.dart';
 import '../queue/queue_state.dart';
+import 'disc_scrubber.dart';
 import 'equalizer_sheet.dart';
 import 'lyrics.dart';
 import 'player_controller.dart';
@@ -233,6 +234,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       final wide =
                           constraints.maxWidth >= wideLayoutWidth &&
                           constraints.maxWidth > constraints.maxHeight * 1.2;
+                      // Turn the record by hand: the song goes forward/back.
+                      Widget turnable(Widget disc, double size) =>
+                          DiscScrubber(songId: song.id, size: size, child: disc);
                       // Swipe the record to change song.
                       Widget stage(double width, double disc) => GestureDetector(
                         onTap: () => _openAlbumOf(context, song, _disc, RecordStage.labelFraction),
@@ -252,6 +256,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                             playing: playing,
                             heroTag: 'lp-cover',
                             discKey: _disc,
+                            wrapDisc: turnable,
                           ),
                         ),
                       );
@@ -441,6 +446,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                                 heroTag: 'lp-cover',
                                 caption: title,
                                 discKey: _disc,
+                                wrapDisc: turnable,
                               ),
                             ),
                           ),

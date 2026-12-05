@@ -27,7 +27,8 @@ from .cache import AudioCache
 from .catalog import CatalogClient, DeezerClient, MetadataService
 from .pictures import ArtistPictures
 from .config import Settings
-from .models import AlbumArtist, AlbumInfo, AlbumSummary, ArtistPicture, ArtistSummary, Health, SearchResult, TrackInfo, TrackMetadata
+from .back_cover import BackCovers
+from .models import AlbumArtist, AlbumInfo, BackCover, AlbumSummary, ArtistPicture, ArtistSummary, Health, SearchResult, TrackInfo, TrackMetadata
 from .sync import (
     COVER_ID_PATTERN,
     MAX_COVER_BYTES,
@@ -73,6 +74,7 @@ def create_app(
     settings: Settings | None = None,
     source: AudioSource | None = None,
     catalog: CatalogClient | None = None,
+    back_covers: BackCovers | None = None,
 ) -> FastAPI:
     if not logging.getLogger().handlers:
         logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
@@ -85,6 +87,7 @@ def create_app(
         getattr(source, "music_search", None),
     )
     sync_store = SyncStore(settings.sync_dir)
+    back_covers = back_covers or BackCovers(settings.sync_dir / "back_covers.json")
     searches = SearchCache()  # same search again: answered at once
     pictures = ArtistPictures(
         lambda query, limit: source.search(query, limit),
@@ -221,6 +224,14 @@ def create_app(
         except (TrackUnavailable, UpstreamError) as exc:
             raise _http_error(exc) from exc
         return await run_in_threadpool(metadata_service.metadata, track)
+
+    @app.get("/back-cover", response_model=BackCover, dependencies=protected)
+    async def back_cover(
+        artist: str = Query(min_length=1, max_length=200),
+        title: str = Query(min_length=1, max_length=300),
+    ) -> BackCover:
+        """The back of the album's vinyl sleeve, when one was photographed."""
+        return BackCover(url=await run_in_threadpool(back_covers.find, artist, title))
 
     @app.get("/album/{album_id}/artist", response_model=AlbumArtist, dependencies=protected)
     async def album_artist(album_id: str = PathParam(pattern=r"^\d{1,15}$")) -> AlbumArtist:

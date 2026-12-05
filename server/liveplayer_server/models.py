@@ -71,6 +71,11 @@ class AlbumTrack(BaseModel):
     creditsResolved: bool = False
 
 
+class BackCover(BaseModel):
+    # The back of a vinyl edition (Cover Art Archive), or null.
+    url: str | None = None
+
+
 class AlbumArtist(BaseModel):
     artist: str | None = None
 

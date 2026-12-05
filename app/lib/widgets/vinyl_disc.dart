@@ -47,6 +47,15 @@ class VinylDisc extends StatefulWidget {
   @visibleForTesting
   static void debugReset() => _Spin._bySong.clear();
 
+  /// A finger takes the record of [songId]: it stops turning on its own
+  /// (the music goes on) until [letGo].
+  static void grab(int songId) => _Spin.of(songId).grab();
+
+  /// Turns the record of [songId] by hand, by [turns] (negative: back).
+  static void turnBy(int songId, double turns) => _Spin.of(songId).turnBy(turns);
+
+  static void letGo(int songId) => _Spin.of(songId).letGo();
+
   @override
   State<VinylDisc> createState() => _VinylDiscState();
 }
@@ -80,7 +89,45 @@ class _Spin {
 
   double get current => since == null ? turns : turns + (_now - since!) / _revolutionUs;
 
-  void start() => since ??= _now;
+  void start() {
+    if (!grabbed) since ??= _now;
+  }
+
+  /// Held by a finger: still, whatever the music does.
+  bool grabbed = false;
+
+  /// Something moved it by hand: the discs repaint (a stopped one too).
+  static final moved = ChangeNotifier();
+
+  void grab() {
+    stop();
+    grabbed = true;
+  }
+
+  void turnBy(double t) {
+    turns += t;
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    moved.notifyListeners();
+  }
+
+  void letGo() {
+    grabbed = false;
+    if (_holders.isNotEmpty) start();
+  }
+
+  /// The discs turning it: it stops only when none is (one disc changing
+  /// song, like the one flying into an album's sleeve, must not stop the
+  /// mini player's).
+  final _holders = <Object>{};
+
+  void hold(Object disc) {
+    _holders.add(disc);
+    start();
+  }
+
+  void release(Object disc) {
+    if (_holders.remove(disc) && _holders.isEmpty) stop();
+  }
 
   void stop() {
     if (since == null) return;
@@ -102,7 +149,7 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
   void initState() {
     super.initState();
     if (widget.spinning) {
-      _Spin.of(_key).start();
+      _Spin.of(_key).hold(this);
       _ticker.repeat();
     }
   }
@@ -111,19 +158,20 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
   void didUpdateWidget(VinylDisc old) {
     super.didUpdateWidget(old);
     final oldKey = old.song?.id ?? -1;
-    if (oldKey != _key && old.spinning) _Spin.of(oldKey).stop();
+    if (oldKey != _key) _Spin.of(oldKey).release(this);
     if (widget.spinning) {
       // Continue from where it stopped.
-      _Spin.of(_key).start();
+      _Spin.of(_key).hold(this);
       if (!_ticker.isAnimating) _ticker.repeat();
     } else {
-      _Spin.of(_key).stop();
+      _Spin.of(_key).release(this);
       _ticker.stop();
     }
   }
 
   @override
   void dispose() {
+    _Spin.of(_key).release(this);
     _ticker.dispose();
     super.dispose();
   }
@@ -140,7 +188,7 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
         alignment: Alignment.center,
         children: [
           AnimatedBuilder(
-            animation: _ticker,
+            animation: Listenable.merge([_ticker, _Spin.moved]),
             builder: (context, child) =>
                 Transform.rotate(angle: _Spin.of(_key).current * 2 * math.pi, child: child),
             child: Stack(

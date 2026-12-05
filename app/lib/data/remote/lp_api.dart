@@ -63,6 +63,9 @@ abstract class LpApi {
   /// joint album), never the guests of a track. Null if unknown.
   Future<String?> albumArtist(String albumId);
 
+  /// The picture of the back of a vinyl edition of the album, or null.
+  Future<String?> backCover(String artist, String title);
+
   Future<List<ArtistSummary>> searchArtists(String query, {int limit = 8});
 
   /// Albums, EPs and singles of an artist, newest first.
@@ -110,6 +113,8 @@ class UnconfiguredApi implements LpApi {
   Future<AlbumInfo> album(String albumId) async => _fail();
   @override
   Future<String?> albumArtist(String albumId) async => _fail();
+  @override
+  Future<String?> backCover(String artist, String title) async => _fail();
   @override
   Future<List<ArtistSummary>> searchArtists(String query, {int limit = 8}) async => _fail();
   @override
@@ -266,6 +271,16 @@ class HttpLpApi implements LpApi {
   Future<String?> albumArtist(String albumId) async {
     final json = await _getJson(_uri('/album/$albumId/artist'));
     return (json! as Map<String, Object?>)['artist'] as String?;
+  }
+
+  @override
+  Future<String?> backCover(String artist, String title) async {
+    // MusicBrainz is slow (one request a second): more time than a search.
+    final json = await _getJson(
+      _uri('/back-cover', {'artist': artist, 'title': title}),
+      timeout: _longTimeout,
+    );
+    return (json! as Map<String, Object?>)['url'] as String?;
   }
 
   @override

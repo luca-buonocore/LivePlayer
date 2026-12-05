@@ -372,7 +372,19 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
       s = state.restarted(shuffled: end == QueueEnd.shuffle, random: _random);
     }
     if (s == null) {
-      // A single song is over: stop on it, ready to replay.
+      // A single song is over: the music goes on, the whole library in a
+      // random order.
+      final over = state.current?.item;
+      final others = (await ref.read(songsRepositoryProvider).getAll())
+          .where((song) => song.id != over?.id)
+          .toList();
+      if (!ref.mounted) return;
+      if (others.isNotEmpty) {
+        others.shuffle(_random);
+        await playSongs(others, shuffle: true);
+        return;
+      }
+      // Nothing else in the library: stop on it, ready to replay.
       await _player.pause();
       await _player.seek(Duration.zero);
       return;

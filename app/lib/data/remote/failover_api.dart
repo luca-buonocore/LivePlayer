@@ -79,6 +79,9 @@ class FailoverLpApi implements LpApi {
   Future<String?> albumArtist(String albumId) => _any((a) => a.albumArtist(albumId));
 
   @override
+  Future<String?> backCover(String artist, String title) => _any((a) => a.backCover(artist, title));
+
+  @override
   Future<List<ArtistSummary>> searchArtists(String query, {int limit = 8}) =>
       _any((a) => a.searchArtists(query, limit: limit));
 

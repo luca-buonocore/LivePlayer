@@ -20,6 +20,7 @@ class RecordStage extends StatelessWidget {
     required this.playing,
     this.heroTag,
     this.discKey,
+    this.wrapDisc,
   });
 
   final Song? song;
@@ -30,6 +31,9 @@ class RecordStage extends StatelessWidget {
 
   /// On the record itself (to find where it is on screen).
   final Key? discKey;
+
+  /// Around the record (the player: to turn it by hand), given its size.
+  final Widget Function(Widget disc, double size)? wrapDisc;
 
   /// The cover on the label: a little more than on the small records, so on
   /// this big one the black ring does not swallow it.
@@ -55,43 +59,50 @@ class RecordStage extends StatelessWidget {
       width: width,
       height: disc * heightFactor,
       child: Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.55),
-                blurRadius: 30,
-                offset: const Offset(8, 6),
-              ),
-            ],
-          ),
-          child: heroTag == null
-              ? record
-              : Hero(
-                  tag: heroTag!,
-                  // The mini player shows the cover on the whole record:
-                  // it shrinks to the label along the flight.
-                  flightShuttleBuilder: (_, animation, _, _, _) => AnimatedBuilder(
-                    animation: animation,
-                    builder: (context, _) => VinylDisc(
-                      song: song,
-                      size: disc,
-                      spinning: playing,
-                      labelFraction: lerpDouble(
-                        VinylDisc.fullPicture,
-                        labelFraction,
-                        animation.value,
-                      )!,
-                    ),
-                  ),
-                  child: record,
+        child: _wrapped(
+          wrapDisc,
+          disc,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  blurRadius: 30,
+                  offset: const Offset(8, 6),
                 ),
+              ],
+            ),
+            child: heroTag == null
+                ? record
+                : Hero(
+                    tag: heroTag!,
+                    // The mini player shows the cover on the whole record:
+                    // it shrinks to the label along the flight.
+                    flightShuttleBuilder: (_, animation, _, _, _) => AnimatedBuilder(
+                      animation: animation,
+                      builder: (context, _) => VinylDisc(
+                        song: song,
+                        size: disc,
+                        spinning: playing,
+                        labelFraction: lerpDouble(
+                          VinylDisc.fullPicture,
+                          labelFraction,
+                          animation.value,
+                        )!,
+                      ),
+                    ),
+                    child: record,
+                  ),
+          ),
         ),
       ),
     );
   }
 }
+
+Widget _wrapped(Widget Function(Widget, double)? wrap, double size, Widget disc) =>
+    wrap == null ? disc : wrap(disc, size);
 
 /// The phone player's record: a big disc, cut by the left edge of the screen,
 /// with a small label, and its sleeve put down crooked over it, bottom right,
@@ -105,6 +116,7 @@ class HalfDiscStage extends StatelessWidget {
     required this.caption,
     this.heroTag,
     this.discKey,
+    this.wrapDisc,
   });
 
   final Song? song;
@@ -114,6 +126,9 @@ class HalfDiscStage extends StatelessWidget {
 
   /// On the record itself (to find where it is on screen).
   final Key? discKey;
+
+  /// Around the record (the player: to turn it by hand), given its size.
+  final Widget Function(Widget disc, double size)? wrapDisc;
 
   /// The cover on the record, as a fraction of it.
   static const labelFraction = 0.34;
@@ -172,27 +187,31 @@ class HalfDiscStage extends StatelessWidget {
                     top: center.dy - disc / 2,
                     width: disc,
                     height: disc,
-                    child: heroTag == null
-                        ? record
-                        : Hero(
-                            tag: heroTag!,
-                            // The mini player shows the cover on the whole record:
-                            // it shrinks to the label along the flight.
-                            flightShuttleBuilder: (_, animation, _, _, _) => AnimatedBuilder(
-                              animation: animation,
-                              builder: (context, _) => VinylDisc(
-                                song: song,
-                                size: disc,
-                                spinning: playing,
-                                labelFraction: lerpDouble(
-                                  VinylDisc.fullPicture,
-                                  labelFraction,
-                                  animation.value,
-                                )!,
+                    child: _wrapped(
+                      wrapDisc,
+                      disc,
+                      heroTag == null
+                          ? record
+                          : Hero(
+                              tag: heroTag!,
+                              // The mini player shows the cover on the whole record:
+                              // it shrinks to the label along the flight.
+                              flightShuttleBuilder: (_, animation, _, _, _) => AnimatedBuilder(
+                                animation: animation,
+                                builder: (context, _) => VinylDisc(
+                                  song: song,
+                                  size: disc,
+                                  spinning: playing,
+                                  labelFraction: lerpDouble(
+                                    VinylDisc.fullPicture,
+                                    labelFraction,
+                                    animation.value,
+                                  )!,
+                                ),
                               ),
+                              child: record,
                             ),
-                            child: record,
-                          ),
+                    ),
                   ),
                   // The sleeve, over the record's edge.
                   Positioned(

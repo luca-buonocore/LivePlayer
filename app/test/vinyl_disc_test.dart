@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/widgets/vinyl_disc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,6 +57,30 @@ void main() {
     final [small, big] = angles(tester);
     expect(big, closeTo(small, 1e-9));
     expect(big, greaterThan(0.3)); // not straight
+  });
+
+  testWidgets('a disc changing song does not stop the others of the old one', (tester) async {
+    // The mini player and the record flying into an album's sleeve, which
+    // turns into the album's own record on landing.
+    final playing = Song(id: 1, title: 'A', artist: 'X', filePath: 'a', addedAt: DateTime(2026));
+    final cover = Song(id: 2, title: 'B', artist: 'X', filePath: 'b', addedAt: DateTime(2026));
+    await pump(tester, [
+      VinylDisc(song: playing, size: 40, spinning: true),
+      VinylDisc(song: playing, size: 100, spinning: true),
+    ]);
+    await wait(tester, const Duration(milliseconds: 900));
+    await pump(tester, [
+      VinylDisc(song: playing, size: 40, spinning: true),
+      VinylDisc(song: cover, size: 100, spinning: true),
+    ]);
+    final before = VinylDisc.debugTurns(1);
+    await wait(tester, const Duration(milliseconds: 900));
+    expect(VinylDisc.debugTurns(1), closeTo(before + 0.25, 0.01)); // still turning
+
+    await pump(tester, [VinylDisc(song: playing, size: 40, spinning: false)]);
+    final paused = VinylDisc.debugTurns(1);
+    await wait(tester, const Duration(seconds: 1));
+    expect(VinylDisc.debugTurns(1), closeTo(paused, 0.001)); // pause still stops it
   });
 }
 

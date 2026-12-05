@@ -1,6 +1,7 @@
 // Renders the main screens to PNG (build/screens/) with the real fonts, to
 // review the look without a phone.  Run:  flutter test tool/screens_test.dart
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liveplayer/features/player/audio_engine.dart';
+import 'package:liveplayer/features/player/disc_scrubber.dart';
 import 'package:liveplayer/app.dart';
 import 'package:liveplayer/core/app_paths.dart';
 import 'package:liveplayer/core/theme.dart';
@@ -31,6 +33,7 @@ import 'package:liveplayer/features/wrapped/wrapped_stats.dart';
 import 'package:liveplayer/providers.dart';
 import 'package:liveplayer/widgets/lp_icons.dart';
 import 'package:liveplayer/widgets/sleeve.dart';
+import 'package:liveplayer/widgets/turnable_sleeve.dart';
 import 'package:liveplayer/widgets/turntable.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,6 +59,7 @@ Future<void> _loadFonts() async {
     'assets/fonts/SpaceMono-Regular.ttf',
     'assets/fonts/SpaceMono-Bold.ttf',
   ]);
+  await load('Anton', ['assets/fonts/Anton-Regular.ttf']);
   await load('MaterialIcons', ['$_flutterFonts/materialicons-regular.otf']);
 }
 
@@ -81,6 +85,13 @@ class _FixedController extends PlayerController {
   final QueueState<Song> initial;
   @override
   QueueState<Song> build() => initial;
+}
+
+class _SeekingController extends _FixedController {
+  _SeekingController(super.initial);
+  final seeks = <Duration>[];
+  @override
+  Future<void> seek(Duration position) async => seeks.add(position);
 }
 
 void main() {
@@ -148,7 +159,11 @@ void main() {
     });
   }
 
-  List<Override> overrides(QueueState<Song> queue, {bool playing = false}) => [
+  List<Override> overrides(
+    QueueState<Song> queue, {
+    bool playing = false,
+    PlayerController Function()? controller,
+  }) => [
     appPathsProvider.overrideWithValue(AppPaths(root)),
     audioPlayerProvider.overrideWithValue(FakeAudioEngine()),
     songsProvider.overrideWith((ref) => Stream.value(songs)),
@@ -170,7 +185,7 @@ void main() {
         ),
       ]),
     ),
-    playerControllerProvider.overrideWith(() => _FixedController(queue)),
+    playerControllerProvider.overrideWith(controller ?? () => _FixedController(queue)),
     playerStateProvider.overrideWith((ref) => Stream.value(LpPlayerState(playing))),
     positionProvider.overrideWith((ref) => Stream.value(const Duration(seconds: 71))),
     durationProvider.overrideWith((ref) => Stream.value(const Duration(seconds: 198))),
@@ -419,6 +434,70 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  // The zoomed cover is a sleeve: dragged around, it shows its back.
+  for (final (name, size, safe) in [
+    ('phone', const Size(393, 852), const EdgeInsets.only(top: 59, bottom: 34)),
+    ('desktop', const Size(1100, 760), EdgeInsets.zero),
+  ]) {
+    testWidgets('sleeve_turn_$name', (tester) async {
+      final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
+      await shot(
+        tester,
+        'sleeve_turn_${name}_library',
+        ProviderScope(overrides: overrides(queue), child: const LivePlayerApp()),
+        size: size,
+        safeArea: safe,
+      );
+      await tester.tap(find.byType(AlbumCrate).first);
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(find.byType(AlbumCoverHero));
+      Future<void> frame(String label) => tester.runAsync(() async {
+        final boundary =
+            tester.renderObject(find.byType(RepaintBoundary).first) as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 1);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('build/screens/sleeve_turn_${name}_$label.png')
+            .writeAsBytesSync(png!.buffer.asUint8List());
+      });
+      // It turns around once while it flies in.
+      var elapsed = 0;
+      for (final ms in [192, 384, 576, 768, 1024, 1536]) {
+        // Frame by frame, like on screen.
+        while (elapsed < ms) {
+          await tester.pump(const Duration(milliseconds: 16));
+          elapsed += 16;
+        }
+        await frame('intro_$ms');
+      }
+      await frame('0');
+      final sleeve = find.byType(TurnableSleeve);
+      final side = tester.getSize(sleeve).width;
+      final gesture = await tester.startGesture(tester.getCenter(sleeve));
+      await gesture.moveBy(const Offset(30, 0)); // past the slop
+      var moved = 30.0;
+      for (final degrees in [40, 80, 100, 140]) {
+        final dx = side * degrees / 180 - moved;
+        await gesture.moveBy(Offset(dx, -dx * 0.08));
+        moved += dx;
+        await tester.pump(const Duration(milliseconds: 16));
+        await frame('$degrees');
+      }
+      await gesture.up();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await frame('back');
+      await tester.tap(sleeve); // flips to the front again
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await frame('front_again');
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
+
   testWidgets('player_open_tall', (tester) async {
     final queue = const QueueState<Song>().replace(songs.sublist(4, 8));
     await shot(
@@ -440,6 +519,51 @@ void main() {
       });
     }
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  // Turned by hand, the record lifts and moves the song (one turn: 20 s).
+  testWidgets('player_turn', (tester) async {
+    final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
+    final controller = _SeekingController(queue);
+    await shot(
+      tester,
+      'player_turn_before',
+      ProviderScope(
+        overrides: overrides(queue, playing: true, controller: () => controller),
+        child: const _Themed(child: PlayerScreen()),
+      ),
+    );
+    final disc = find.byType(DiscScrubber);
+    final box = tester.getRect(disc);
+    final centre = box.center;
+    final radius = box.width * 0.3;
+    Offset at(double degrees) => centre + Offset.fromDirection(degrees * math.pi / 180, radius);
+    final gesture = await tester.startGesture(at(0));
+    await tester.pump(const Duration(milliseconds: 300));
+    for (var d = 5; d <= 90; d += 5) {
+      await gesture.moveTo(at(d.toDouble()));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(() async {
+      final boundary =
+          tester.renderObject(find.byType(RepaintBoundary).first) as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 2);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('build/screens/player_turn_during.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+    expect(controller.seeks, isEmpty); // nothing moves until it is let go
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 300));
+    // A quarter turn forward from 1:11: 5 s later.
+    expect(controller.seeks.single.inMilliseconds, closeTo(76000, 800));
+
+    // Only touched: the song goes on, nothing moves.
+    final touch = await tester.startGesture(at(0));
+    await tester.pump(const Duration(milliseconds: 400));
+    await touch.up();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(controller.seeks, hasLength(1));
   });
 
   testWidgets('player_playing', (tester) async {

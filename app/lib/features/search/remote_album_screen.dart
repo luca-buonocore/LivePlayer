@@ -9,6 +9,7 @@ import '../../data/db/database.dart';
 import '../../data/remote/remote_models.dart';
 import '../../providers.dart';
 import '../../widgets/cover_viewer.dart';
+import '../../widgets/turnable_sleeve.dart';
 import '../../widgets/dialogs.dart';
 import '../downloads/download_flow.dart';
 import '../downloads/download_manager.dart';
@@ -119,7 +120,23 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
             return GestureDetector(
               onTap: artworkUrl == null
                   ? null
-                  : () => openCoverViewer(context, heroTag: tag, builder: image),
+                  : () => openCoverViewer(
+                      context,
+                      heroTag: tag,
+                      builder: image,
+                      back: album == null
+                          ? null
+                          : SleeveBackInfo(
+                              artist: album.artist,
+                              title: album.name,
+                              year: album.year,
+                              cover: DiskCachedImage(artworkUrl),
+                              tracks: [
+                                for (final t in album.tracks)
+                                  (title: t.title, seconds: t.durationSec),
+                              ],
+                            ),
+                    ),
               child: MouseRegion(
                 cursor: SystemMouseCursors.zoomIn,
                 child: Hero(
