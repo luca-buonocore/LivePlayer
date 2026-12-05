@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -427,33 +429,26 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                           ],
                         );
                       }
-                      // A phone: a big record cut by the screen edge, the
-                      // title over its faded bottom, the controls below.
+                      // A phone: like the computer, without the lyrics: the
+                      // whole record in the middle (room around it to swipe
+                      // the page away), the song and the controls under it.
                       return Column(
                         children: [
                           Expanded(
-                            child: GestureDetector(
-                              onTap: () =>
-                                  _openAlbumOf(context, song, _disc, HalfDiscStage.labelFraction),
-                              onHorizontalDragEnd: (d) {
-                                final v = d.primaryVelocity ?? 0;
-                                if (v < -400 && queue.hasNext) skip(true);
-                                if (v > 400) skip(false);
+                            child: LayoutBuilder(
+                              builder: (context, c) {
+                                final disc = math.min(c.maxWidth * 0.84, c.maxHeight - 16);
+                                return Center(child: stage(c.maxWidth, disc));
                               },
-                              child: HalfDiscStage(
-                                song: song,
-                                playing: playing,
-                                heroTag: 'lp-cover',
-                                caption: title,
-                                discKey: _disc,
-                                wrapDisc: turnable,
-                              ),
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: controls,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [title, const SizedBox(height: 12), controls],
+                            ),
                           ),
                         ],
                       );

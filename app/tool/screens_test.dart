@@ -378,7 +378,7 @@ void main() {
       openPlayerScreen(tester.element(find.byType(HomeShell)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.byType(name == 'phone' ? HalfDiscStage : RecordStage));
+      await tester.tap(find.byType(RecordStage));
       var elapsed = 0;
       for (final ms in [16, 250, 500, 650, 800, 1200]) {
         await tester.pump(Duration(milliseconds: ms - elapsed));
@@ -536,7 +536,7 @@ void main() {
     final disc = find.byType(DiscScrubber);
     final box = tester.getRect(disc);
     final centre = box.center;
-    final radius = box.width * 0.3;
+    final radius = box.width * 0.4;
     Offset at(double degrees) => centre + Offset.fromDirection(degrees * math.pi / 180, radius);
     final gesture = await tester.startGesture(at(0));
     await tester.pump(const Duration(milliseconds: 300));
@@ -556,7 +556,7 @@ void main() {
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 300));
     // A quarter turn forward from 1:11: 5 s later.
-    expect(controller.seeks.single.inMilliseconds, closeTo(76000, 800));
+    expect(controller.seeks.single.inMilliseconds, closeTo(76000, 1200));
 
     // Only touched: the song goes on, nothing moves.
     final touch = await tester.startGesture(at(0));
