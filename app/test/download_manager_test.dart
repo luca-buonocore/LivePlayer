@@ -134,6 +134,7 @@ void main() {
     String artist, {
     String? album,
     String? albumId,
+    bool creditsResolved = false,
   }) => TrackMetadata(
     videoId: videoId,
     title: title,
@@ -141,6 +142,7 @@ void main() {
     rawTitle: '$artist - $title (Official Video)',
     album: album,
     albumId: albumId,
+    creditsResolved: creditsResolved,
   );
 
   test('same title and artist from another video is blocked', () async {
@@ -180,21 +182,73 @@ void main() {
     expect((await songs()).length, 2);
   });
 
-  test('the same title with another guest is another song', () async {
-    // Rockstar and its International edition, both from the catalog.
+  test('the same title with another guest is another song, with known credits', () async {
+    // Rockstar and its International edition, both from the catalog, which
+    // gave the guests of both tracks.
     final added = await manager().enqueueAll([
-      named('aaaaaaaaaaa', 'Bancomat', 'Sfera Ebbasta', album: 'Rockstar', albumId: '1'),
+      named(
+        'aaaaaaaaaaa',
+        'Bancomat',
+        'Sfera Ebbasta',
+        album: 'Rockstar',
+        albumId: '1',
+        creditsResolved: true,
+      ),
       named(
         'bbbbbbbbbbb',
         'Bancomat',
         'Sfera Ebbasta, Tinie Tempah',
         album: 'Rockstar (International Version)',
         albumId: '2',
+        creditsResolved: true,
       ),
     ]);
     expect(added, 2);
     await settle();
     expect(api.downloadCalls, ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+  });
+
+  test('a track whose guests the catalog does not know is not downloaded again', () async {
+    // In the library with the guests the catalog resolved.
+    await manager().enqueue(
+      named(
+        'aaaaaaaaaaa',
+        'Bancomat',
+        'Sfera Ebbasta, Tinie Tempah',
+        album: 'Rockstar',
+        albumId: '1',
+        creditsResolved: true,
+      ),
+    );
+    await settle();
+
+    // The same track of the same album from another upload, this time with
+    // only the primary artist credited: it is that song, not a second one
+    // (the online album page says so too, so the counts agree).
+    final other = named(
+      'zzzzzzzzzzz',
+      'Bancomat',
+      'Sfera Ebbasta',
+      album: 'Rockstar',
+      albumId: '1',
+    );
+    expect(await manager().findInLibrary(other), isNotNull);
+    await manager().enqueueAll([other]);
+    await settle();
+    expect(api.downloadCalls, ['aaaaaaaaaaa']);
+    expect(await songs(), hasLength(1));
+  });
+
+  test('two batches queued at once do not download the same song twice', () async {
+    // An album page and the sync engine deciding from the same library.
+    final counts = await Future.wait([
+      manager().enqueueAll([named('aaaaaaaaaaa', 'Cenere', 'Lazza')]),
+      manager().enqueueAll([named('zzzzzzzzzzz', 'Cenere', 'Lazza')]),
+    ]);
+    await settle();
+    expect(counts, [1, 0]);
+    expect(api.downloadCalls, ['aaaaaaaaaaa']);
+    expect(await songs(), hasLength(1));
   });
 
   test('a queued song that reaches the library meanwhile is skipped', () async {

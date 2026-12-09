@@ -191,7 +191,36 @@ void main() {
     expect(playlist.coverPath, isNull);
     expect(playlist.uid, hasLength(20));
     expect(song.updatedAt, isNull);
+    expect(song.creditsResolved, isFalse);
     expect(await db.select(db.syncTombstones).get(), isEmpty);
+    await db.close();
+  });
+
+  test('a song already credited to a guest keeps its credits known', () async {
+    // Songs downloaded before the flag existed: one artist means the
+    // guests may simply be unknown, several means the catalog gave them.
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(_v1Songs);
+          raw.execute(
+            'CREATE TABLE playlists (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+            'name TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT 0, '
+            'updated_at INTEGER NOT NULL DEFAULT 0)',
+          );
+          raw.execute(
+            'INSERT INTO songs (title, artist, file_path) VALUES '
+            "('Bancomat', 'Sfera Ebbasta, Tinie Tempah', 'songs/a.m4a'), "
+            "('Tran Tran', 'Sfera Ebbasta', 'songs/b.m4a')",
+          );
+          raw.userVersion = 1;
+        },
+      ),
+    );
+    expect(
+      {for (final s in await db.select(db.songs).get()) s.title: s.creditsResolved},
+      {'Bancomat': true, 'Tran Tran': false},
+    );
     await db.close();
   });
 }

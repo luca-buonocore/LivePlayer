@@ -136,6 +136,14 @@ class SongsRepository {
         SongsCompanion(artist: Value(artist), updatedAt: Value(DateTime.now())),
       );
 
+  /// Records that the catalog gave every guest credited on this song, so a
+  /// track with another guest is known to be another recording.
+  /// Credits are never un-resolved, so this only ever sets the flag.
+  Future<void> setCreditsResolved(int songId) =>
+      (_db.update(_db.songs)..where((t) => t.id.equals(songId) & t.creditsResolved.not())).write(
+        SongsCompanion(creditsResolved: const Value(true), updatedAt: Value(DateTime.now())),
+      );
+
   /// Stores the catalog album credit once, without replacing track-level artists.
   /// Every song of catalog album [albumId] is by [albumArtist] (the album,
   /// not the track: its guests are not in it).

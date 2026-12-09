@@ -125,6 +125,7 @@ void main() {
             durationMs: 180000 + t * 9000,
             filePath: 'songs/x$a$t.m4a',
             coverPath: 'covers/c$a.png',
+            creditsResolved: false,
             addedAt: DateTime(2026, 1, a + 1),
           ),
         );
@@ -230,6 +231,7 @@ void main() {
           durationMs: 170000,
           filePath: 'songs/s$i.m4a',
           coverPath: 'covers/c${i % 3}.png',
+          creditsResolved: false,
           addedAt: DateTime(2026, 2, i - 99),
         ),
     ];

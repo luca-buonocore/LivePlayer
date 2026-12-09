@@ -60,6 +60,7 @@ void main() {
       album: album,
       albumId: albumId,
       filePath: 'songs/$id.m4a',
+      creditsResolved: false,
       addedAt: DateTime(2026),
     );
     await search(tester, '', library: [song(1, 'Vera Baddie', '9'), song(2, 'Lingerie', '7')]);
@@ -100,6 +101,7 @@ void main() {
       album: 'Vera Baddie',
       albumId: '9',
       filePath: 'songs/a.m4a',
+      creditsResolved: false,
       addedAt: DateTime(2026),
     );
     await search(tester, 'vera baddie', library: [one]);
@@ -130,6 +132,7 @@ void main() {
       album: 'Vera Baddie',
       albumId: '9',
       filePath: 'songs/a.m4a',
+      creditsResolved: false,
       addedAt: DateTime(2026),
     );
     await search(tester, 'vera', library: [one]);

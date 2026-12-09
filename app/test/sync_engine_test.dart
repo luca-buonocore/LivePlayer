@@ -89,10 +89,37 @@ class Device {
         );
   }
 
+  Future<Song> addSongAs(
+    String id, {
+    required String title,
+    required String artist,
+    bool creditsResolved = false,
+  }) async {
+    await File('${root.path}/songs/$id.m4a').writeAsBytes([1]);
+    return container
+        .read(songsRepositoryProvider)
+        .insert(
+          SongsCompanion.insert(
+            youtubeId: Value(id),
+            title: title,
+            artist: artist,
+            filePath: 'songs/$id.m4a',
+            album: const Value('Rockstar'),
+            albumId: const Value('1'),
+            creditsResolved: Value(creditsResolved),
+          ),
+        );
+  }
+
   Future<List<String>> playlistSongs(String name) async {
     final repo = container.read(playlistsRepositoryProvider);
     final playlist = (await repo.getAll()).singleWhere((p) => p.name == name);
     return [for (final e in await repo.getEntries(playlist.id)) e.song.youtubeId!];
+  }
+
+  Future<String?> playlistCover(String name) async {
+    final repo = container.read(playlistsRepositoryProvider);
+    return (await repo.getAll()).singleWhere((p) => p.name == name).coverPath;
   }
 }
 
@@ -242,6 +269,76 @@ void main() {
     await pc.sync();
     await phone.sync();
     expect(await phone.playlistSongs('Mix 2'), ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+  });
+
+  test('a playlist picture the server refuses does not stop the rest of the sync', () async {
+    final a = await phone.addSong('aaaaaaaaaaa');
+    final playlists = phone.container.read(playlistsRepositoryProvider);
+    final mix = await playlists.create('Mix');
+    await playlists.addSongs(mix, [a.id]);
+    await File('${phone.root.path}/covers/pic.jpg').writeAsBytes([1, 2, 3]);
+    await playlists.setCover(mix, 'covers/pic.jpg');
+    phone.api.coversFail = true; // too large, or an old server
+
+    await phone.sync();
+    expect(phone.status.error, isNull);
+    // The song and the playlist still reach the other device.
+    await pc.sync();
+    await pc.sync();
+    expect(await pc.playlistSongs('Mix'), ['aaaaaaaaaaa']);
+    expect(await pc.playlistCover('Mix'), isNull);
+    // And the phone keeps the picture it chose.
+    expect(await phone.playlistCover('Mix'), 'covers/pic.jpg');
+    // The playlist is not written again at every sync (that would keep the
+    // devices syncing in circles).
+    final unchanged = (await playlists.getAll()).single.updatedAt;
+    await phone.sync();
+    await pc.sync();
+    expect((await playlists.getAll()).single.updatedAt, unchanged);
+
+    // Once the server takes it, it reaches the other device by itself,
+    // without the playlist having to change again (at the next sync: the
+    // playlist travels with the time the picture arrived).
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    phone.api.coversFail = false;
+    await phone.sync();
+    await pc.sync();
+    expect(await pc.playlistCover('Mix'), isNotNull);
+  });
+
+  test('resolved credits travel, so a song is never downloaded twice', () async {
+    final a = await phone.addSong('aaaaaaaaaaa');
+    await phone.sync();
+    await pc.sync();
+    expect((await pc.songs()).single.creditsResolved, isFalse);
+
+    // The catalog gives the phone the full credits of the track.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await phone.container.read(songsRepositoryProvider).setCreditsResolved(a.id);
+    await phone.sync();
+    await pc.sync();
+    expect((await pc.songs()).single.creditsResolved, isTrue);
+  });
+
+  test('the same song from another upload is not downloaded again', () async {
+    // The phone downloaded it before the catalog knew the guests, the PC
+    // after: the same recording under two uploads, not two songs.
+    await phone.addSongAs('aaaaaaaaaaa', title: 'Bancomat', artist: 'Sfera Ebbasta');
+    await pc.addSongAs(
+      'zzzzzzzzzzz',
+      title: 'Bancomat',
+      artist: 'Sfera Ebbasta, Tinie Tempah',
+      creditsResolved: true,
+    );
+    await phone.sync();
+    await pc.sync();
+    await phone.sync();
+
+    expect(pc.api.downloadCalls, isEmpty);
+    expect(phone.api.downloadCalls, isEmpty);
+    expect(await pc.songs(), hasLength(1));
+    expect(await phone.songs(), hasLength(1));
+    expect(pc.status.missing, 0);
   });
 
   test('server unreachable: a clear error, nothing lost', () async {

@@ -62,8 +62,22 @@ void main() {
   testWidgets('a disc changing song does not stop the others of the old one', (tester) async {
     // The mini player and the record flying into an album's sleeve, which
     // turns into the album's own record on landing.
-    final playing = Song(id: 1, title: 'A', artist: 'X', filePath: 'a', addedAt: DateTime(2026));
-    final cover = Song(id: 2, title: 'B', artist: 'X', filePath: 'b', addedAt: DateTime(2026));
+    final playing = Song(
+      id: 1,
+      title: 'A',
+      artist: 'X',
+      filePath: 'a',
+      creditsResolved: false,
+      addedAt: DateTime(2026),
+    );
+    final cover = Song(
+      id: 2,
+      title: 'B',
+      artist: 'X',
+      filePath: 'b',
+      creditsResolved: false,
+      addedAt: DateTime(2026),
+    );
     await pump(tester, [
       VinylDisc(song: playing, size: 40, spinning: true),
       VinylDisc(song: playing, size: 100, spinning: true),

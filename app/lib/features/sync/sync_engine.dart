@@ -229,6 +229,10 @@ class SyncEngine extends Notifier<SyncStatus> {
   List<TrackMetadata> _missing = const [];
   final _coverHashes = <String, String>{};
 
+  /// Playlists whose picture the server refused: the upload is tried again
+  /// at every sync, not only when the playlist changes.
+  final _coversToRetry = <String>{};
+
   static const _period = Duration(minutes: 2);
   static const _quiet = Duration(seconds: 4);
 
@@ -470,12 +474,25 @@ class SyncEngine extends Notifier<SyncStatus> {
     final repo = ref.read(playlistsRepositoryProvider);
     for (final p in await repo.getAll()) {
       final uid = p.uid;
-      final at = _ms(p.updatedAt);
-      if (uid == null || at <= since) continue;
+      if (uid == null) continue;
+      final changed = _ms(p.updatedAt) > since;
+      // An unchanged playlist is looked at again only while its picture has
+      // still to reach the server, so a refused upload is tried again at
+      // every sync instead of waiting for the next change of the playlist.
+      final wasPending = _coversToRetry.contains(uid);
+      if (!changed && !wasPending) continue;
+      final cover = await _uploadCover(api, mirror, uid, p.coverPath);
+      final stillPending = _coversToRetry.contains(uid);
+      if (!changed && stillPending) continue; // refused again: nothing new
+      // The picture has reached the server at last: the playlist travels
+      // with a new time, so the other devices take this version (the one
+      // they have already carries the time of the push that went without
+      // the picture).
+      final at = wasPending && !stillPending ? _ms(await repo.touch(p.id)) : _ms(p.updatedAt);
       playlists[uid] = {
         'name': p.name,
         'songs': await _outgoingEntries(p, library, mirror),
-        'cover': await _uploadCover(api, mirror, p.coverPath),
+        'cover': cover,
         'updatedAt': at,
       };
     }
@@ -503,6 +520,7 @@ class SyncEngine extends Notifier<SyncStatus> {
     'otherAlbums': [for (final l in otherAlbumsOf(s)) l.toJson(withCover: false)],
     'liked': s.likedAt != null,
     if (s.likedAt != null) 'likedAt': _ms(s.likedAt!),
+    'creditsResolved': s.creditsResolved,
     'updatedAt': at,
   };
 
@@ -563,17 +581,36 @@ class SyncEngine extends Notifier<SyncStatus> {
     return result;
   }
 
-  Future<String?> _uploadCover(LpApi api, SyncMirror mirror, String? coverPath) async {
-    if (coverPath == null) return null;
+  /// The id of the playlist picture on the server, or null when it has
+  /// none. A picture the server refuses (too large, or a server without
+  /// the pictures endpoint) never stops the sync: everything else of the
+  /// account still travels, the other devices keep the picture the server
+  /// already has, this device keeps its own, and the upload is tried again
+  /// at the next sync.
+  Future<String?> _uploadCover(LpApi api, SyncMirror mirror, String uid, String? coverPath) async {
+    if (coverPath == null) {
+      _coversToRetry.remove(uid);
+      return null;
+    }
     final file = File(ref.read(appPathsProvider).absolute(coverPath));
-    if (!await file.exists()) return null;
+    if (!await file.exists()) {
+      _coversToRetry.remove(uid);
+      return null;
+    }
     final bytes = await file.readAsBytes();
     final id = sha256.convert(bytes).toString();
     _coverHashes[coverPath] = id;
     if (!mirror.uploadedCovers.contains(id)) {
-      await api.uploadSyncCover(id, bytes);
+      try {
+        await api.uploadSyncCover(id, bytes);
+      } catch (e) {
+        debugPrint('Playlist picture not uploaded ($coverPath): $e');
+        _coversToRetry.add(uid);
+        return mirror.playlists[uid]?['cover'] as String?;
+      }
       mirror.uploadedCovers.add(id);
     }
+    _coversToRetry.remove(uid);
     return id;
   }
 
@@ -736,7 +773,8 @@ class SyncEngine extends Notifier<SyncStatus> {
         (str('artworkUrl') != null && str('artworkUrl') != s.artworkUrl) ||
         (item['otherAlbums'] is List &&
             _albumsSignature(_remoteAlbums(s, item)) != _albumsSignature(otherAlbumsOf(s))) ||
-        (item['liked'] is bool && (item['liked'] == true) != (s.likedAt != null));
+        (item['liked'] is bool && (item['liked'] == true) != (s.likedAt != null)) ||
+        (item['creditsResolved'] == true && !s.creditsResolved);
     if (!changed) return null;
     final sameAlbum = str('album') == s.album && str('albumId') == s.albumId;
     // Another album comes first now: its cover with it (never the one of
@@ -764,6 +802,9 @@ class SyncEngine extends Notifier<SyncStatus> {
           ? Value(encodeAlbumLinks(_remoteAlbums(s, item)))
           : const Value.absent(),
       likedAt: _remoteLike(item),
+      // Credits are never un-resolved: an older app, which does not send
+      // the flag, must not clear it.
+      creditsResolved: item['creditsResolved'] == true ? const Value(true) : const Value.absent(),
       updatedAt: Value(_date(at)),
     );
   }
@@ -783,6 +824,7 @@ class SyncEngine extends Notifier<SyncStatus> {
       trackNumber: (item['trackNumber'] as num?)?.toInt(),
       year: (item['year'] as num?)?.toInt(),
       artworkUrl: item['artworkUrl'] as String?,
+      creditsResolved: item['creditsResolved'] == true,
     );
   }
 
@@ -828,15 +870,21 @@ class SyncEngine extends Notifier<SyncStatus> {
       final name = (item['name'] as String?) ?? '';
       final cover = item['cover'] as String?;
       final currentCover = await _coverHash(current?.coverPath);
+      // The picture changes only for a version that is really newer: a
+      // device must not lose its own picture to its own answer from the
+      // server, which does not have it while the upload is refused (and
+      // without this the playlist would be written again at every sync).
+      final takeCover =
+          cover != currentCover && (current == null || _sec(at) > _sec(_ms(current.updatedAt)));
       if (current != null &&
           current.name == name &&
-          currentCover == cover &&
+          !takeCover &&
           listEquals([for (final e in await repo.getEntries(current.id)) e.song.id], songIds)) {
         continue;
       }
 
       var coverValue = const Value<String?>.absent();
-      if (cover != currentCover) {
+      if (takeCover) {
         if (cover == null) {
           coverValue = const Value(null);
         } else {
@@ -898,9 +946,12 @@ class _LocalIndex {
     if (item == null || item['deleted'] == true) return null;
     final title = (item['title'] as String?) ?? '';
     final artist = (item['artist'] as String?) ?? '';
-    final catalog = item['albumId'] is String;
+    // The guests tell two recordings apart only when both credit lists are
+    // complete, as in the download queue: otherwise a song already here
+    // would be downloaded again under its other upload.
+    final credits = item['creditsResolved'] == true;
     for (final s in _songs) {
-      if (sameTrack(s.title, s.artist, title, artist, creditsKnown: catalog && s.albumId != null)) {
+      if (sameTrack(s.title, s.artist, title, artist, creditsKnown: credits && s.creditsResolved)) {
         return s;
       }
     }

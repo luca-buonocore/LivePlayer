@@ -78,10 +78,13 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
     };
     // Same video, or the same song from another upload, on this album or as
     // a single (not the song of another album with the same title, e.g. a
-    // "Concertos" version). With known credits the guests must match too:
-    // "Bancomat" is not "Bancomat" feat. Tinie Tempah. A video that is only
-    // on another album is not here yet: downloading it adds it to this
-    // album too (without downloading it again).
+    // "Concertos" version). The guests must match only when the catalog
+    // gave the full credits of both: "Bancomat" is not "Bancomat" feat.
+    // Tinie Tempah, but a track whose credits it does not know is the song
+    // already here. The download queue uses the same test, so the count on
+    // the button is what it queues. A video that is only on another album
+    // is not here yet: downloading it adds it to this album too (without
+    // downloading it again).
     Song? inLibrary(AlbumTrack t) =>
         byYoutubeId[t.videoId] ??
         mine
@@ -91,7 +94,7 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
                 song.artist,
                 t.title,
                 t.artist,
-                creditsKnown: t.creditsResolved && song.albumId != null,
+                creditsKnown: t.creditsResolved && song.creditsResolved,
               ),
             )
             .firstOrNull;

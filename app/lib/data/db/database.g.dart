@@ -174,6 +174,17 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _creditsResolvedMeta = const VerificationMeta('creditsResolved');
+  @override
+  late final GeneratedColumn<bool> creditsResolved = GeneratedColumn<bool>(
+    'credits_resolved',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("credits_resolved" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -194,6 +205,7 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     artworkUrl,
     otherAlbums,
     likedAt,
+    creditsResolved,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -294,6 +306,12 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     if (data.containsKey('liked_at')) {
       context.handle(_likedAtMeta, likedAt.isAcceptableOrUnknown(data['liked_at']!, _likedAtMeta));
     }
+    if (data.containsKey('credits_resolved')) {
+      context.handle(
+        _creditsResolvedMeta,
+        creditsResolved.isAcceptableOrUnknown(data['credits_resolved']!, _creditsResolvedMeta),
+      );
+    }
     return context;
   }
 
@@ -369,6 +387,10 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}liked_at'],
       ),
+      creditsResolved: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}credits_resolved'],
+      )!,
     );
   }
 
@@ -422,6 +444,13 @@ class Song extends DataClass implements Insertable<Song> {
 
   /// When the song got a like; null = not liked. Synced.
   final DateTime? likedAt;
+
+  /// Whether the catalog gave the full credit list of this track (every
+  /// guest). Only when it is known on both sides does a different guest
+  /// mean another recording: with it unknown, "Bancomat" and "Bancomat"
+  /// feat. Tinie Tempah are the same song, and it is not downloaded twice.
+  /// Synced.
+  final bool creditsResolved;
   const Song({
     required this.id,
     this.youtubeId,
@@ -441,6 +470,7 @@ class Song extends DataClass implements Insertable<Song> {
     this.artworkUrl,
     this.otherAlbums,
     this.likedAt,
+    required this.creditsResolved,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -489,6 +519,7 @@ class Song extends DataClass implements Insertable<Song> {
     if (!nullToAbsent || likedAt != null) {
       map['liked_at'] = Variable<DateTime>(likedAt);
     }
+    map['credits_resolved'] = Variable<bool>(creditsResolved);
     return map;
   }
 
@@ -512,6 +543,7 @@ class Song extends DataClass implements Insertable<Song> {
       artworkUrl: artworkUrl == null && nullToAbsent ? const Value.absent() : Value(artworkUrl),
       otherAlbums: otherAlbums == null && nullToAbsent ? const Value.absent() : Value(otherAlbums),
       likedAt: likedAt == null && nullToAbsent ? const Value.absent() : Value(likedAt),
+      creditsResolved: Value(creditsResolved),
     );
   }
 
@@ -536,6 +568,7 @@ class Song extends DataClass implements Insertable<Song> {
       artworkUrl: serializer.fromJson<String?>(json['artworkUrl']),
       otherAlbums: serializer.fromJson<String?>(json['otherAlbums']),
       likedAt: serializer.fromJson<DateTime?>(json['likedAt']),
+      creditsResolved: serializer.fromJson<bool>(json['creditsResolved']),
     );
   }
   @override
@@ -560,6 +593,7 @@ class Song extends DataClass implements Insertable<Song> {
       'artworkUrl': serializer.toJson<String?>(artworkUrl),
       'otherAlbums': serializer.toJson<String?>(otherAlbums),
       'likedAt': serializer.toJson<DateTime?>(likedAt),
+      'creditsResolved': serializer.toJson<bool>(creditsResolved),
     };
   }
 
@@ -582,6 +616,7 @@ class Song extends DataClass implements Insertable<Song> {
     Value<String?> artworkUrl = const Value.absent(),
     Value<String?> otherAlbums = const Value.absent(),
     Value<DateTime?> likedAt = const Value.absent(),
+    bool? creditsResolved,
   }) => Song(
     id: id ?? this.id,
     youtubeId: youtubeId.present ? youtubeId.value : this.youtubeId,
@@ -601,6 +636,7 @@ class Song extends DataClass implements Insertable<Song> {
     artworkUrl: artworkUrl.present ? artworkUrl.value : this.artworkUrl,
     otherAlbums: otherAlbums.present ? otherAlbums.value : this.otherAlbums,
     likedAt: likedAt.present ? likedAt.value : this.likedAt,
+    creditsResolved: creditsResolved ?? this.creditsResolved,
   );
   Song copyWithCompanion(SongsCompanion data) {
     return Song(
@@ -622,6 +658,9 @@ class Song extends DataClass implements Insertable<Song> {
       artworkUrl: data.artworkUrl.present ? data.artworkUrl.value : this.artworkUrl,
       otherAlbums: data.otherAlbums.present ? data.otherAlbums.value : this.otherAlbums,
       likedAt: data.likedAt.present ? data.likedAt.value : this.likedAt,
+      creditsResolved: data.creditsResolved.present
+          ? data.creditsResolved.value
+          : this.creditsResolved,
     );
   }
 
@@ -645,7 +684,8 @@ class Song extends DataClass implements Insertable<Song> {
           ..write('updatedAt: $updatedAt, ')
           ..write('artworkUrl: $artworkUrl, ')
           ..write('otherAlbums: $otherAlbums, ')
-          ..write('likedAt: $likedAt')
+          ..write('likedAt: $likedAt, ')
+          ..write('creditsResolved: $creditsResolved')
           ..write(')'))
         .toString();
   }
@@ -670,6 +710,7 @@ class Song extends DataClass implements Insertable<Song> {
     artworkUrl,
     otherAlbums,
     likedAt,
+    creditsResolved,
   );
   @override
   bool operator ==(Object other) =>
@@ -692,7 +733,8 @@ class Song extends DataClass implements Insertable<Song> {
           other.updatedAt == this.updatedAt &&
           other.artworkUrl == this.artworkUrl &&
           other.otherAlbums == this.otherAlbums &&
-          other.likedAt == this.likedAt);
+          other.likedAt == this.likedAt &&
+          other.creditsResolved == this.creditsResolved);
 }
 
 class SongsCompanion extends UpdateCompanion<Song> {
@@ -714,6 +756,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
   final Value<String?> artworkUrl;
   final Value<String?> otherAlbums;
   final Value<DateTime?> likedAt;
+  final Value<bool> creditsResolved;
   const SongsCompanion({
     this.id = const Value.absent(),
     this.youtubeId = const Value.absent(),
@@ -733,6 +776,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.artworkUrl = const Value.absent(),
     this.otherAlbums = const Value.absent(),
     this.likedAt = const Value.absent(),
+    this.creditsResolved = const Value.absent(),
   });
   SongsCompanion.insert({
     this.id = const Value.absent(),
@@ -753,6 +797,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.artworkUrl = const Value.absent(),
     this.otherAlbums = const Value.absent(),
     this.likedAt = const Value.absent(),
+    this.creditsResolved = const Value.absent(),
   }) : title = Value(title),
        artist = Value(artist),
        filePath = Value(filePath);
@@ -775,6 +820,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Expression<String>? artworkUrl,
     Expression<String>? otherAlbums,
     Expression<DateTime>? likedAt,
+    Expression<bool>? creditsResolved,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -795,6 +841,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
       if (artworkUrl != null) 'artwork_url': artworkUrl,
       if (otherAlbums != null) 'other_albums': otherAlbums,
       if (likedAt != null) 'liked_at': likedAt,
+      if (creditsResolved != null) 'credits_resolved': creditsResolved,
     });
   }
 
@@ -817,6 +864,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Value<String?>? artworkUrl,
     Value<String?>? otherAlbums,
     Value<DateTime?>? likedAt,
+    Value<bool>? creditsResolved,
   }) {
     return SongsCompanion(
       id: id ?? this.id,
@@ -837,6 +885,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
       artworkUrl: artworkUrl ?? this.artworkUrl,
       otherAlbums: otherAlbums ?? this.otherAlbums,
       likedAt: likedAt ?? this.likedAt,
+      creditsResolved: creditsResolved ?? this.creditsResolved,
     );
   }
 
@@ -897,6 +946,9 @@ class SongsCompanion extends UpdateCompanion<Song> {
     if (likedAt.present) {
       map['liked_at'] = Variable<DateTime>(likedAt.value);
     }
+    if (creditsResolved.present) {
+      map['credits_resolved'] = Variable<bool>(creditsResolved.value);
+    }
     return map;
   }
 
@@ -920,7 +972,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
           ..write('updatedAt: $updatedAt, ')
           ..write('artworkUrl: $artworkUrl, ')
           ..write('otherAlbums: $otherAlbums, ')
-          ..write('likedAt: $likedAt')
+          ..write('likedAt: $likedAt, ')
+          ..write('creditsResolved: $creditsResolved')
           ..write(')'))
         .toString();
   }
@@ -2932,6 +2985,7 @@ typedef $$SongsTableCreateCompanionBuilder = SongsCompanion Function({
   Value<String?> artworkUrl,
   Value<String?> otherAlbums,
   Value<DateTime?> likedAt,
+  Value<bool> creditsResolved,
 });
 typedef $$SongsTableUpdateCompanionBuilder = SongsCompanion Function({
   Value<int> id,
@@ -2952,6 +3006,7 @@ typedef $$SongsTableUpdateCompanionBuilder = SongsCompanion Function({
   Value<String?> artworkUrl,
   Value<String?> otherAlbums,
   Value<DateTime?> likedAt,
+  Value<bool> creditsResolved,
 });
 
 final class $$SongsTableReferences extends BaseReferences<_$AppDatabase, $SongsTable, Song> {
@@ -3050,6 +3105,11 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
 
   ColumnFilters<DateTime> get likedAt =>
       $composableBuilder(column: $table.likedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get creditsResolved => $composableBuilder(
+    column: $table.creditsResolved,
+    builder: (column) => ColumnFilters(column),
+  );
 
   Expression<bool> playlistSongsRefs(
     Expression<bool> Function($$PlaylistSongsTableFilterComposer f) f,
@@ -3151,6 +3211,11 @@ class $$SongsTableOrderingComposer extends Composer<_$AppDatabase, $SongsTable> 
 
   ColumnOrderings<DateTime> get likedAt =>
       $composableBuilder(column: $table.likedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get creditsResolved => $composableBuilder(
+    column: $table.creditsResolved,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SongsTableAnnotationComposer extends Composer<_$AppDatabase, $SongsTable> {
@@ -3213,6 +3278,9 @@ class $$SongsTableAnnotationComposer extends Composer<_$AppDatabase, $SongsTable
 
   GeneratedColumn<DateTime> get likedAt =>
       $composableBuilder(column: $table.likedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get creditsResolved =>
+      $composableBuilder(column: $table.creditsResolved, builder: (column) => column);
 
   Expression<T> playlistSongsRefs<T extends Object>(
     Expression<T> Function($$PlaylistSongsTableAnnotationComposer a) f,
@@ -3298,6 +3366,7 @@ class $$SongsTableTableManager
                 Value<String?> artworkUrl = const Value.absent(),
                 Value<String?> otherAlbums = const Value.absent(),
                 Value<DateTime?> likedAt = const Value.absent(),
+                Value<bool> creditsResolved = const Value.absent(),
               }) => SongsCompanion(
                 id: id,
                 youtubeId: youtubeId,
@@ -3317,6 +3386,7 @@ class $$SongsTableTableManager
                 artworkUrl: artworkUrl,
                 otherAlbums: otherAlbums,
                 likedAt: likedAt,
+                creditsResolved: creditsResolved,
               ),
           createCompanionCallback:
               ({
@@ -3338,6 +3408,7 @@ class $$SongsTableTableManager
                 Value<String?> artworkUrl = const Value.absent(),
                 Value<String?> otherAlbums = const Value.absent(),
                 Value<DateTime?> likedAt = const Value.absent(),
+                Value<bool> creditsResolved = const Value.absent(),
               }) => SongsCompanion.insert(
                 id: id,
                 youtubeId: youtubeId,
@@ -3357,6 +3428,7 @@ class $$SongsTableTableManager
                 artworkUrl: artworkUrl,
                 otherAlbums: otherAlbums,
                 likedAt: likedAt,
+                creditsResolved: creditsResolved,
               ),
           withReferenceMapper: (p0) => p0
               .map(

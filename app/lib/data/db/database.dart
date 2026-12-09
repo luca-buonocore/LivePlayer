@@ -30,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -80,6 +80,12 @@ class AppDatabase extends _$AppDatabase {
             plays,
           )..where((t) => t.id.equals(p.id))).write(PlaysCompanion(uid: Value(newUid())));
         }
+      }
+      if (from < 10) {
+        await m.addColumn(songs, songs.creditsResolved);
+        // A song already credited to more than one artist carries the
+        // guests the catalog knows: its credit list is complete.
+        await customStatement("UPDATE songs SET credits_resolved = 1 WHERE artist LIKE '%,%'");
       }
     },
     beforeOpen: (details) async {

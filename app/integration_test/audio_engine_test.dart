@@ -89,6 +89,7 @@ void main() {
             durationMs: 4000,
             filePath: 'songs/t$i.wav',
             addedAt: DateTime(2026),
+            creditsResolved: false,
           ),
       ];
       final engine = MediaKitEngine();
@@ -145,6 +146,7 @@ void main() {
         durationMs: 4000,
         filePath: 'songs/t.wav',
         addedAt: DateTime(2026),
+        creditsResolved: false,
       );
       final completed = engine.completedStream.first;
       await container.read(playerControllerProvider.notifier).playSongs([tone]);

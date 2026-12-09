@@ -101,6 +101,7 @@ class FakeLpApi implements LpApi {
   /// Shared by the fake devices of a sync test.
   FakeSyncServer syncServer = FakeSyncServer();
   bool syncFails = false;
+  bool coversFail = false;
 
   @override
   Future<Map<String, Object?>> sync(Map<String, Object?> body) async {
@@ -109,8 +110,10 @@ class FakeLpApi implements LpApi {
   }
 
   @override
-  Future<void> uploadSyncCover(String coverId, List<int> bytes) async =>
-      syncServer.covers[coverId] = bytes;
+  Future<void> uploadSyncCover(String coverId, List<int> bytes) async {
+    if (coversFail) throw const ApiException(ApiErrorKind.server, 'picture too large');
+    syncServer.covers[coverId] = bytes;
+  }
 
   @override
   Future<void> downloadSyncCover(String coverId, File target) async {

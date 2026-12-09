@@ -118,6 +118,22 @@ def test_album_tracks_are_matched_on_youtube(client, catalog, source):
     assert catalog.album_calls == calls  # cached
 
 
+def test_an_album_track_is_never_given_another_track_s_video(client, catalog, source):
+    """"Piove 2" has no upload of its own: it must not take "Piove"'s, or
+    the app would download one song for two tracks (and play it twice)."""
+    catalog.albums["500"] = album("500", "Disco", [
+        track("1", "Piove", artist="Artista", duration=180),
+        track("2", "Piove 2", artist="Artista", duration=182),
+    ], artist="Artista")
+
+    source.search = lambda query, limit: [
+        SearchResult(videoId="piove000001", title="Artista - Piove", channel="Artista",
+                     durationSec=180, thumbnailUrl="t"),
+    ]
+    body = client.get("/album/500").json()
+    assert [t["videoId"] for t in body["tracks"]] == ["piove000001", None]
+
+
 def test_album_not_found(client):
     assert client.get("/album/123").status_code == 404
     assert client.get("/album/abc").status_code == 422

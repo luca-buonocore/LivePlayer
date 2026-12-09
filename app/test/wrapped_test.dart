@@ -11,6 +11,7 @@ Song song(int id, String title, String artist, {String? album, int ms = 180000, 
       album: album,
       durationMs: ms,
       filePath: 'songs/$id.m4a',
+      creditsResolved: false,
       addedAt: added ?? DateTime(2025),
     );
 

@@ -146,3 +146,28 @@ def test_plays_reach_the_other_device(client):
     later = sync(client, PC, since=other["rev"])
     assert [p["listenedMs"] for p in later["plays"]] == [90000]
     assert sync(client, PC, since=later["rev"])["plays"] == []
+
+
+def test_other_albums_keep_their_album_artist_and_credits_flag(client):
+    """A linked edition travels whole: dropping its album artist made the
+    other devices show the wrong name under the cover."""
+    link = {
+        "album": "Her Loss",
+        "albumId": "77",
+        "albumArtist": "Drake, 21 Savage",
+        "trackNumber": 3,
+        "year": 2022,
+    }
+    sync(
+        client,
+        PHONE,
+        songs={"aaaaaaaaaaa": song("Rich Flex", 100, otherAlbums=[link], creditsResolved=True)},
+    )
+    item = sync(client, PC)["songs"]["aaaaaaaaaaa"]
+    assert item["otherAlbums"] == [{**link, "artworkUrl": None}]
+    assert item["creditsResolved"] is True
+
+
+def test_credits_flag_defaults_to_unknown_for_older_apps(client):
+    sync(client, PHONE, songs={"aaaaaaaaaaa": song("Cenere", 100)})
+    assert sync(client, PC)["songs"]["aaaaaaaaaaa"]["creditsResolved"] is False

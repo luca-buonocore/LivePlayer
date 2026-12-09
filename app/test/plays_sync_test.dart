@@ -14,6 +14,7 @@ void main() {
       artist: 'Lazza',
       filePath: 'songs/1.m4a',
       addedAt: DateTime(2026),
+      creditsResolved: false,
     );
 
     final id = await plays.start(song, at: DateTime(2026, 5), listenedMs: 30000);

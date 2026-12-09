@@ -125,8 +125,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 labelText: 'Altri PC con LivePlayer (facoltativo)',
                 helperText:
                     'Uno per riga. Se il primo è spento, ricerca e download passano da '
-                    'uno di questi. La libreria resta sul primo.',
-                helperMaxLines: 3,
+                    'uno di questi. La libreria e le playlist dell\'account restano sul '
+                    'primo: su ogni dispositivo il primo indirizzo deve puntare allo '
+                    'stesso PC, altrimenti ogni dispositivo si sincronizza per conto suo.',
+                helperMaxLines: 5,
               ),
               onChanged: (_) => setState(() {}),
             ),

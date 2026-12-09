@@ -528,6 +528,41 @@ def best_youtube_match(
     return best[1] if best else None
 
 
+def _match_quality(track: AlbumTrack) -> float:
+    """How well the YouTube upload found for [track] is really that track."""
+    if track.youtubeTitle is None:
+        return 0.0
+    candidate = clean_title(track.youtubeTitle, clean_artist(track.artist))
+    return _title_score(candidate, track.title)
+
+
+def one_video_per_track(tracks: list[AlbumTrack]) -> list[AlbumTrack]:
+    """One YouTube upload per album track.
+
+    Searching for each track on its own can give the same video to two of
+    them: an album with "Piove" and "Piove 2", the same title twice
+    (a reprise), or a track YouTube simply does not have, whose search
+    lands on a neighbour. The video stays on the track it really is (the
+    closest title, the earlier track on a tie) and the others are left
+    without a match, so the app offers the album's real count, downloads
+    every track it promises and never plays one track's audio under
+    another's name.
+    """
+    owner: dict[str, int] = {}
+    for i, track in enumerate(tracks):
+        if track.videoId is None:
+            continue
+        current = owner.get(track.videoId)
+        if current is None or _match_quality(track) > _match_quality(tracks[current]):
+            owner[track.videoId] = i
+    return [
+        track
+        if track.videoId is None or owner.get(track.videoId) == i
+        else track.model_copy(update={"videoId": None, "youtubeTitle": None})
+        for i, track in enumerate(tracks)
+    ]
+
+
 # --------------------------------------------------------------------------
 # Service
 # --------------------------------------------------------------------------
@@ -714,7 +749,7 @@ class MetadataService:
             )
 
         with ThreadPoolExecutor(max_workers=4) as pool:
-            tracks = list(pool.map(resolve, enumerate(catalog_album.tracks)))
+            tracks = one_video_per_track(list(pool.map(resolve, enumerate(catalog_album.tracks))))
 
         album = AlbumInfo(
             albumId=album_id,

@@ -66,8 +66,10 @@ bool sameCredits(String a, String b) {
 }
 
 /// Whether two tracks are the same song. Title and main artist must match;
-/// when both come from the catalog ([creditsKnown]) the featuring must too:
-/// the version with a guest is another recording.
+/// the featuring must match too only when the full credit list of both is
+/// known ([creditsKnown]): the version with a guest is another recording,
+/// but a track whose guests the catalog has not resolved is the same song
+/// credited to fewer artists, not a second one.
 bool sameTrack(
   String titleA,
   String artistA,

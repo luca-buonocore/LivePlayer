@@ -54,6 +54,15 @@ class Songs extends Table {
 
   /// When the song got a like; null = not liked. Synced.
   DateTimeColumn get likedAt => dateTime().nullable()();
+
+  // -- since schema v10 ---------------------------------------------------------
+
+  /// Whether the catalog gave the full credit list of this track (every
+  /// guest). Only when it is known on both sides does a different guest
+  /// mean another recording: with it unknown, "Bancomat" and "Bancomat"
+  /// feat. Tinie Tempah are the same song, and it is not downloaded twice.
+  /// Synced.
+  BoolColumn get creditsResolved => boolean().withDefault(const Constant(false))();
 }
 
 class Playlists extends Table {

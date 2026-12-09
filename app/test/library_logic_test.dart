@@ -22,6 +22,7 @@ Song song(
   artist: artist,
   filePath: 'songs/$id.m4a',
   addedAt: DateTime(2026, 12, 1, 10, minute),
+  creditsResolved: false,
   album: album,
   albumId: albumId,
   trackNumber: track,

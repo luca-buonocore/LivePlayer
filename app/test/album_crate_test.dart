@@ -12,6 +12,7 @@ Song _song(int id, String album) => Song(
   artist: 'Artista',
   filePath: 'songs/$id.m4a',
   addedAt: DateTime(2026, 12, 1, 10, id),
+  creditsResolved: false,
   album: album,
   albumId: album,
   trackNumber: 1,

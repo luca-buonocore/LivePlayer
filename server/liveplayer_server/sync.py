@@ -43,6 +43,7 @@ class SyncAlbumLink(BaseModel):
 
     album: str = Field(default="", max_length=500)
     albumId: str | None = Field(default=None, max_length=32)
+    albumArtist: str | None = Field(default=None, max_length=500)
     trackNumber: int | None = None
     year: int | None = None
     artworkUrl: str | None = Field(default=None, max_length=2000)
@@ -65,6 +66,9 @@ class SyncSong(BaseModel):
     # None: an older app (see above). likedAt: when, in ms.
     liked: bool | None = None
     likedAt: int | None = None
+    # Whether the catalog gave the full credit list (all the guests) for
+    # this track: only then does a different guest mean another recording.
+    creditsResolved: bool = False
     updatedAt: int
     deleted: bool = False
 

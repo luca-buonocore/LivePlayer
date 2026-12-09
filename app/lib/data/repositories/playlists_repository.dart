@@ -172,7 +172,7 @@ class PlaylistsRepository {
             ),
           );
     }
-    await _touch(playlistId);
+    await touch(playlistId);
   });
 
   /// Removes one entry and closes the gap in positions.
@@ -188,7 +188,7 @@ class PlaylistsRepository {
       variables: [Variable.withInt(entry.playlistId), Variable.withInt(entry.position)],
       updates: {_entries},
     );
-    await _touch(entry.playlistId);
+    await touch(entry.playlistId);
   });
 
   /// Moves the entry at position [from] so that it ends up at position [to].
@@ -196,7 +196,7 @@ class PlaylistsRepository {
     if (from == to) return;
     final ids = await _orderedEntryIds(playlistId);
     await _writePositions(ids, moveItem(ids, from, to));
-    await _touch(playlistId);
+    await touch(playlistId);
   });
 
   /// Removes [songId] from every playlist (used when deleting a song).
@@ -211,7 +211,7 @@ class PlaylistsRepository {
     for (final playlistId in affected) {
       final ids = await _orderedEntryIds(playlistId);
       await _writePositions(null, ids);
-      await _touch(playlistId);
+      await touch(playlistId);
     }
   });
 
@@ -232,8 +232,14 @@ class PlaylistsRepository {
     }
   }
 
-  Future<void> _touch(int playlistId) =>
-      (_db.update(_playlists)..where((t) => t.id.equals(playlistId))).write(
-        PlaylistsCompanion(updatedAt: Value(DateTime.now())),
-      );
+  /// Marks the playlist as changed now and returns the new time (used by
+  /// the sync engine when a picture reaches the server after the playlist
+  /// itself was already sent).
+  Future<DateTime> touch(int playlistId) async {
+    final now = DateTime.now();
+    await (_db.update(
+      _playlists,
+    )..where((t) => t.id.equals(playlistId))).write(PlaylistsCompanion(updatedAt: Value(now)));
+    return now;
+  }
 }

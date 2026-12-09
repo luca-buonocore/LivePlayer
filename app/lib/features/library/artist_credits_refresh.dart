@@ -53,6 +53,10 @@ Future<void> refreshArtistCredits({
                 : null;
             await _repairCovers(api, paths, repository, song, metadataArtwork);
             if (!metadata.creditsResolved) return;
+            // The catalog knows every guest of this track: from now on a
+            // track with another guest is another recording, not a second
+            // copy of this one.
+            await repository.setCreditsResolved(song.id);
             final mainArtist = metadata.mainArtist?.trim();
             if (metadata.albumArtist case final albumArtist? when albumArtist.trim().isNotEmpty) {
               await repository.setCatalogAlbumArtistIfMissing(song.id, albumArtist.trim());

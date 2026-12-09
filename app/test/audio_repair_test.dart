@@ -73,6 +73,7 @@ void main() {
       artist: 'Artista',
       filePath: rel,
       addedAt: DateTime(2026),
+      creditsResolved: false,
     );
   }
 
