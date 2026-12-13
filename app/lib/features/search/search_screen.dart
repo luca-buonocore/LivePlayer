@@ -419,7 +419,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             subtitle: album.artist,
             sleeve: Hero(
               tag: albumCoverTag(key),
-              child: CoverArt(song: album.coverSong, size: 200, radius: 0),
+              child: CoverArt(song: album.coverSong, size: 200),
             ),
             labelSong: album.coverSong,
             spinning: playing && album.songs.any((s) => s.id == currentId),
@@ -435,7 +435,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             key: ValueKey('recent-playlist-$id'),
             title: summary.playlist.name,
             subtitle: 'Playlist',
-            sleeve: PlaylistCover(playlist: summary.playlist, size: 200, radius: 0),
+            sleeve: PlaylistCover(playlist: summary.playlist, size: 200),
             labelSong: null,
             onTap: () => _push(PlaylistDetailScreen(playlistId: id)),
           ),
@@ -509,7 +509,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             image: ArtistPicture(
               name: a.name,
               size: 104,
-              fallback: CoverArt(song: a.coverSong, size: 104, radius: 0),
+              fallback: CoverArt(song: a.coverSong, size: 104),
             ),
             onTap: () => _push(ArtistScreen(name: a.name, artist: _matchArtist(a.name))),
           ),
@@ -635,7 +635,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ].join(' · '),
           image: Hero(
             tag: albumCoverTag(a.key),
-            child: CoverArt(song: a.coverSong, size: 200, radius: 0),
+            child: CoverArt(song: a.coverSong, size: 200),
           ),
           onTap: () => _push(AlbumScreen(albumKey: a.key)),
           onLongPress: () => showAlbumActions(context, ref, a),
@@ -819,8 +819,7 @@ class _RemoteTile extends ConsumerWidget {
     final duration = result.durationSec == null ? null : Duration(seconds: result.durationSec!);
     return ListTile(
       onTap: song != null ? () => onPlay(song) : (busy || locked ? null : onDownload),
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(LpRadius.image),
+      leading: ClipRect(
         child: SizedBox(width: 64, height: 48, child: NetImage(result.thumbnailUrl)),
       ),
       title: Text(result.title, maxLines: 2, overflow: TextOverflow.ellipsis),

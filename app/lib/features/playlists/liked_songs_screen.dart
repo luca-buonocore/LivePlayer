@@ -19,8 +19,7 @@ class LikedSongsCover extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(LpRadius.image),
+  Widget build(BuildContext context) => ClipRect(
     child: Container(
       width: size,
       height: size,

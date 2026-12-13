@@ -76,8 +76,7 @@ class _JobTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final meta = job.meta;
     return ListTile(
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(LpRadius.image),
+      leading: ClipRect(
         child: SizedBox.square(
           dimension: 48,
           child: meta.artworkUrl == null
@@ -112,7 +111,6 @@ class _JobTile extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: job.status == DownloadStatus.saving ? null : job.progress,
                 minHeight: 3,
-                borderRadius: BorderRadius.circular(LpRadius.small),
               ),
             ),
         ],

@@ -219,10 +219,7 @@ class _TitleTabs extends ConsumerWidget {
                   duration: const Duration(milliseconds: 180),
                   height: 3,
                   width: on ? 40 : 0,
-                  decoration: BoxDecoration(
-                    color: LpColors.accentBright,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+                  decoration: BoxDecoration(color: LpColors.accentBright),
                 ),
               ],
             ),
@@ -253,7 +250,7 @@ class _SortOption<T> {
   final IconData icon;
 }
 
-/// The order of a list: a pill with the current order, opening a sheet.
+/// The order of a list: a box with the current order, opening a sheet.
 class _SortButton<T> extends StatelessWidget {
   const _SortButton({required this.options, required this.selected, required this.onSelected});
 
@@ -267,18 +264,14 @@ class _SortButton<T> extends StatelessWidget {
     return Tooltip(
       message: 'Ordina: ${current.label}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
         onTap: () => _sheet(context),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: LpColors.divider),
-          ),
+          decoration: BoxDecoration(border: Border.all(color: LpColors.divider)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.swap_vert_outlined, size: 18, color: LpColors.textSecondary),
+              const Icon(Icons.swap_vert_outlined, size: 18),
               const SizedBox(width: 6),
               Text(current.short, style: const TextStyle(fontWeight: FontWeight.w600)),
             ],

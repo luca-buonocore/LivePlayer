@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_version.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/remote/failover_api.dart';
@@ -249,6 +250,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => const AlbumCheckScreen())),
             ),
+            const SizedBox(height: 28),
+            const _Header('Versione'),
+            SelectableText(ref.watch(appVersionProvider).value ?? ''),
           ],
         ),
       ),

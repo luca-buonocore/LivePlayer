@@ -180,7 +180,6 @@ class DesktopPlayerBar extends ConsumerWidget {
                       children: [
                         Flexible(
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(8),
                             onTap: () => openPlayerScreen(context),
                             child: Padding(
                               padding: const EdgeInsets.all(4),

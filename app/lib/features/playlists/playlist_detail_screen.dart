@@ -192,9 +192,8 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
       child: Tooltip(
         message: 'Cambia foto',
         child: InkWell(
-          borderRadius: BorderRadius.circular(LpRadius.card),
           onTap: () => pickPlaylistCover(context, ref, playlist),
-          child: PlaylistCover(playlist: playlist, size: size, radius: LpRadius.card),
+          child: PlaylistCover(playlist: playlist, size: size),
         ),
       ),
     ),

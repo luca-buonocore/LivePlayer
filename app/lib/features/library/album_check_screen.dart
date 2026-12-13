@@ -115,11 +115,7 @@ class _Summary extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
-          LinearProgressIndicator(
-            value: s.total == 0 ? null : s.done / s.total,
-            minHeight: 4,
-            borderRadius: BorderRadius.circular(LpRadius.small),
-          ),
+          LinearProgressIndicator(value: s.total == 0 ? null : s.done / s.total, minHeight: 4),
           if (bad > 0) ...[
             const SizedBox(height: 8),
             Text(

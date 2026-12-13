@@ -132,8 +132,7 @@ Future<_AlbumAnswer?> _askAlbum(BuildContext context, TrackMetadata meta) {
             Row(
               children: [
                 if (meta.artworkUrl != null)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(LpRadius.image),
+                  ClipRect(
                     child: Image(
                       image: DiskCachedImage(meta.artworkUrl!),
                       width: 64,

@@ -8,11 +8,10 @@ import '../providers.dart';
 
 /// Song cover from local storage, or a generated gradient placeholder.
 class CoverArt extends ConsumerWidget {
-  const CoverArt({super.key, required this.song, this.size = 48, this.radius = 6});
+  const CoverArt({super.key, required this.song, this.size = 48});
 
   final Song? song;
   final double size;
-  final double radius;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,8 +38,7 @@ class CoverArt extends ConsumerWidget {
     } else {
       child = _placeholder();
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+    return ClipRect(
       child: SizedBox.square(dimension: size, child: child),
     );
   }

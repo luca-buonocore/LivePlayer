@@ -18,7 +18,7 @@ COSA SERVE
 - Facoltativo: un secondo PC (per esempio un portatile).
 - Tailscale (gratis): collega i tuoi dispositivi tra loro anche quando
   non sono sulla stessa rete. https://tailscale.com/download
-- Il file di installazione: LivePlayer-Setup-1.1.0.exe
+- Il file di installazione: LivePlayer-Setup-1.2.0.exe
 - Per l'iPhone: il file LivePlayer.ipa e Sideloadly (gratis).
   https://sideloadly.io
 
@@ -32,7 +32,7 @@ COSA SERVE
 
 2. IL PC
 --------
-1. Avvia LivePlayer-Setup-1.1.0.exe e vai avanti fino alla fine.
+1. Avvia LivePlayer-Setup-1.2.0.exe e vai avanti fino alla fine.
    Se Windows dice "PC protetto da Windows", premi "Ulteriori
    informazioni" e poi "Esegui comunque".
 2. Se Windows chiede di consentire "liveplayer-server" in rete, premi

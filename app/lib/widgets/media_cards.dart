@@ -56,14 +56,12 @@ class AlbumCard extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       onSecondaryTap: onLongPress,
-      borderRadius: BorderRadius.circular(LpRadius.image),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AspectRatio(
             aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(LpRadius.image),
+            child: ClipRect(
               child: SizedBox.expand(
                 child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: image),
               ),

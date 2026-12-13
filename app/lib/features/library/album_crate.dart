@@ -284,7 +284,6 @@ class _Record extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(LpRadius.small),
       boxShadow: [
         BoxShadow(
           color: Colors.black.withValues(alpha: 0.55),
@@ -293,15 +292,11 @@ class _Record extends StatelessWidget {
         ),
       ],
     ),
-    foregroundDecoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: shade),
-      borderRadius: BorderRadius.circular(LpRadius.small),
-    ),
+    foregroundDecoration: BoxDecoration(color: Colors.black.withValues(alpha: shade)),
     child: album.isLoose
         ? Container(
             decoration: BoxDecoration(
               color: LpColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(LpRadius.small),
               border: Border.all(color: LpColors.divider),
             ),
             child: Icon(Icons.music_note_outlined, size: size * 0.3, color: LpColors.textSecondary),
@@ -309,9 +304,9 @@ class _Record extends StatelessWidget {
         : hero
         ? Hero(
             tag: albumCoverTag(album.key),
-            child: CoverArt(song: album.coverSong, size: size, radius: LpRadius.small),
+            child: CoverArt(song: album.coverSong, size: size),
           )
-        : CoverArt(song: album.coverSong, size: size, radius: LpRadius.small),
+        : CoverArt(song: album.coverSong, size: size),
   );
 }
 

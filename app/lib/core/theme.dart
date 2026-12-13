@@ -46,14 +46,8 @@ abstract final class LpFonts {
   static const poster = 'Anton';
 }
 
-/// Brand corner radii.
-abstract final class LpRadius {
-  static const small = 4.0;
-  static const image = 8.0;
-  static const card = 12.0;
-  static const sheet = 16.0;
-}
-
+/// The theme. Everything is square, like a sleeve: only records, what turns
+/// (knobs, the play button) and the artists' pictures are round.
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(seedColor: LpColors.accent, brightness: Brightness.dark)
       .copyWith(
@@ -90,6 +84,8 @@ ThemeData buildTheme() {
       backgroundColor: LpColors.background,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
+      iconTheme: IconThemeData(color: LpColors.textPrimary),
+      actionsIconTheme: IconThemeData(color: LpColors.textPrimary),
       titleTextStyle: TextStyle(
         fontFamily: LpFonts.display,
         fontSize: 24,
@@ -101,6 +97,7 @@ ThemeData buildTheme() {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: LpColors.background,
       indicatorColor: LpColors.accent.withValues(alpha: 0.45),
+      indicatorShape: const RoundedRectangleBorder(),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
@@ -122,18 +119,38 @@ ThemeData buildTheme() {
       backgroundColor: LpColors.surface,
       selectedColor: LpColors.accent,
       side: const BorderSide(color: LpColors.divider),
-      labelStyle: const TextStyle(fontWeight: FontWeight.w600, color: LpColors.textPrimary),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.sheet)),
+      labelStyle: const TextStyle(
+        fontFamily: LpFonts.body,
+        fontWeight: FontWeight.w600,
+        color: LpColors.textPrimary,
+      ),
+      shape: const RoundedRectangleBorder(),
     ),
+    navigationRailTheme: NavigationRailThemeData(
+      indicatorColor: LpColors.accent.withValues(alpha: 0.45),
+      indicatorShape: const RoundedRectangleBorder(),
+      selectedIconTheme: const IconThemeData(color: LpColors.textPrimary),
+      unselectedIconTheme: const IconThemeData(color: LpColors.textSecondary),
+    ),
+    // White icons everywhere; grey is only for what is off or not selected.
     iconTheme: const IconThemeData(color: LpColors.textPrimary),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(foregroundColor: LpColors.textPrimary),
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: LpColors.surfaceHigh,
+      iconColor: LpColors.textPrimary,
+      shape: RoundedRectangleBorder(side: BorderSide(color: LpColors.divider)),
+    ),
+    tooltipTheme: const TooltipThemeData(
+      decoration: BoxDecoration(color: LpColors.surfaceHigh),
+      textStyle: TextStyle(fontFamily: LpFonts.body, color: LpColors.textPrimary, fontSize: 12),
+    ),
     listTileTheme: const ListTileThemeData(
-      iconColor: LpColors.textSecondary,
+      iconColor: LpColors.textPrimary,
       contentPadding: EdgeInsets.symmetric(horizontal: 16),
     ),
-    cardTheme: CardThemeData(
-      color: LpColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.card)),
-    ),
+    cardTheme: CardThemeData(color: LpColors.surface, shape: const RoundedRectangleBorder()),
     sliderTheme: SliderThemeData(
       activeTrackColor: LpColors.textPrimary,
       inactiveTrackColor: LpColors.divider,
@@ -183,19 +200,18 @@ ThemeData buildTheme() {
       backgroundColor: LpColors.surface,
       shape: const RoundedRectangleBorder(),
     ),
-    inputDecorationTheme: InputDecorationTheme(
+    inputDecorationTheme: const InputDecorationTheme(
       filled: true,
       fillColor: LpColors.surface,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(LpRadius.card),
-        borderSide: BorderSide.none,
-      ),
+      prefixIconColor: LpColors.textPrimary,
+      suffixIconColor: LpColors.textPrimary,
+      border: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide.none),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: LpColors.surfaceHigh,
-      contentTextStyle: const TextStyle(color: LpColors.textPrimary),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LpRadius.card)),
+      contentTextStyle: const TextStyle(fontFamily: LpFonts.body, color: LpColors.textPrimary),
+      shape: const RoundedRectangleBorder(),
     ),
   );
 }

@@ -905,10 +905,7 @@ class _ArtistPage extends StatelessWidget {
               for (final (i, a) in others.indexed)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white24),
-                    borderRadius: BorderRadius.circular(40),
-                  ),
+                  decoration: BoxDecoration(border: Border.all(color: Colors.white24)),
                   child: Text.rich(
                     TextSpan(
                       children: [
@@ -1048,7 +1045,7 @@ class _AlbumPage extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: CoverArt(song: album.song, size: side, radius: 0),
+                child: CoverArt(song: album.song, size: side),
               ),
             ],
           ),

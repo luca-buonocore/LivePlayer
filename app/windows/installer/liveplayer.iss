@@ -1,7 +1,7 @@
 ; LivePlayer installer for Windows (Inno Setup 6).
 ;
 ; Build the app first, then the installer:
-;   flutter build windows --release
+;   flutter build windows --release --build-number=$(git rev-list --count HEAD)
 ;   powershell -File ..\server\build_server.ps1   (the server, see below)
 ;   ISCC.exe windows\installer\liveplayer.iss
 ; The result is build\installer\LivePlayer-Setup-<version>.exe.
@@ -17,7 +17,7 @@
 
 #define AppName "LivePlayer"
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #define AppExe "liveplayer.exe"
 #define Release "..\..\build\windows\x64\runner\Release"

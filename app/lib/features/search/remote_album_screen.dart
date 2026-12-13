@@ -144,10 +144,7 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
                 cursor: SystemMouseCursors.zoomIn,
                 child: Hero(
                   tag: tag,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(LpRadius.card),
-                    child: image(size),
-                  ),
+                  child: ClipRect(child: image(size)),
                 ),
               ),
             );

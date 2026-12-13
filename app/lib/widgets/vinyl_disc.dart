@@ -201,7 +201,7 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
                     child: hasCover
                         ? FittedBox(
                             fit: BoxFit.cover,
-                            child: CoverArt(song: song, size: labelSize, radius: 0),
+                            child: CoverArt(song: song, size: labelSize),
                           )
                         : ColoredBox(
                             color: LpColors.accent,

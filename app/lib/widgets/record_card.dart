@@ -90,7 +90,6 @@ class _RecordCardState extends State<RecordCard> {
                         top: 0,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(3),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.45),
@@ -99,8 +98,7 @@ class _RecordCardState extends State<RecordCard> {
                               ),
                             ],
                           ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(3),
+                          child: ClipRect(
                             child: SizedBox.square(
                               dimension: cover,
                               child: FittedBox(

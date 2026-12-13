@@ -108,11 +108,7 @@ class PlaylistsScreen extends ConsumerWidget {
                   ),
                 for (final summary in list)
                   _PlaylistCard(
-                    cover: (size) => PlaylistCover(
-                      playlist: summary.playlist,
-                      size: size,
-                      radius: LpRadius.card,
-                    ),
+                    cover: (size) => PlaylistCover(playlist: summary.playlist, size: size),
                     title: summary.playlist.name,
                     subtitle: count(summary.songCount),
                     menu: menu(summary),
@@ -169,7 +165,6 @@ class _PlaylistCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(LpRadius.card),
     onTap: onTap,
     onLongPress: onLongPress,
     onSecondaryTap: onLongPress,

@@ -109,7 +109,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
     if (_artist?.pictureUrl != null) {
       fallback = NetImage(_artist!.pictureUrl, size: 160);
     } else if (mine.isNotEmpty) {
-      fallback = CoverArt(song: ArtistGroup(widget.name, mine).coverSong, size: 160, radius: 0);
+      fallback = CoverArt(song: ArtistGroup(widget.name, mine).coverSong, size: 160);
     } else {
       fallback = const NetImage(null, size: 160);
     }
@@ -176,7 +176,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                       if (a.year != null) '${a.year}',
                       '${a.songs.length} brani',
                     ].join(' · '),
-                    image: CoverArt(song: a.coverSong, size: 140, radius: 0),
+                    image: CoverArt(song: a.coverSong, size: 140),
                     onTap: () => _push(AlbumScreen(albumKey: a.key)),
                     onLongPress: () => showAlbumActions(context, ref, a),
                   ),

@@ -31,7 +31,7 @@ Future<void> showAlbumActions(
     context,
     cover: (size) => album.isLoose
         ? Icon(Icons.music_note_outlined, size: size * 0.6)
-        : CoverArt(song: album.coverSong, size: size, radius: 0),
+        : CoverArt(song: album.coverSong, size: size),
     title: album.name,
     subtitle: [
       if (!album.isLoose) album.artist,

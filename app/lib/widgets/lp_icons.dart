@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
@@ -209,23 +211,33 @@ class LpIconPainter extends CustomPainter {
           _cut(1.8),
         );
       case LpGlyph.upload:
-        // A record coming out of its sleeve.
-        _circle(c, 12, 8, 6, _fill);
-        _circle(c, 12, 8, 2.2, _red);
-        c.drawRect(const Rect.fromLTRB(3, 11, 21, 21), _cut());
-        c.drawRect(const Rect.fromLTRB(4, 12, 20, 20), _fill);
+        // A record added to the sleeves: the pair of the download.
+        _circle(c, 12, 8, 5, _red);
+        c.drawRect(const Rect.fromLTRB(4, 8, 20, 20), _fill);
+        c.drawLine(const Offset(12, 11), const Offset(12, 17), _cut(1.8));
+        c.drawLine(const Offset(9, 14), const Offset(15, 14), _cut(1.8));
       case LpGlyph.shuffle:
-        // A record with the shuffle arrows cut in.
-        _circle(c, 12, 12, 9, _fill);
+        // Two arrows crossing: read at a glance, even small and switched off.
         c.drawPath(
           Path()
-            ..moveTo(6.5, 9)
-            ..cubicTo(10, 9, 12, 15, 17.5, 15)
-            ..moveTo(6.5, 15)
-            ..cubicTo(10, 15, 12, 9, 17.5, 9),
-          _cut(1.8),
+            ..moveTo(3, 17)
+            ..lineTo(5.5, 17)
+            ..cubicTo(11, 17, 12, 7, 17.5, 7)
+            ..lineTo(20.5, 7)
+            ..moveTo(17.8, 4.2)
+            ..lineTo(20.6, 7)
+            ..lineTo(17.8, 9.8),
+          _line(2),
         );
-        _circle(c, 12, 12, 1.6, _red);
+        final under = Path()
+          ..moveTo(3, 7)
+          ..lineTo(5.5, 7)
+          ..cubicTo(11, 7, 12, 17, 17.5, 17)
+          ..lineTo(20.5, 17)
+          ..moveTo(17.8, 14.2)
+          ..lineTo(20.6, 17)
+          ..lineTo(17.8, 19.8);
+        c.drawPath(under, _line(2));
       case LpGlyph.repeat || LpGlyph.repeatOne:
         // A groove going round, back to the start.
         c.drawPath(
@@ -241,36 +253,39 @@ class LpIconPainter extends CustomPainter {
             ..lineTo(12.9, 6.5),
           _line(),
         );
-        _circle(c, 12, 12, 3, _red);
-        if (glyph == LpGlyph.repeatOne) {
-          c.drawLine(const Offset(12, 10.6), const Offset(12, 13.4), _line(1.2, _mark));
-        }
-      case LpGlyph.queue:
-        // Records stacked, the next one on top.
-        for (final (y, alpha) in [(16.5, 0.45), (12.0, 0.7)]) {
-          c.drawOval(
-            Rect.fromCenter(center: Offset(12, y), width: 16, height: 5.6),
-            Paint()..color = color.withValues(alpha: color.a * alpha),
+        if (glyph == LpGlyph.repeat) {
+          _circle(c, 12, 12, 3, _red);
+        } else {
+          // The "1" is cut out: it shows whatever the colour of the label.
+          _circle(c, 12, 12, 4.4, _red);
+          c.drawPath(
+            Path()
+              ..moveTo(10.9, 10.9)
+              ..lineTo(12.3, 9.8)
+              ..lineTo(12.3, 14.2),
+            _cut(1.4),
           );
         }
-        c.drawOval(Rect.fromCenter(center: const Offset(12, 7.5), width: 16, height: 5.6), _fill);
-        c.drawOval(Rect.fromCenter(center: const Offset(12, 7.5), width: 4.8, height: 1.8), _red);
+      case LpGlyph.queue:
+        // A list: the record being played, then what comes next.
+        _circle(c, 6.8, 7, 3.9, _fill);
+        _circle(c, 6.8, 7, 1.6, _red);
+        c.drawLine(const Offset(14, 7), const Offset(20.8, 7), _line(2));
+        c.drawLine(const Offset(3.9, 14), const Offset(20.8, 14), _line(2));
+        c.drawLine(const Offset(3.9, 19), const Offset(20.8, 19), _line(2));
       case LpGlyph.settings:
-        // The speed knob of a turntable.
-        _circle(c, 12, 12, 6, _fill);
-        c.drawLine(const Offset(12, 12), const Offset(14.6, 9.4), _line(1.8, label));
-        for (final (a, b) in const [
-          (Offset(12, 3), Offset(12, 4.6)),
-          (Offset(12, 19.4), Offset(12, 21)),
-          (Offset(3, 12), Offset(4.6, 12)),
-          (Offset(19.4, 12), Offset(21, 12)),
-          (Offset(5.6, 5.6), Offset(6.7, 6.7)),
-          (Offset(17.3, 17.3), Offset(18.4, 18.4)),
-          (Offset(5.6, 18.4), Offset(6.7, 17.3)),
-          (Offset(17.3, 6.7), Offset(18.4, 5.6)),
-        ]) {
-          c.drawLine(a, b, _line(1.7));
+        // A cog whose hub is the label of a record (the knob is the sound's).
+        for (var i = 0; i < 8; i++) {
+          c
+            ..save()
+            ..translate(12, 12)
+            ..rotate(math.pi / 4 * i);
+          c.drawRect(const Rect.fromLTRB(-1.9, -10.2, 1.9, -6), _fill);
+          c.restore();
         }
+        _circle(c, 12, 12, 7.4, _fill);
+        _circle(c, 12, 12, 4.4, _cut());
+        _circle(c, 12, 12, 2.6, _red);
     }
   }
 

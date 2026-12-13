@@ -97,7 +97,6 @@ class AlbumScreen extends ConsumerWidget {
                     return CoverArt(
                       song: album.coverSong,
                       size: (c.maxWidth * 0.62).clamp(140.0, 420.0),
-                      radius: 0,
                     );
                   }
                   // Sleeve with the record pulled out: the cover is smaller so
@@ -115,7 +114,7 @@ class AlbumScreen extends ConsumerWidget {
                       onTap: () => openCoverViewer(
                         context,
                         heroTag: albumCoverTag(albumKey),
-                        builder: (side) => CoverArt(song: album.coverSong, size: side, radius: 0),
+                        builder: (side) => CoverArt(song: album.coverSong, size: side),
                         back: album.isLoose
                             ? null
                             : SleeveBackInfo(
@@ -143,7 +142,7 @@ class AlbumScreen extends ConsumerWidget {
                           albumKey: albumKey,
                           song: album.coverSong,
                           spinning: albumPlaying,
-                          child: CoverArt(song: album.coverSong, size: coverSize, radius: 0),
+                          child: CoverArt(song: album.coverSong, size: coverSize),
                         ),
                       ),
                     ),

@@ -14,16 +14,10 @@ import '../../widgets/lp_logo.dart';
 
 /// The playlist picture, or the LivePlayer mark (red) when none was chosen.
 class PlaylistCover extends ConsumerWidget {
-  const PlaylistCover({
-    super.key,
-    required this.playlist,
-    required this.size,
-    this.radius = LpRadius.image,
-  });
+  const PlaylistCover({super.key, required this.playlist, required this.size});
 
   final Playlist playlist;
   final double size;
-  final double radius;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,8 +29,7 @@ class PlaylistCover extends ConsumerWidget {
       child: LpLogo(size: size * 0.5),
     );
     final cover = playlist.coverPath;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+    return ClipRect(
       child: cover == null
           ? placeholder
           : Image.file(

@@ -13,6 +13,7 @@ import 'package:liveplayer/features/player/audio_engine.dart';
 import 'package:liveplayer/features/player/disc_scrubber.dart';
 import 'package:liveplayer/app.dart';
 import 'package:liveplayer/core/app_paths.dart';
+import 'package:liveplayer/core/app_version.dart';
 import 'package:liveplayer/core/theme.dart';
 import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/data/repositories/playlists_repository.dart';
@@ -28,6 +29,7 @@ import 'package:liveplayer/features/player/lyrics.dart';
 import 'package:liveplayer/features/player/player_screen.dart';
 import 'package:liveplayer/features/queue/queue_state.dart';
 import 'package:liveplayer/features/search/search_screen.dart';
+import 'package:liveplayer/features/settings/settings_screen.dart';
 import 'package:liveplayer/features/wrapped/wrapped_screen.dart';
 import 'package:liveplayer/features/wrapped/wrapped_stats.dart';
 import 'package:liveplayer/providers.dart';
@@ -605,6 +607,21 @@ void main() {
         ],
         child: const _Themed(child: SearchScreen()),
       ),
+    );
+  });
+
+  testWidgets('settings', (tester) async {
+    await shot(
+      tester,
+      'settings',
+      ProviderScope(
+        overrides: [
+          ...overrides(const QueueState<Song>()),
+          appVersionProvider.overrideWith((ref) async => '1.2.0 (build 53)'),
+        ],
+        child: const _Themed(child: SettingsScreen()),
+      ),
+      size: const Size(390, 1500),
     );
   });
 

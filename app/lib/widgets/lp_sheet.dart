@@ -65,10 +65,7 @@ Future<void> showLpActions(
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(
-                    color: LpColors.textSecondary,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+                  decoration: BoxDecoration(color: LpColors.textSecondary),
                 ),
               ),
             ),

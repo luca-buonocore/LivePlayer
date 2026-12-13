@@ -165,7 +165,7 @@ class AlbumCoverHero extends StatelessWidget {
       builder: (context, _) => LayoutBuilder(
         builder: (context, c) {
           final size = c.biggest.shortestSide;
-          if (coverZoomInFlight) return CoverArt(song: song, size: size, radius: 0);
+          if (coverZoomInFlight) return CoverArt(song: song, size: size);
           final disc = size * SleeveWithRecord.discFraction;
           final out = _pull.transform(animation.value);
           return Stack(
@@ -178,7 +178,7 @@ class AlbumCoverHero extends StatelessWidget {
               ),
               Positioned.fill(
                 child: _SleeveShadow(
-                  child: CoverArt(song: song, size: size, radius: 0),
+                  child: CoverArt(song: song, size: size),
                 ),
               ),
             ],

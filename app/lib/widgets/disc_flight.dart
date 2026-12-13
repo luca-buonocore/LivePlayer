@@ -164,7 +164,7 @@ class _DiscFlightViewState extends State<_DiscFlightView> with SingleTickerProvi
                             ),
                           ],
                         ),
-                        child: CoverArt(song: f.song, size: target.sleeve.width, radius: 0),
+                        child: CoverArt(song: f.song, size: target.sleeve.width),
                       ),
                     ),
                   ),
