@@ -45,7 +45,7 @@ enum QueueEnd {
   /// Plays it again from the first song (default).
   restart,
 
-  /// Plays it again in a new random order.
+  /// Goes on with the whole library, in a random order.
   shuffle;
 
   static QueueEnd parse(String? name) =>

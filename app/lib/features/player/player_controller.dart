@@ -160,20 +160,24 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
 
   // -- starting playback --------------------------------------------------------
 
+  /// Plays [songs] from [startIndex], in this order unless [shuffle]: a new
+  /// list never inherits the shuffle of the previous one (tapping a song in
+  /// an album plays the album in order, from that song).
+  ///
   /// [playlistId]: the songs are that playlist (for the recent plays on
   /// Home); otherwise each song counts for its album.
   Future<void> playSongs(
     List<Song> songs, {
     int startIndex = 0,
-    bool? shuffle,
+    bool shuffle = false,
     int? playlistId,
   }) async {
     if (songs.isEmpty) return;
     _playlist = playlistId;
-    var base = state;
-    if (shuffle != null) base = base.withShuffle(shuffle, random: _random);
     await _apply(
-      base.replace(songs, startIndex: startIndex, random: _random),
+      state
+          .withShuffle(shuffle, random: _random)
+          .replace(songs, startIndex: startIndex, random: _random),
       play: true,
       forceReload: true,
     );
@@ -366,24 +370,18 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
   Future<void> _onCompleted() async {
     var s = state.onTrackCompleted();
     if (s == null && state.entries.length > 1) {
-      // An album or a playlist is over: it goes on, from the start or in a
-      // new random order (see the settings).
-      final end = ref.read(settingsProvider).queueEnd;
-      s = state.restarted(shuffled: end == QueueEnd.shuffle, random: _random);
+      // An album or a playlist is over: it starts again, or the music goes
+      // on with the whole library (see the settings).
+      if (ref.read(settingsProvider).queueEnd == QueueEnd.shuffle) {
+        if (await _continueWithLibrary()) return;
+        if (!ref.mounted) return;
+      }
+      s = state.restarted(random: _random);
     }
     if (s == null) {
-      // A single song is over: the music goes on, the whole library in a
-      // random order.
-      final over = state.current?.item;
-      final others = (await ref.read(songsRepositoryProvider).getAll())
-          .where((song) => song.id != over?.id)
-          .toList();
+      // A single song is over: the music goes on with the whole library.
+      if (await _continueWithLibrary()) return;
       if (!ref.mounted) return;
-      if (others.isNotEmpty) {
-        others.shuffle(_random);
-        await playSongs(others, shuffle: true);
-        return;
-      }
       // Nothing else in the library: stop on it, ready to replay.
       await _player.pause();
       await _player.seek(Duration.zero);
@@ -396,6 +394,21 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
       return;
     }
     await _apply(s, play: true, forceReload: true);
+  }
+
+  /// When the queue is over and nothing was asked for: the whole library
+  /// (but the song just played) in a random order. Shuffle stays as the user
+  /// left it: the order is random anyway, the button only lights up when the
+  /// user turns it on. False if the library has nothing else to play.
+  Future<bool> _continueWithLibrary() async {
+    final over = state.current?.item;
+    final others = (await ref.read(songsRepositoryProvider).getAll())
+        .where((song) => song.id != over?.id)
+        .toList();
+    if (!ref.mounted || others.isEmpty) return false;
+    others.shuffle(_random);
+    await playSongs(others, shuffle: state.shuffle);
+    return true;
   }
 
   /// Sets [newState] and (re)loads the player if the current entry changed.

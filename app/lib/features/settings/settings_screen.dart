@@ -198,7 +198,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   RadioListTile(
                     contentPadding: EdgeInsets.zero,
                     value: QueueEnd.shuffle,
-                    title: Text('Continua in ordine casuale'),
+                    title: Text('Continua con tutta la libreria, in ordine casuale'),
                   ),
                 ],
               ),

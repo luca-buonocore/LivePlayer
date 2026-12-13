@@ -182,17 +182,19 @@ void main() {
     test('it starts again from the first song', () {
       final atEnd = abcd.jumpTo(3);
       expect(atEnd.onTrackCompleted(), isNull);
-      final again = atEnd.restarted(shuffled: false);
+      final again = atEnd.restarted();
       expect(cur(again), 'a');
       expect(items(again), ['a', 'b', 'c', 'd']);
+      expect(again.shuffle, isFalse);
     });
 
-    test('or in a new random order, not with the song just played', () {
+    test('shuffled by the user: a new random order, not with the song just played', () {
       for (var seed = 0; seed < 20; seed++) {
-        final again = abcd.jumpTo(3).restarted(shuffled: true, random: Random(seed));
+        final shuffled = abcd.withShuffle(true, random: Random(seed));
+        final again = shuffled.jumpTo(3).restarted(random: Random(seed + 100));
         expect(again.shuffle, isTrue);
         expect(again.currentIndex, 0);
-        expect(cur(again), isNot('d'));
+        expect(cur(again), isNot(cur(shuffled.jumpTo(3))));
         expect(items(again).toSet(), {'a', 'b', 'c', 'd'});
       }
     });
