@@ -64,11 +64,13 @@ class WrappedStats {
     required this.topAlbums,
     required this.busiestMonth,
     required this.busiestMonthMs,
+    this.monthMs = const [],
     required this.recordDay,
     required this.recordDayMs,
     required this.songCount,
     required this.artistCount,
     required this.discovered,
+    this.newSongs = const [],
     required this.partial,
   });
 
@@ -82,6 +84,9 @@ class WrappedStats {
   /// 1 to 12.
   final int busiestMonth;
   final int busiestMonthMs;
+
+  /// Time listened in each month, January first (12 values).
+  final List<int> monthMs;
   final DateTime recordDay;
   final int recordDayMs;
 
@@ -91,6 +96,9 @@ class WrappedStats {
 
   /// Songs added to the library this year and listened to.
   final int discovered;
+
+  /// The most played of them (for their covers).
+  final List<WrappedSong> newSongs;
 
   /// The year is not over: the recap so far.
   final bool partial;
@@ -220,7 +228,14 @@ WrappedStats? computeWrapped(
   final record = days.entries.reduce((a, b) => b.value > a.value ? b : a);
 
   final heard = {for (final p in ofYear) p.songId};
-  final discovered = library.where((s) => s.addedAt.year == year && heard.contains(s.id)).length;
+  final fresh = {
+    for (final s in library)
+      if (s.addedAt.year == year && heard.contains(s.id)) s.id,
+  };
+  final newSongs = [
+    for (final s in topSongs)
+      if (s.song != null && fresh.contains(s.song!.id)) s,
+  ];
   final today = now ?? DateTime.now();
 
   return WrappedStats(
@@ -232,11 +247,13 @@ WrappedStats? computeWrapped(
     topAlbums: topAlbums.take(_top).toList(),
     busiestMonth: busiest,
     busiestMonthMs: months[busiest],
+    monthMs: months.sublist(1),
     recordDay: record.key,
     recordDayMs: record.value,
     songCount: songs.length,
     artistCount: artists.length,
-    discovered: discovered,
+    discovered: fresh.length,
+    newSongs: newSongs.take(_top).toList(),
     partial: year >= today.year,
   );
 }

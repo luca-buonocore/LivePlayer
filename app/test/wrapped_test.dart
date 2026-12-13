@@ -137,6 +137,9 @@ void main() {
       expect(w.songCount, 3);
       expect(w.artistCount, 2);
       expect(w.discovered, 1); // CENERE, added in 2026
+      expect(w.newSongs.map((s) => s.title), ['CENERE']);
+      // One groove a month on the record of the year: March 6 min, May 12.
+      expect(w.monthMs, [0, 0, 6 * 60000, 0, 12 * 60000, 0, 0, 0, 0, 0, 0, 0]);
       expect(w.partial, isFalse);
     });
 
