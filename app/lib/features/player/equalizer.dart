@@ -22,8 +22,21 @@ class EqSettings {
   EqSettings copyWith({double? bass, double? mid, double? treble}) =>
       EqSettings(bass: bass ?? this.bass, mid: mid ?? this.mid, treble: treble ?? this.treble);
 
+  /// Protection against peaks above 0 dBFS: a limiter with no make-up gain
+  /// (`level=disabled`), so the average level of the songs is not changed.
+  /// Always the last filter of the chain.
+  ///
+  /// Where the signal went over zero: the code does not prove it. Likely
+  /// points are the AAC (m4a, not re-encoded) decoded to float, whose peaks
+  /// can exceed full scale on loud masters, and the equalizer boosts, which
+  /// add up to +10 dB per band; with nothing after them the output stage
+  /// clips. This limiter is precautionary, since the exact point was not
+  /// individuated from the code alone.
+  static const peakLimiter = 'lavfi=[alimiter=limit=0.97:attack=5:release=50:level=disabled]';
+
   /// mpv's audio filter chain ('af'): one FFmpeg `equalizer` per band (the
-  /// filter the iPhone build of the engine includes). Empty when flat.
+  /// filter the iPhone build of the engine includes), then [peakLimiter],
+  /// also when flat.
   String get mpvFilter {
     String band(double hz, double octaves, double db) =>
         'lavfi=[equalizer=f=${hz.round()}:t=o:w=$octaves:g=${db.toStringAsFixed(1)}]';
@@ -31,6 +44,7 @@ class EqSettings {
       if (bass != 0) band(90, 2, bass),
       if (mid != 0) band(1000, 2, mid),
       if (treble != 0) band(9000, 2, treble),
+      peakLimiter,
     ].join(',');
   }
 
