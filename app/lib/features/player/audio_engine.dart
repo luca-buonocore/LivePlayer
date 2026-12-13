@@ -59,6 +59,9 @@ abstract class AudioEngine {
   /// Unloads the file.
   Future<void> stop();
 
+  /// 0 (silence) to 1 (as recorded).
+  Future<void> setVolume(double volume);
+
   /// The tone (bass, mids, treble).
   Future<void> setEqualizer(EqSettings eq);
 
@@ -217,6 +220,9 @@ class MediaKitEngine implements AudioEngine {
   }
 
   @override
+  Future<void> setVolume(double volume) => _player.setVolume(volume * 100);
+
+  @override
   Future<void> setEqualizer(EqSettings eq) async {
     final native = _player.platform;
     if (native is! NativePlayer) return;
@@ -273,6 +279,7 @@ class FakeAudioEngine implements AudioEngine {
   /// Files the app opened, in order.
   final opened = <String>[];
   EqSettings? equalizer;
+  double volume = 1;
 
   bool _isPlaying = false;
   Duration _at = Duration.zero;
@@ -348,6 +355,9 @@ class FakeAudioEngine implements AudioEngine {
     _emit();
     _completed.add(null);
   }
+
+  @override
+  Future<void> setVolume(double volume) async => this.volume = volume;
 
   @override
   Future<void> setEqualizer(EqSettings eq) async => equalizer = eq;

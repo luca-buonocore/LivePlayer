@@ -9,10 +9,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import '../../data/db/database.dart' show Song;
 import '../../providers.dart';
 import '../../widgets/cover_art.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/vinyl_disc.dart';
+import '../player/equalizer.dart';
+import '../player/player_controller.dart' show audioPlayerProvider;
+import 'wrapped_music.dart';
 import 'wrapped_stats.dart';
 
 /// The recap of [year]; null when nothing was listened to (or no history).
@@ -44,24 +48,42 @@ void openWrapped(BuildContext context, WrappedStats stats) =>
 
 /// "Il tuo 2026": the year in music, page after page, like stories. Tap (or
 /// the right arrow) for the next page, the left side (or arrow) to go back.
-class WrappedScreen extends StatefulWidget {
+/// Every page plays its song ([WrappedMusic]).
+class WrappedScreen extends ConsumerStatefulWidget {
   const WrappedScreen({super.key, required this.stats, this.initialPage = 0});
 
   final WrappedStats stats;
   final int initialPage;
 
   @override
-  State<WrappedScreen> createState() => _WrappedScreenState();
+  ConsumerState<WrappedScreen> createState() => _WrappedScreenState();
 }
 
-class _WrappedScreenState extends State<WrappedScreen> {
+class _WrappedScreenState extends ConsumerState<WrappedScreen> {
   late final _pages = _buildPages(widget.stats);
   late final _controller = PageController(initialPage: widget.initialPage);
   late int _page = widget.initialPage;
   final _focus = FocusNode();
+  late final WrappedMusic _music;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _music = WrappedMusic(
+      createEngine: ref.read(wrappedEngineProvider),
+      main: ref.read(audioPlayerProvider),
+      absolute: ref.read(appPathsProvider).absolute,
+      equalizer: () => ref.read(equalizerProvider),
+    );
+    _lifecycle = AppLifecycleListener(onHide: _music.hide, onShow: _music.unhide);
+    unawaited(_music.show(_pages[_page].songs));
+  }
 
   @override
   void dispose() {
+    unawaited(_music.close());
+    _lifecycle.dispose();
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -83,16 +105,24 @@ class _WrappedScreenState extends State<WrappedScreen> {
     );
   }
 
-  List<Widget> _buildPages(WrappedStats s) => [
-    _IntroPage(stats: s),
-    _MinutesPage(stats: s),
-    if (s.topArtists.isNotEmpty) _ArtistPage(stats: s),
-    _TopSongsPage(stats: s),
-    if (s.topAlbums.isNotEmpty) _AlbumPage(stats: s),
-    _TimePage(stats: s),
-    if (s.discovered > 0) _DiscoveredPage(stats: s),
-    _SummaryPage(stats: s),
-  ];
+  /// The pages, each with the songs it can play (the first with a file; with
+  /// none, the music of the page before goes on).
+  List<({Widget page, List<Song?> songs})> _buildPages(WrappedStats s) {
+    final top = [for (final t in s.topSongs) t.song];
+    return [
+      // The first place is kept for its own page.
+      (page: _IntroPage(stats: s), songs: [...top.skip(1), ...top.take(1)]),
+      (page: _MinutesPage(stats: s), songs: const []),
+      if (s.topArtists.isNotEmpty)
+        (page: _ArtistPage(stats: s), songs: [for (final a in s.topArtists.take(1)) a.song]),
+      (page: _TopSongsPage(stats: s), songs: top),
+      if (s.topAlbums.isNotEmpty) (page: _AlbumPage(stats: s), songs: [s.topAlbums.first.song]),
+      (page: _TimePage(stats: s), songs: top.skip(2).toList()),
+      if (s.discovered > 0)
+        (page: _DiscoveredPage(stats: s), songs: [for (final n in s.newSongs) n.song]),
+      (page: _SummaryPage(stats: s), songs: top),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) => Focus(
@@ -119,7 +149,10 @@ class _WrappedScreenState extends State<WrappedScreen> {
           const Positioned.fill(child: _Backdrop()),
           PageView(
             controller: _controller,
-            onPageChanged: (p) => setState(() => _page = p),
+            onPageChanged: (p) {
+              setState(() => _page = p);
+              unawaited(_music.show(_pages[p].songs));
+            },
             children: [
               for (final (i, page) in _pages.indexed)
                 // A tap on the left third goes back, anywhere else forward.
@@ -127,7 +160,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
                   builder: (context, c) => GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTapUp: (d) => _go(d.localPosition.dx < c.maxWidth / 3 ? -1 : 1),
-                    child: _PageFrame(active: i == _page, child: page),
+                    child: _PageFrame(active: i == _page, child: page.page),
                   ),
                 ),
             ],
@@ -147,6 +180,14 @@ class _WrappedScreenState extends State<WrappedScreen> {
                       ),
                     ),
                   ],
+                  ValueListenableBuilder(
+                    valueListenable: _music.muted,
+                    builder: (context, muted, _) => IconButton(
+                      tooltip: muted ? 'Attiva audio' : 'Silenzia',
+                      icon: Icon(muted ? Icons.volume_off_outlined : Icons.volume_up_outlined),
+                      onPressed: _music.toggleMute,
+                    ),
+                  ),
                   IconButton(
                     tooltip: 'Chiudi',
                     icon: const Icon(Icons.close),
@@ -276,6 +317,41 @@ TextStyle _big(double size) => TextStyle(
   letterSpacing: -1,
   color: LpColors.textPrimary,
 );
+
+/// A big name on at most two lines: a word wider than the page makes the
+/// text smaller, instead of breaking in the middle.
+class _BigName extends StatelessWidget {
+  const _BigName(this.text, {required this.size});
+
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final scaler = MediaQuery.textScalerOf(context);
+      var widest = 0.0;
+      for (final word in text.split(RegExp(r'\s+'))) {
+        final painter = TextPainter(
+          text: TextSpan(text: word, style: _big(size)),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+        )..layout();
+        widest = math.max(widest, painter.width);
+        painter.dispose();
+      }
+      // A hair less than the room, so rounding never sends a letter below.
+      final fit = widest > c.maxWidth ? c.maxWidth / widest * 0.98 : 1.0;
+      return Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: _big(size * fit).copyWith(letterSpacing: -fit),
+      );
+    },
+  );
+}
 
 const _body = TextStyle(fontSize: 17, height: 1.4, color: LpColors.textSecondary);
 
@@ -978,13 +1054,7 @@ class _AlbumPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 26),
-        Text(
-          album.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: _big(40),
-        ),
+        _BigName(album.name, size: 40),
         const SizedBox(height: 8),
         Text(
           '${album.artist} · ${_duration(album.ms)} di ascolto',
@@ -1026,18 +1096,31 @@ class _TimePage extends StatelessWidget {
               ),
               SizedBox.square(
                 dimension: disc * _MonthsPainter.label * 0.78,
-                child: FittedBox(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('IL TUO MESE', style: _mono(9, Colors.white70)),
-                      const SizedBox(height: 2),
-                      Text(
-                        _capital(monthNames[stats.busiestMonth]),
-                        style: _big(26).copyWith(letterSpacing: -0.5),
+                // Above and below the spindle hole, never across it.
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: const Alignment(0, 0.3),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('IL TUO MESE', style: _mono(9, Colors.white70)),
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                    Expanded(
+                      child: Align(
+                        alignment: const Alignment(0, -0.3),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _capital(monthNames[stats.busiestMonth]),
+                            style: _big(26).copyWith(letterSpacing: -0.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

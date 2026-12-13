@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liveplayer/core/app_paths.dart';
@@ -18,7 +20,7 @@ Song _song(int id, String title, String artist) => Song(
   addedAt: DateTime(2026, 3),
 );
 
-WrappedStats _stats({bool full = true}) {
+WrappedStats _stats({bool full = true, String album = 'Un album dal titolo lunghissimo'}) {
   final songs = [
     for (var i = 0; i < 5; i++) _song(i, 'Brano con un titolo lungo $i', 'Artista $i'),
   ];
@@ -38,9 +40,7 @@ WrappedStats _stats({bool full = true}) {
       for (var i = 0; i < (full ? 5 : 1); i++)
         WrappedArtist(name: 'Un artista dal nome lungo $i', ms: 3600000, plays: 10, song: songs[i]),
     ],
-    topAlbums: full
-        ? [WrappedAlbum(name: 'Un album dal titolo lunghissimo', artist: 'X', ms: 1, plays: 1)]
-        : const [],
+    topAlbums: full ? [WrappedAlbum(name: album, artist: 'X', ms: 1, plays: 1)] : const [],
     busiestMonth: 9,
     busiestMonthMs: 3600000,
     monthMs: full ? [for (var m = 0; m < 12; m++) m * 600000] : const [],
@@ -55,6 +55,17 @@ WrappedStats _stats({bool full = true}) {
 }
 
 void main() {
+  // The real letters: the words are as wide as in the app.
+  setUpAll(() async {
+    final font = FontLoader('Syne')
+      ..addFont(
+        Future.value(
+          ByteData.sublistView(File('assets/fonts/Syne-ExtraBold.ttf').readAsBytesSync()),
+        ),
+      );
+    await font.load();
+  });
+
   late Directory root;
   setUp(() async => root = await Directory.systemTemp.createTemp('lp_wrapped'));
   tearDown(() => root.delete(recursive: true));
@@ -89,6 +100,38 @@ void main() {
     expect(await pages(tester, _stats(), const Size(390, 844)), 8);
     expect(await pages(tester, _stats(), const Size(900, 480)), 8);
     expect(await pages(tester, _stats(), const Size(320, 568)), 8);
+  });
+
+  testWidgets('a long word in an album name gets smaller, it is not broken', (tester) async {
+    const name = 'Precipitevolissimevolmente dicembre';
+    for (final size in const [Size(390, 844), Size(320, 568), Size(1280, 800)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appPathsProvider.overrideWithValue(AppPaths(root))],
+          child: MaterialApp(
+            home: WrappedScreen(stats: _stats(album: name), initialPage: 4),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      final text = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(name), matching: find.byType(RichText)),
+      );
+      for (final word in RegExp(r'\S+').allMatches(name)) {
+        final lines = {
+          for (final b in text.getBoxesForSelection(
+            TextSelection(baseOffset: word.start, extentOffset: word.end),
+          ))
+            b.top.round(),
+        };
+        expect(lines, hasLength(1), reason: '"${word[0]}" at $size');
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a year with little in it skips the empty pages', (tester) async {

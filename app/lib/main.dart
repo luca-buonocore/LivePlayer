@@ -20,6 +20,7 @@ import 'features/player/player_controller.dart';
 import 'features/queue/queue_persistence.dart';
 import 'features/settings/settings.dart';
 import 'features/sync/sync_engine.dart';
+import 'features/wrapped/wrapped_music.dart';
 import 'providers.dart';
 import 'widgets/disk_cached_image.dart';
 
@@ -81,6 +82,7 @@ Future<void> main() async {
         settingsStoreProvider.overrideWithValue(settingsStore),
         initialSettingsProvider.overrideWithValue(settings),
         audioPlayerProvider.overrideWithValue(player),
+        wrappedEngineProvider.overrideWithValue(MediaKitEngine.new),
         audioHandlerProvider.overrideWithValue(handler),
         syncAutoStartProvider.overrideWithValue(true),
         syncMirrorStoreProvider.overrideWithValue(
