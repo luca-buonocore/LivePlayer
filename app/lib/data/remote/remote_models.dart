@@ -67,6 +67,26 @@ class TrackMetadata {
     creditsResolved: j['creditsResolved'] == true,
   );
 
+  /// The same fields as [TrackMetadata.fromJson] reads (the download queue
+  /// is saved with them between launches).
+  Map<String, Object?> toJson() => {
+    'videoId': videoId,
+    'title': title,
+    'artist': artist,
+    if (mainArtist != null) 'mainArtist': mainArtist,
+    'rawTitle': rawTitle,
+    if (durationSec != null) 'durationSec': durationSec,
+    if (album != null) 'album': album,
+    if (albumArtist != null) 'albumArtist': albumArtist,
+    if (albumId != null) 'albumId': albumId,
+    if (trackNumber != null) 'trackNumber': trackNumber,
+    if (trackCount != null) 'trackCount': trackCount,
+    if (year != null) 'year': year,
+    if (artworkUrl != null) 'artworkUrl': artworkUrl,
+    'matched': matched,
+    'creditsResolved': creditsResolved,
+  };
+
   /// Metadata of one track of [album], as resolved by the server.
   factory TrackMetadata.fromAlbumTrack(AlbumInfo album, AlbumTrack t) => TrackMetadata(
     videoId: t.videoId!,

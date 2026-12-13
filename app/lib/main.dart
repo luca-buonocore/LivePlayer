@@ -12,6 +12,7 @@ import 'app.dart';
 import 'core/app_paths.dart';
 import 'data/db/database.dart';
 import 'features/downloads/audio_repair.dart';
+import 'features/downloads/download_manager.dart';
 import 'features/player/audio_engine.dart';
 import 'features/player/audio_handler.dart';
 import 'features/player/hot_restart_fix.dart';
@@ -88,6 +89,10 @@ Future<void> main() async {
         missingAudioProvider.overrideWith(
           (ref) => MissingAudio(api: () => ref.read(apiProvider), paths: paths),
         ),
+        downloadQueueStoreProvider.overrideWithValue(
+          DownloadQueueStore(File('${paths.root.path}${Platform.pathSeparator}downloads.json')),
+        ),
+        downloadsResumeOnForegroundProvider.overrideWithValue(true),
         queueStoreProvider.overrideWithValue(
           QueueStore(File('${paths.root.path}${Platform.pathSeparator}queue.json')),
         ),

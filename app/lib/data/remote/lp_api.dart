@@ -22,6 +22,10 @@ enum ApiErrorKind {
 
   /// Server reached, but YouTube/catalog failed.
   server,
+
+  /// YouTube is refusing the server's requests for a while (too many in a
+  /// short time): nothing is wrong with the track, try again later.
+  rateLimited,
 }
 
 class ApiException implements Exception {
@@ -203,6 +207,7 @@ class HttpLpApi implements LpApi {
     throw ApiException(switch (status) {
       401 || 403 => ApiErrorKind.unauthorized,
       404 => ApiErrorKind.notFound,
+      429 => ApiErrorKind.rateLimited,
       _ => ApiErrorKind.server,
     }, 'HTTP $status ${body ?? ''}'.trim());
   }

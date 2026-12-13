@@ -16,6 +16,7 @@ abstract final class LpStrings {
   static const wrongApiKey = 'Chiave API non valida.';
   static const trackUnavailable = 'Brano non disponibile.';
   static const serverError = 'Il server non riesce a raggiungere YouTube.';
+  static const rateLimited = 'YouTube ha rallentato il server: riprovo tra poco.';
   static const alreadyInLibrary = 'È già nella tua libreria.';
   static const emptyDownloads = 'Nessun download, per ora.';
 }

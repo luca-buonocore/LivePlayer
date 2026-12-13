@@ -52,12 +52,12 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
   }
 
   Future<void> _downloadAll(AlbumInfo album) async {
-    final count = await ref.read(downloadManagerProvider.notifier).enqueueAll([
+    final result = await ref.read(downloadManagerProvider.notifier).enqueueAll([
       for (final t in album.tracks)
         if (t.videoId != null) TrackMetadata.fromAlbumTrack(album, t),
     ]);
     if (!mounted) return;
-    showSnack(context, count == 0 ? 'Hai già tutto "${album.name}".' : '$count brani in arrivo.');
+    showSnack(context, albumEnqueuedMessage(album.name, result.queued, result.linked));
   }
 
   @override

@@ -76,6 +76,14 @@ def test_missing_video_is_404(client):
     assert client.get("/download/missingvid0").status_code == 404
 
 
+def test_youtube_rate_limit_is_not_an_unavailable_video(client):
+    # The app tries a rate-limited download again later; a 404 would mark
+    # the song as gone from YouTube for good.
+    r = client.get("/download/throttled00")
+    assert r.status_code == 429
+    assert r.headers["retry-after"] == "300"
+
+
 def test_download_streams_file_with_headers(client, source):
     r = client.get(f"/download/{VID}")
     assert r.status_code == 200

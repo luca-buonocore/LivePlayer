@@ -40,6 +40,7 @@ from .sync import (
 from .ytdl import (
     VIDEO_ID_PATTERN,
     AudioSource,
+    RateLimited,
     TrackUnavailable,
     UpstreamError,
     YtDlpSource,
@@ -62,6 +63,13 @@ VideoId = PathParam(pattern=VIDEO_ID_PATTERN, description="11-character YouTube 
 def _http_error(exc: Exception) -> HTTPException:
     if isinstance(exc, TrackUnavailable):
         return HTTPException(status_code=404, detail=f"Video unavailable: {exc}")
+    if isinstance(exc, RateLimited):
+        # Not "unavailable": YouTube refuses this server for a while.
+        return HTTPException(
+            status_code=429,
+            detail=f"YouTube rate limit: {exc}",
+            headers={"Retry-After": "300"},
+        )
     return HTTPException(status_code=502, detail=f"YouTube/yt-dlp error: {exc}")
 
 

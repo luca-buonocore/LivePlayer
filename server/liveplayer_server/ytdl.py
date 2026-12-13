@@ -38,6 +38,18 @@ _UNAVAILABLE_MARKERS = (
     "sign in to confirm your age",
 )
 
+# YouTube refusing the server for a while, not the video being gone: it
+# says "Video unavailable. This content isn't available, try again later"
+# when it rate-limits an address, so these are checked first.
+_RATE_LIMIT_MARKERS = (
+    "try again later",
+    "rate-limited",
+    "rate limit",
+    "too many requests",
+    "http error 429",
+    "not a bot",
+)
+
 
 class TrackUnavailable(Exception):
     """The video does not exist or cannot be accessed (maps to HTTP 404)."""
@@ -45,6 +57,11 @@ class TrackUnavailable(Exception):
 
 class UpstreamError(Exception):
     """yt-dlp / YouTube failed for some other reason (maps to HTTP 502)."""
+
+
+class RateLimited(UpstreamError):
+    """YouTube refuses the server's requests for a while (maps to HTTP 429):
+    the track is fine, the app tries again later."""
 
 
 class AudioSource(Protocol):
@@ -201,6 +218,8 @@ def info_to_track(info: dict[str, Any]) -> TrackInfo:
 
 def _translate_error(exc: DownloadError) -> Exception:
     message = str(exc)
+    if any(marker in message.lower() for marker in _RATE_LIMIT_MARKERS):
+        return RateLimited(message)
     if any(marker in message.lower() for marker in _UNAVAILABLE_MARKERS):
         return TrackUnavailable(message)
     return UpstreamError(message)

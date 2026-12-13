@@ -7,6 +7,12 @@ import 'package:liveplayer/data/remote/remote_models.dart';
 /// In-memory server: no network.
 class FakeLpApi implements LpApi {
   final failingVideos = <String>{};
+
+  /// Videos whose download fails with this kind of error.
+  final failures = <String, ApiErrorKind>{};
+
+  /// The server does not answer at all ([checkConnection] fails too).
+  bool serverDown = false;
   final downloadCalls = <String>[];
   int imageCalls = 0;
   List<ArtistSummary> artists = const [];
@@ -17,7 +23,9 @@ class FakeLpApi implements LpApi {
   bool imagesFail = false;
 
   @override
-  Future<void> checkConnection() async {}
+  Future<void> checkConnection() async {
+    if (serverDown) throw const ApiException(ApiErrorKind.unreachable, 'off');
+  }
 
   int searchCalls = 0;
 
@@ -82,6 +90,9 @@ class FakeLpApi implements LpApi {
     ProgressCallback? onProgress,
   }) async {
     downloadCalls.add(videoId);
+    if (serverDown) throw const ApiException(ApiErrorKind.unreachable, 'off');
+    final kind = failures[videoId];
+    if (kind != null) throw ApiException(kind);
     if (failingVideos.contains(videoId)) {
       throw const ApiException(ApiErrorKind.unreachable, 'offline');
     }

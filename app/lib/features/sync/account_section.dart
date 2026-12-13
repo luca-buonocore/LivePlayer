@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../widgets/dialogs.dart';
+import '../downloads/download_manager.dart';
 import '../settings/settings.dart';
 import 'sync_engine.dart';
 
@@ -60,12 +61,25 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     showSnack(context, count == 0 ? 'Niente da scaricare adesso.' : '$count brani in arrivo.');
   }
 
+  Widget _missingRow(IconData icon, String text, {Widget? action}) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Row(
+      children: [
+        Icon(icon, color: LpColors.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text)),
+        ?action,
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     if (!settings.isSignedIn) return _signInForm(settings);
 
     final status = ref.watch(syncEngineProvider);
+    final missing = MissingSongs.of(status.missingIds, ref.watch(downloadManagerProvider));
     final name = status.accountName.isNotEmpty ? status.accountName : settings.accountName;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,23 +115,29 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
             ),
           ],
         ),
-        if (status.missing > 0) ...[
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(Icons.cloud_download_outlined, color: LpColors.textSecondary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  status.missing == 1
-                      ? '1 brano degli altri dispositivi non è ancora qui.'
-                      : '${status.missing} brani degli altri dispositivi non sono ancora qui.',
-                ),
-              ),
-              TextButton(onPressed: _downloadNow, child: const Text('Scarica ora')),
-            ],
+        if (missing.toDownload.isNotEmpty)
+          _missingRow(
+            Icons.cloud_download_outlined,
+            missing.toDownload.length == 1
+                ? '1 brano degli altri dispositivi non è ancora qui.'
+                : '${missing.toDownload.length} brani degli altri dispositivi non sono ancora qui.',
+            action: TextButton(onPressed: _downloadNow, child: const Text('Scarica ora')),
           ),
-        ],
+        if (missing.downloading.isNotEmpty)
+          _missingRow(
+            Icons.downloading_outlined,
+            missing.downloading.length == 1
+                ? '1 brano degli altri dispositivi è in download.'
+                : '${missing.downloading.length} brani degli altri dispositivi sono in download.',
+          ),
+        if (missing.unavailable.isNotEmpty)
+          _missingRow(
+            Icons.cloud_off_outlined,
+            missing.unavailable.length == 1
+                ? '1 brano degli altri dispositivi non è più disponibile su YouTube.'
+                : '${missing.unavailable.length} brani degli altri dispositivi non sono più '
+                      'disponibili su YouTube.',
+          ),
         if (status.devices.isNotEmpty) ...[
           const SizedBox(height: 16),
           const Text(

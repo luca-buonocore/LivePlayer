@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 
 import '../../data/db/database.dart';
+import '../../data/remote/remote_models.dart';
 import '../search/search_logic.dart';
 
 enum SongSort {
@@ -429,4 +430,32 @@ List<AlbumGroup> sortAlbums(List<AlbumGroup> albums, AlbumSort sort) {
     };
     return c != 0 ? c : _compareText(a.name, b.name);
   });
+}
+
+/// [song] for the duplicate check: its title, credits, length and every
+/// album it is on.
+TrackKey songKey(Song song) => TrackKey(
+  title: song.title,
+  artist: song.artist,
+  creditsResolved: song.creditsResolved,
+  durationSec: song.durationMs == null ? null : song.durationMs! ~/ 1000,
+  albumIds: [song.albumId, for (final l in otherAlbumsOf(song)) l.albumId],
+);
+
+/// A track about to be downloaded, for the duplicate check.
+TrackKey trackKey(TrackMetadata meta) => TrackKey(
+  title: meta.title,
+  artist: meta.artist,
+  creditsResolved: meta.creditsResolved,
+  durationSec: meta.durationSec,
+  albumIds: [meta.albumId],
+);
+
+/// The songs of [songs] by their [songKey].
+TrackIndex<Song> indexSongs(Iterable<Song> songs) {
+  final index = TrackIndex<Song>();
+  for (final s in songs) {
+    index.add(songKey(s), s);
+  }
+  return index;
 }

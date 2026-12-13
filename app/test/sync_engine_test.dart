@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liveplayer/core/app_paths.dart';
 import 'package:liveplayer/data/db/database.dart';
+import 'package:liveplayer/data/remote/lp_api.dart';
 import 'package:liveplayer/features/downloads/download_manager.dart';
 import 'package:liveplayer/features/search/search_history.dart';
 import 'package:liveplayer/features/settings/settings.dart';
@@ -351,5 +352,123 @@ void main() {
     await phone.sync();
     expect(phone.status.error, isNull);
     expect(server.songs.keys, ['aaaaaaaaaaa']);
+  });
+
+  Future<void> onAlbum(Device d, Song song, String album, String albumId, int seconds) =>
+      (d.db.update(d.db.songs)..where((t) => t.id.equals(song.id))).write(
+        SongsCompanion(
+          album: Value(album),
+          albumId: Value(albumId),
+          durationMs: Value(seconds * 1000),
+        ),
+      );
+
+  test('the same title on another album, in a playlist, is downloaded', () async {
+    // The PC has "Intro" of the second album in a playlist; the phone has
+    // "Intro" of the first one, another song.
+    final second = await pc.addSong('bbbbbbbbbbb', title: 'Intro');
+    await onAlbum(pc, second, 'Secondo', '2', 95);
+    final playlists = pc.container.read(playlistsRepositoryProvider);
+    await playlists.addSongs(await playlists.create('Mix'), [second.id]);
+    final first = await phone.addSong('aaaaaaaaaaa', title: 'Intro');
+    await onAlbum(phone, first, 'Primo', '1', 60);
+
+    await pc.sync();
+    await phone.sync();
+    expect(phone.api.downloadCalls, ['bbbbbbbbbbb']);
+    await phone.sync();
+    expect(await phone.playlistSongs('Mix'), ['bbbbbbbbbbb']);
+  });
+
+  test('a song deleted here is not downloaded again from the upload of another device', () async {
+    // The same song, from two uploads.
+    await pc.addSong('xxxxxxxxxxx', title: 'Cenere');
+    await phone.addSong('yyyyyyyyyyy', title: 'Cenere');
+    await pc.sync();
+    await phone.sync();
+    await pc.sync();
+    expect(pc.api.downloadCalls, isEmpty);
+
+    // Deletions are compared to the second.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    final song = (await pc.songs()).single;
+    await pc.container.read(libraryServiceProvider).deleteSong(song);
+    await pc.sync();
+    await phone.sync();
+    await pc.sync();
+
+    expect(pc.api.downloadCalls, isEmpty);
+    expect(await pc.songs(), isEmpty);
+    expect(await phone.songs(), isEmpty); // deleted everywhere, like any song
+    expect(server.songs.values.every((s) => s['deleted'] == true), isTrue);
+  });
+
+  test('deleting one "Intro" does not delete another "Intro"', () async {
+    final second = await pc.addSong('bbbbbbbbbbb', title: 'Intro');
+    await onAlbum(pc, second, 'Secondo', '2', 95);
+    final first = await pc.addSong('aaaaaaaaaaa', title: 'Intro');
+    await onAlbum(pc, first, 'Primo', '1', 60);
+    await pc.sync();
+    await phone.sync();
+    expect(await phone.songs(), hasLength(2));
+
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await phone.container
+        .read(libraryServiceProvider)
+        .deleteSong((await phone.songs()).singleWhere((s) => s.youtubeId == 'aaaaaaaaaaa'));
+    await phone.sync();
+    await pc.sync();
+    expect([for (final s in await pc.songs()) s.youtubeId], ['bbbbbbbbbbb']);
+    expect([for (final s in await phone.songs()) s.youtubeId], ['bbbbbbbbbbb']);
+  });
+
+  test('the missing songs and "Scarica ora" agree', () async {
+    await pc.addSong('aaaaaaaaaaa');
+    await pc.addSong('bbbbbbbbbbb');
+    await pc.sync();
+    final phoneNever = Device('phone2', server, autoDownload: AutoDownload.never);
+    await phoneNever.open();
+    addTearDown(phoneNever.close);
+    phoneNever.api.failures['bbbbbbbbbbb'] = ApiErrorKind.notFound; // gone from YouTube
+
+    await phoneNever.sync();
+    MissingSongs missing() => MissingSongs.of(
+      phoneNever.status.missingIds,
+      phoneNever.container.read(downloadManagerProvider),
+    );
+    expect(missing().toDownload, {'aaaaaaaaaaa', 'bbbbbbbbbbb'});
+
+    expect(await phoneNever.engine.downloadMissing(), 2);
+    await phoneNever.sync();
+    expect(missing().toDownload, isEmpty);
+    expect(missing().unavailable, {'bbbbbbbbbbb'});
+    // Nothing left that "Scarica ora" could download, and it says so.
+    expect(await phoneNever.engine.downloadMissing(), 0);
+  });
+
+  test('a sync between two big libraries does not stop the app for long', () async {
+    Future<void> fill(Device d, String prefix) => d.db.batch((b) {
+      for (var i = 0; i < 1500; i++) {
+        final id = '$prefix${'$i'.padLeft(10, '0')}';
+        b.insert(
+          d.db.songs,
+          SongsCompanion.insert(
+            youtubeId: Value(id),
+            title: '$prefix canzone $i',
+            artist: '$prefix artista $i',
+            filePath: 'songs/$id.m4a',
+          ),
+        );
+      }
+    });
+    await fill(pc, 'P');
+    await fill(phone, 'Q');
+    await pc.sync();
+    phone.api.serverDown = true; // only the sync itself is timed
+    final watch = Stopwatch()..start();
+    await phone.engine.syncNow();
+    // It took about 49 seconds, comparing every song with every other.
+    expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+    expect(phone.status.missing, 1500);
   });
 }

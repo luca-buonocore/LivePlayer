@@ -29,14 +29,45 @@ const _diacritics = {
   'ß': 'ss',
 };
 
+/// [_diacritics] by character code, for [normalizeForSearch].
+final _foldedCodes = {for (final e in _diacritics.entries) e.key.codeUnitAt(0): e.value};
+
 /// Lowercase, accent-insensitive, single-spaced form used for matching.
+///
+/// Called for every song of the library each time a batch of downloads or
+/// a sync decides what is already here: one pass over the characters, no
+/// regular expression.
 String normalizeForSearch(String input) {
   final buffer = StringBuffer();
+  var pendingSpace = false;
   for (final rune in input.toLowerCase().runes) {
-    final char = String.fromCharCode(rune);
-    buffer.write(_diacritics[char] ?? char);
+    // Unicode white space (as \s): ASCII, NBSP, the U+2000 block...
+    if (rune == 0x20 ||
+        (rune >= 0x09 && rune <= 0x0D) ||
+        rune == 0xA0 ||
+        rune == 0x1680 ||
+        (rune >= 0x2000 && rune <= 0x200A) ||
+        rune == 0x2028 ||
+        rune == 0x2029 ||
+        rune == 0x202F ||
+        rune == 0x205F ||
+        rune == 0x3000 ||
+        rune == 0xFEFF) {
+      pendingSpace = buffer.isNotEmpty;
+      continue;
+    }
+    if (pendingSpace) {
+      buffer.write(' ');
+      pendingSpace = false;
+    }
+    final folded = _foldedCodes[rune];
+    if (folded != null) {
+      buffer.write(folded);
+    } else {
+      buffer.writeCharCode(rune);
+    }
   }
-  return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  return buffer.toString();
 }
 
 /// Every artist credited on a song: the catalog writes them as
@@ -65,20 +96,117 @@ bool sameCredits(String a, String b) {
   return x.length == y.length && x.containsAll(y);
 }
 
+/// How far apart (in seconds) the lengths of two tracks with the same title
+/// by the same artist, on two different albums, may be and still be one
+/// song. The server takes a YouTube upload for an album track only within
+/// 15 seconds of the catalog's length, and the same recording on two
+/// editions has the same length within a second or two.
+const sameSongDurationToleranceSec = 20;
+
+/// A track as the duplicate check sees it: computed once per song, so a
+/// library can be compared with a whole album or account quickly.
+class TrackKey {
+  TrackKey({
+    required String title,
+    required String artist,
+    this.creditsResolved = false,
+    this.durationSec,
+    Iterable<String?> albumIds = const [],
+  }) : identity = songIdentity(title, artist),
+       credits = {for (final n in creditedArtists(artist)) normalizeForSearch(n)},
+       albumIds = {
+         for (final id in albumIds)
+           if (id != null && id.isNotEmpty) id,
+       };
+
+  /// Title and main artist ([songIdentity]).
+  final String identity;
+
+  /// Every artist credited, normalized.
+  final Set<String> credits;
+
+  /// Whether the catalog gave every guest of the track.
+  final bool creditsResolved;
+  final int? durationSec;
+
+  /// The catalog albums the track is on (all of them for a library song).
+  final Set<String> albumIds;
+
+  /// The same song, see [sameTrack].
+  bool sameSongAs(TrackKey other) {
+    if (identity != other.identity) return false;
+    if (creditsResolved && other.creditsResolved) {
+      if (credits.length != other.credits.length || !credits.containsAll(other.credits)) {
+        return false;
+      }
+    }
+    // "Intro" of one album and "Intro" of the next one by the same artist:
+    // two songs, told apart by their length. On the same album (or with an
+    // album unknown) the title is enough.
+    final a = durationSec, b = other.durationSec;
+    if (a != null &&
+        b != null &&
+        albumIds.isNotEmpty &&
+        other.albumIds.isNotEmpty &&
+        !albumIds.any(other.albumIds.contains) &&
+        (a - b).abs() > sameSongDurationToleranceSec) {
+      return false;
+    }
+    return true;
+  }
+}
+
+/// The values of a list of tracks by [TrackKey.identity]: finding the same
+/// song looks only at the tracks with the same title and artist.
+class TrackIndex<T> {
+  final _byIdentity = <String, List<(TrackKey, T)>>{};
+
+  void add(TrackKey key, T value) =>
+      _byIdentity.putIfAbsent(key.identity, () => []).add((key, value));
+
+  /// The first value added whose track is the same song as [key].
+  T? find(TrackKey key) {
+    for (final (k, v) in _byIdentity[key.identity] ?? const <Never>[]) {
+      if (k.sameSongAs(key)) return v;
+    }
+    return null;
+  }
+}
+
 /// Whether two tracks are the same song. Title and main artist must match;
 /// the featuring must match too only when the full credit list of both is
 /// known ([creditsKnown]): the version with a guest is another recording,
 /// but a track whose guests the catalog has not resolved is the same song
-/// credited to fewer artists, not a second one.
+/// credited to fewer artists, not a second one. Two tracks on different
+/// albums ([albumIdsA], [albumIdsB]) whose lengths are more than
+/// [sameSongDurationToleranceSec] apart are two songs with the same title
+/// ("Intro").
 bool sameTrack(
   String titleA,
   String artistA,
   String titleB,
   String artistB, {
   bool creditsKnown = false,
+  int? durationSecA,
+  int? durationSecB,
+  Iterable<String?> albumIdsA = const [],
+  Iterable<String?> albumIdsB = const [],
 }) =>
-    songIdentity(titleA, artistA) == songIdentity(titleB, artistB) &&
-    (!creditsKnown || sameCredits(artistA, artistB));
+    TrackKey(
+      title: titleA,
+      artist: artistA,
+      creditsResolved: creditsKnown,
+      durationSec: durationSecA,
+      albumIds: albumIdsA,
+    ).sameSongAs(
+      TrackKey(
+        title: titleB,
+        artist: artistB,
+        creditsResolved: creditsKnown,
+        durationSec: durationSecB,
+        albumIds: albumIdsB,
+      ),
+    );
 
 class SongIdentities {
   final _songs = <String>{};

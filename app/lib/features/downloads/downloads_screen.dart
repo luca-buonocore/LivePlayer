@@ -148,6 +148,8 @@ class _JobTile extends StatelessWidget {
   static String _statusText(DownloadJob job) {
     final artist = job.meta.artist;
     return switch (job.status) {
+      // Waiting to be tried again: say why.
+      DownloadStatus.queued when job.error != null => '$artist · ${apiErrorMessage(job.error!)}',
       DownloadStatus.queued => '$artist · In attesa',
       DownloadStatus.downloading when job.received == 0 => LpStrings.downloadPreparing,
       DownloadStatus.downloading => [

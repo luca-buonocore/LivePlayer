@@ -164,7 +164,10 @@ class AudioRepair {
         await _delete(part);
         debugPrint('Audio repair of ${song.title} failed: $e');
         left++;
-        if (e is ApiException && e.kind == ApiErrorKind.unreachable) return left;
+        if (e is ApiException &&
+            (e.kind == ApiErrorKind.unreachable || e.kind == ApiErrorKind.rateLimited)) {
+          return left;
+        }
       }
     }
     return left;

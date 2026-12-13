@@ -11,7 +11,7 @@ from liveplayer_server.catalog import CatalogAlbum, CatalogArtist, CatalogTrack
 from liveplayer_server.config import Settings
 from liveplayer_server.main import create_app
 from liveplayer_server.models import SearchResult, TrackInfo
-from liveplayer_server.ytdl import TrackUnavailable, UpstreamError
+from liveplayer_server.ytdl import RateLimited, TrackUnavailable, UpstreamError
 
 API_KEY = "test-key"
 AUDIO_BYTES = b"\x00\x00\x00\x20ftypM4A " + b"x" * 4096
@@ -65,6 +65,8 @@ class FakeSource:
             self.download_calls += 1
         if video_id == "missingvid0":
             raise TrackUnavailable("Video unavailable")
+        if video_id == "throttled00":
+            raise RateLimited("Video unavailable. This content isn't available, try again later.")
         time.sleep(self.download_delay)
         path = dest_dir / f"{video_id}.m4a"
         path.write_bytes(AUDIO_BYTES)

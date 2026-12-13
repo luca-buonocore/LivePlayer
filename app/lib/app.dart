@@ -10,6 +10,7 @@ import 'core/layout.dart';
 import 'core/theme.dart';
 import 'data/db/database.dart' show Song;
 import 'features/downloads/audio_repair.dart';
+import 'features/downloads/download_manager.dart';
 import 'features/library/artist_credits_refresh.dart';
 import 'features/library/library_screen.dart';
 import 'features/player/lyrics.dart' show prefetchLyrics;
@@ -169,6 +170,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ref.listen(syncEngineProvider, (_, _) {});
       // Re-download songs saved as fragmented m4a (wrong length on iOS).
       ref.listen(audioRepairProvider, (_, _) {});
+      // The download queue of the last launch goes on.
+      ref.listen(downloadManagerProvider, (_, _) {});
       ref.listen(localServerProvider, (_, _) {});
     }
 

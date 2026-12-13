@@ -18,7 +18,22 @@ String apiErrorMessage(Object error) {
     ApiErrorKind.unauthorized => LpStrings.wrongApiKey,
     ApiErrorKind.notFound => LpStrings.trackUnavailable,
     ApiErrorKind.server => LpStrings.serverError,
+    ApiErrorKind.rateLimited => LpStrings.rateLimited,
   };
+}
+
+/// What queuing an album did, for a snack bar: the songs that will arrive
+/// and the ones already in the library that are now on this album too
+/// (nothing to download for those).
+String albumEnqueuedMessage(String album, int queued, int linked) {
+  if (queued == 0 && linked == 0) return 'Hai già tutto "$album".';
+  final parts = [
+    if (queued == 1) '1 brano di "$album" in arrivo.',
+    if (queued > 1) '$queued brani di "$album" in arrivo.',
+    if (linked == 1) '1 brano era già nella libreria: ora è anche in questo album.',
+    if (linked > 1) '$linked brani erano già nella libreria: ora sono anche in questo album.',
+  ];
+  return parts.join(' ');
 }
 
 enum DownloadOutcome { queued, alreadyInLibrary, cancelled, failed }
@@ -84,11 +99,14 @@ Future<DownloadOutcome> downloadSearchResult(
       for (final t in album.tracks)
         if (t.videoId != null) TrackMetadata.fromAlbumTrack(album, t),
     ];
-    final count = await manager.enqueueAll(tracks) + (added ? 1 : 0);
+    final result = await manager.enqueueAll(tracks);
+    // The song chosen is one of this album's: queued above, so the album
+    // batch did not count it (its track was already coming).
+    final chosen = added && meta.albumId == album.albumId ? 1 : 0;
     final missing = album.tracks.where((t) => t.videoId == null).length;
     if (!context.mounted) return DownloadOutcome.queued;
     final buffer = StringBuffer(
-      count == 0 ? 'Hai già tutto "${album.name}".' : '$count brani di "${album.name}" in arrivo.',
+      albumEnqueuedMessage(album.name, result.queued + chosen, result.linked),
     );
     if (missing > 0) buffer.write(' $missing non trovati su YouTube.');
     showSnack(context, buffer.toString());

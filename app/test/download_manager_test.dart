@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liveplayer/core/app_paths.dart';
 import 'package:liveplayer/data/db/database.dart';
+import 'package:liveplayer/data/remote/lp_api.dart';
 import 'package:liveplayer/data/remote/remote_models.dart';
 import 'package:liveplayer/features/downloads/download_manager.dart';
 import 'package:liveplayer/features/library/library_logic.dart';
@@ -88,7 +90,7 @@ void main() {
       meta('bbbbbbbbbbb'),
       meta('aaaaaaaaaaa'),
     ]);
-    expect(added, 1);
+    expect(added, (queued: 1, linked: 0));
     await settle();
     expect(api.downloadCalls, ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
   });
@@ -165,7 +167,8 @@ void main() {
       albumId: '1',
     );
     expect(await manager().findInLibrary(other), isNotNull);
-    expect(await manager().enqueueAll([other]), 1); // linked to the edition, no second file
+    // Put on the edition, no second file.
+    expect(await manager().enqueueAll([other]), (queued: 0, linked: 1));
     expect(await manager().findInLibrary(named('yyyyyyyyyyy', 'Moonlight', 'Altro')), isNull);
     expect(api.downloadCalls, ['aaaaaaaaaaa']);
     expect((await songs()), hasLength(1));
@@ -177,7 +180,7 @@ void main() {
       named('bbbbbbbbbbb', 'Tran Tran', 'Sfera Ebbasta'), // other edition
       named('ccccccccccc', 'Bang Bang', 'Sfera Ebbasta'),
     ]);
-    expect(added, 2);
+    expect(added, (queued: 2, linked: 0));
     await settle();
     expect((await songs()).length, 2);
   });
@@ -203,7 +206,7 @@ void main() {
         creditsResolved: true,
       ),
     ]);
-    expect(added, 2);
+    expect(added, (queued: 2, linked: 0));
     await settle();
     expect(api.downloadCalls, ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
   });
@@ -246,7 +249,7 @@ void main() {
       manager().enqueueAll([named('zzzzzzzzzzz', 'Cenere', 'Lazza')]),
     ]);
     await settle();
-    expect(counts, [1, 0]);
+    expect(counts, [(queued: 1, linked: 0), (queued: 0, linked: 0)]);
     expect(api.downloadCalls, ['aaaaaaaaaaa']);
     expect(await songs(), hasLength(1));
   });
@@ -290,10 +293,10 @@ void main() {
         trackNumber: track,
         year: 2018,
       );
-      expect(
-        await manager().enqueueAll([rockstar('aaaaaaaaaaa', 3), rockstar('ccccccccccc', 1)]),
-        2,
-      );
+      expect(await manager().enqueueAll([rockstar('aaaaaaaaaaa', 3), rockstar('ccccccccccc', 1)]), (
+        queued: 1,
+        linked: 1,
+      ));
       await settle();
       expect(api.downloadCalls.length, downloads + 1); // only the new song
 
@@ -306,7 +309,214 @@ void main() {
       expect(findAlbum(all, 'id:500|name:disco')!.songs.first.title, 'Brano aaaaaaaaaaa');
 
       // Asked again: nothing new.
-      expect(await manager().enqueueAll([rockstar('aaaaaaaaaaa', 3)]), 0);
+      expect(await manager().enqueueAll([rockstar('aaaaaaaaaaa', 3)]), (queued: 0, linked: 0));
     },
   );
+
+  TrackMetadata track(String id, String title, String album, String albumId, {int? seconds}) =>
+      TrackMetadata(
+        videoId: id,
+        title: title,
+        artist: 'Artista',
+        rawTitle: title,
+        durationSec: seconds,
+        album: album,
+        albumId: albumId,
+        trackNumber: 1,
+      );
+
+  test('the same title on another album, of another length, is another song', () async {
+    await manager().enqueue(track('aaaaaaaaaaa', 'Intro', 'Primo', '1', seconds: 60));
+    await settle();
+
+    // "Intro" of the next album: 95 seconds, not the one of 60 already here.
+    expect(
+      await manager().enqueueAll([track('bbbbbbbbbbb', 'Intro', 'Secondo', '2', seconds: 95)]),
+      (queued: 1, linked: 0),
+    );
+    await settle();
+    expect(api.downloadCalls, ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+    final all = await songs();
+    expect(findAlbum(all, 'id:2|name:secondo')!.songs.single.youtubeId, 'bbbbbbbbbbb');
+    expect(findAlbum(all, 'id:1|name:primo')!.songs.single.youtubeId, 'aaaaaaaaaaa');
+
+    // The same song on another edition (the same length, give or take a
+    // few seconds): put on it, not downloaded again.
+    expect(
+      await manager().enqueueAll([
+        track('ccccccccccc', 'Intro', 'Primo (Deluxe)', '3', seconds: 62),
+      ]),
+      (queued: 0, linked: 1),
+    );
+    await settle();
+    expect(api.downloadCalls, hasLength(2));
+  });
+
+  test('two editions queued together: the second one gets the songs they share', () async {
+    await manager().enqueueAll([
+      track('aaaaaaaaaaa', 'Uno', 'Disco', '1'),
+      track('bbbbbbbbbbb', 'Due', 'Disco', '1'),
+    ]);
+    // The deluxe edition, while those are still coming (other videos).
+    expect(
+      await manager().enqueueAll([
+        track('ccccccccccc', 'Uno', 'Disco (Deluxe)', '2'),
+        track('ddddddddddd', 'Due', 'Disco (Deluxe)', '2'),
+        track('eeeeeeeeeee', 'Tre', 'Disco (Deluxe)', '2'),
+      ]),
+      (queued: 3, linked: 0),
+    );
+    await settle();
+    // Give the links of the last download a moment.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(api.downloadCalls, ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'eeeeeeeeeee']);
+    final all = await songs();
+    expect([for (final s in findAlbum(all, 'id:2|name:disco (deluxe)')!.songs) s.title]..sort(), [
+      'Due',
+      'Tre',
+      'Uno',
+    ]);
+    expect(findAlbum(all, 'id:1|name:disco')!.songs, hasLength(2));
+  });
+
+  test('a song deleted after its download can be downloaded again', () async {
+    await manager().enqueue(meta('aaaaaaaaaaa'));
+    await settle();
+    final song = (await songs()).single;
+    await container.read(libraryServiceProvider).deleteSong(song);
+
+    // The finished job is still in the list: it must not block the song.
+    expect(await manager().enqueue(meta('aaaaaaaaaaa')), isTrue);
+    await settle();
+    expect(await songs(), hasLength(1));
+  });
+
+  test('YouTube refusing the server: the queue waits, nothing is lost', () async {
+    api.failures['aaaaaaaaaaa'] = ApiErrorKind.rateLimited;
+    await manager().enqueueAll([meta('aaaaaaaaaaa'), meta('bbbbbbbbbbb', track: 2)]);
+    await settle();
+
+    // Not "unavailable": still queued, with the reason, and the others wait.
+    final waiting = jobs().first;
+    expect(waiting.status, DownloadStatus.queued);
+    expect(waiting.error?.kind, ApiErrorKind.rateLimited);
+    expect(manager().isWaiting, isTrue);
+    expect(api.downloadCalls, ['aaaaaaaaaaa']);
+
+    // Later (the timer, or the app back in the foreground).
+    api.failures.clear();
+    manager().resume();
+    await settle();
+    expect(jobs().every((j) => j.status == DownloadStatus.done), isTrue);
+    expect(await songs(), hasLength(2));
+  });
+
+  test('the server away: the queue waits instead of failing every song', () async {
+    api.serverDown = true;
+    await manager().enqueueAll([meta('aaaaaaaaaaa'), meta('bbbbbbbbbbb', track: 2)]);
+    await settle();
+    expect(jobs().map((j) => j.status), everyElement(DownloadStatus.queued));
+    expect(jobs().first.error?.kind, ApiErrorKind.unreachable);
+    expect(api.downloadCalls, ['aaaaaaaaaaa']); // not one try per song
+
+    api.serverDown = false;
+    manager().resume();
+    await settle();
+    expect(await songs(), hasLength(2));
+  });
+
+  test('a track that fails on its own is tried again after the others', () async {
+    api.failures['aaaaaaaaaaa'] = ApiErrorKind.server;
+    await manager().enqueueAll([meta('aaaaaaaaaaa'), meta('bbbbbbbbbbb', track: 2)]);
+    await settle();
+    expect(api.downloadCalls, [
+      'aaaaaaaaaaa',
+      'bbbbbbbbbbb',
+      for (var i = 1; i < DownloadManager.maxAttempts; i++) 'aaaaaaaaaaa',
+    ]);
+    final failed = jobs().singleWhere((j) => j.videoId == 'aaaaaaaaaaa');
+    expect(failed.status, DownloadStatus.failed);
+    expect(failed.attempts, DownloadManager.maxAttempts);
+
+    // A video YouTube does not have is not tried again.
+    api.downloadCalls.clear();
+    api.failures['ccccccccccc'] = ApiErrorKind.notFound;
+    await manager().enqueue(meta('ccccccccccc', track: 3));
+    await settle();
+    expect(api.downloadCalls, ['ccccccccccc']);
+  });
+
+  test('a big batch over a big library is queued quickly', () async {
+    await db.batch((b) {
+      for (var i = 0; i < 2000; i++) {
+        b.insert(
+          db.songs,
+          SongsCompanion.insert(
+            youtubeId: Value('L${'$i'.padLeft(10, '0')}'),
+            title: 'Canzone $i',
+            artist: 'Artista $i',
+            filePath: 'songs/$i.m4a',
+          ),
+        );
+      }
+    });
+    api.serverDown = true; // only the queuing is timed
+    final watch = Stopwatch()..start();
+    final result = await manager().enqueueAll([
+      for (var i = 0; i < 600; i++)
+        TrackMetadata(
+          videoId: 'N${'$i'.padLeft(10, '0')}',
+          title: 'Nuova $i',
+          artist: 'Altro $i',
+          rawTitle: 'Nuova $i',
+        ),
+    ]);
+    // It took about 11 seconds, comparing every track with every song.
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(result.queued, 600);
+  });
+
+  test('the queue goes on after the app is closed', () async {
+    final store = DownloadQueueStore(File('${root.path}/downloads.json'));
+    ProviderContainer launch() => ProviderContainer(
+      overrides: [
+        appPathsProvider.overrideWithValue(AppPaths(root)),
+        databaseProvider.overrideWithValue(db),
+        apiProvider.overrideWithValue(api),
+        downloadQueueStoreProvider.overrideWithValue(store),
+      ],
+    );
+    Future<void> settleIn(ProviderContainer c) async {
+      for (var i = 0; i < 400; i++) {
+        final all = c.read(downloadManagerProvider);
+        if (all.isNotEmpty && !all.any((j) => j.isActive)) return;
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    }
+
+    final before = launch();
+    final manager = before.read(downloadManagerProvider.notifier);
+    api.failures['ccccccccccc'] = ApiErrorKind.notFound;
+    await manager.enqueue(meta('ccccccccccc', track: 3));
+    await settleIn(before);
+    api.serverDown = true; // the app is closed while these wait
+    await manager.enqueueAll([meta('aaaaaaaaaaa'), meta('bbbbbbbbbbb', track: 2)]);
+    await manager.saveNow();
+    before.dispose();
+    // A partial download of the closed app.
+    final leftover = File('${root.path}/songs/yt_zzzzzzzzzzz.part')..writeAsBytesSync([1]);
+
+    api.serverDown = false;
+    api.downloadCalls.clear();
+    final after = launch();
+    after.read(downloadManagerProvider);
+    await settleIn(after);
+    expect(api.downloadCalls, ['aaaaaaaaaaa', 'bbbbbbbbbbb']); // not the unavailable one
+    expect(await songs(), hasLength(2));
+    final unavailable = after.read(downloadManagerProvider.notifier).jobFor('ccccccccccc')!;
+    expect(unavailable.status, DownloadStatus.failed);
+    expect(leftover.existsSync(), isFalse);
+    after.dispose();
+  });
 }

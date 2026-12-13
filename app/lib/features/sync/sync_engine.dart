@@ -137,7 +137,7 @@ class SyncStatus {
     this.lastSync,
     this.error,
     this.devices = const [],
-    this.missing = 0,
+    this.missingIds = const [],
     this.accountName = '',
   });
 
@@ -148,8 +148,10 @@ class SyncStatus {
   final String? error;
   final List<SyncDevice> devices;
 
-  /// Songs of the account not on this device yet.
-  final int missing;
+  /// The songs of the account not on this device yet (their videos).
+  final List<String> missingIds;
+
+  int get missing => missingIds.length;
 
   /// The account name as stored on the server.
   final String accountName;
@@ -159,20 +161,61 @@ class SyncStatus {
     DateTime? lastSync,
     String? Function()? error,
     List<SyncDevice>? devices,
-    int? missing,
+    List<String>? missingIds,
     String? accountName,
   }) => SyncStatus(
     running: running ?? this.running,
     lastSync: lastSync ?? this.lastSync,
     error: error == null ? this.error : error(),
     devices: devices ?? this.devices,
-    missing: missing ?? this.missing,
+    missingIds: missingIds ?? this.missingIds,
     accountName: accountName ?? this.accountName,
   );
 }
 
 /// Overridden in main() with sync.json in the app storage.
 final syncMirrorStoreProvider = Provider<SyncMirrorStore>((ref) => SyncMirrorStore(null));
+
+/// The songs of the account not on this device, by what can be done about
+/// them: the banner of the account and "Scarica ora" agree on these.
+class MissingSongs {
+  const MissingSongs({
+    this.toDownload = const {},
+    this.downloading = const {},
+    this.unavailable = const {},
+  });
+
+  /// From the missing videos of the last sync and the download queue now.
+  factory MissingSongs.of(List<String> missingIds, List<DownloadJob> jobs) {
+    final byVideo = {for (final j in jobs) j.videoId: j};
+    final toDownload = <String>{}, downloading = <String>{}, unavailable = <String>{};
+    for (final id in missingIds) {
+      final job = byVideo[id];
+      if (job?.status == DownloadStatus.done || job?.status == DownloadStatus.duplicate) {
+        continue; // arrived since the last sync
+      }
+      if (job != null && job.isActive) {
+        downloading.add(id);
+      } else if (job != null &&
+          job.status == DownloadStatus.failed &&
+          job.error?.kind == ApiErrorKind.notFound) {
+        unavailable.add(id); // YouTube no longer has it: not every few minutes
+      } else {
+        toDownload.add(id);
+      }
+    }
+    return MissingSongs(toDownload: toDownload, downloading: downloading, unavailable: unavailable);
+  }
+
+  /// Not downloaded yet: "Scarica ora" queues these.
+  final Set<String> toDownload;
+
+  /// In the download queue now (or waiting to be tried again).
+  final Set<String> downloading;
+
+  /// Videos YouTube no longer has.
+  final Set<String> unavailable;
+}
 
 /// Whether the current connection is Wi-Fi or cable (not mobile data).
 final unmeteredNetworkProvider = Provider<Future<bool> Function()>(
@@ -311,6 +354,7 @@ class SyncEngine extends Notifier<SyncStatus> {
       ApiErrorKind.unreachable => 'Server non raggiungibile: riprovo più tardi.',
       ApiErrorKind.unauthorized => 'Chiave API sbagliata.',
       ApiErrorKind.notFound => 'Il server è da aggiornare: non conosce la sincronizzazione.',
+      ApiErrorKind.rateLimited => 'YouTube ha rallentato il server: riprovo più tardi.',
       _ => 'Errore del server durante la sincronizzazione.',
     };
   }
@@ -450,24 +494,47 @@ class SyncEngine extends Notifier<SyncStatus> {
       final at = _ms(s.updatedAt ?? s.addedAt);
       if (at > since) songs[id] = _songItem(s, at);
     }
+    final local = _LocalIndex(library, mirror);
     final playlists = <String, Object?>{};
+    // Songs deleted here since the last push, as the account knew them.
+    final deletedNow = TrackIndex<int>();
+    var anyDeleted = false;
     for (final t in tombstones) {
       final at = _ms(t.deletedAt);
       if (at <= since) continue;
       if (t.kind == SyncKind.song) {
         final known = mirror.songs[t.key];
         songs[t.key] = {
+          // The whole song, so the other devices can tell it apart from
+          // another with the same title (see below).
+          ..._withoutServerFields(known),
           'title': known?['title'] ?? '',
           'artist': known?['artist'] ?? '',
           'updatedAt': at,
           'deleted': true,
         };
+        if (known != null && known['deleted'] != true) {
+          deletedNow.add(_itemKey(known), at);
+          anyDeleted = true;
+        }
       } else if (t.kind == SyncKind.playlist) {
         playlists[t.key] = {
           'name': mirror.playlists[t.key]?['name'] ?? '',
           'updatedAt': at,
           'deleted': true,
         };
+      }
+    }
+    if (anyDeleted) {
+      // The same song from another upload, added by another device: it is
+      // deleted too, or this device would download it again (it is not
+      // here any more) and the song could never be deleted.
+      for (final MapEntry(key: id, value: item) in mirror.songs.entries) {
+        if (item['deleted'] == true || songs.containsKey(id) || local.find(id) != null) continue;
+        final at = deletedNow.find(_itemKey(item));
+        if (at != null && _int(item['updatedAt']) < at) {
+          songs[id] = {..._withoutServerFields(item), 'updatedAt': at, 'deleted': true};
+        }
       }
     }
 
@@ -491,7 +558,7 @@ class SyncEngine extends Notifier<SyncStatus> {
       final at = wasPending && !stillPending ? _ms(await repo.touch(p.id)) : _ms(p.updatedAt);
       playlists[uid] = {
         'name': p.name,
-        'songs': await _outgoingEntries(p, library, mirror),
+        'songs': await _outgoingEntries(p, local, mirror),
         'cover': cover,
         'updatedAt': at,
       };
@@ -523,6 +590,29 @@ class SyncEngine extends Notifier<SyncStatus> {
     'creditsResolved': s.creditsResolved,
     'updatedAt': at,
   };
+
+  /// [item] as sent to the server again (without what the server adds).
+  static Map<String, Object?> _withoutServerFields(Map<String, Object?>? item) => {
+    for (final e in (item ?? const <String, Object?>{}).entries)
+      if (e.key != 'rev' && e.key != 'deleted' && e.key != 'updatedAt') e.key: e.value,
+  };
+
+  /// A song of the account for the duplicate check ([songKey] of a song
+  /// here): title, credits, length and albums.
+  static TrackKey _itemKey(Map<String, Object?> item) {
+    final durationMs = (item['durationMs'] as num?)?.toInt();
+    return TrackKey(
+      title: (item['title'] as String?) ?? '',
+      artist: (item['artist'] as String?) ?? '',
+      creditsResolved: item['creditsResolved'] == true,
+      durationSec: durationMs == null ? null : durationMs ~/ 1000,
+      albumIds: [
+        item['albumId'] as String?,
+        for (final l in (item['otherAlbums'] as List?) ?? const [])
+          if (l is Map) l['albumId'] as String?,
+      ],
+    );
+  }
 
   /// The like sent by another device; absent for older app versions (keep ours).
   static Value<DateTime?> _remoteLike(Map<String, Object?> item) => switch (item['liked']) {
@@ -558,7 +648,7 @@ class SyncEngine extends Notifier<SyncStatus> {
   /// The playlist as sent to the server: its songs on this device, plus the
   /// songs of the server copy that are not here yet (still downloading), in
   /// their place, so a local edit does not drop them for everyone.
-  Future<List<String>> _outgoingEntries(Playlist p, List<Song> library, SyncMirror mirror) async {
+  Future<List<String>> _outgoingEntries(Playlist p, _LocalIndex local, SyncMirror mirror) async {
     final entries = await ref.read(playlistsRepositoryProvider).getEntries(p.id);
     final result = [
       for (final e in entries)
@@ -566,11 +656,12 @@ class SyncEngine extends Notifier<SyncStatus> {
     ];
     final remote = (mirror.playlists[p.uid]?['songs'] as List?)?.cast<String>() ?? const [];
     if (remote.isEmpty) return result;
-    final local = _LocalIndex(library, mirror);
+    final present = result.toSet();
     for (var i = 0; i < remote.length; i++) {
       final id = remote[i];
-      if (result.contains(id) || local.find(id) != null) continue;
+      if (present.contains(id) || local.find(id) != null) continue;
       if (mirror.songs[id]?['deleted'] == true || !mirror.songs.containsKey(id)) continue;
+      present.add(id);
       if (i == 0) {
         result.insert(0, id);
         continue;
@@ -638,6 +729,15 @@ class SyncEngine extends Notifier<SyncStatus> {
         if (t.kind == SyncKind.playlist) t.key: _ms(t.deletedAt),
     };
 
+    // The songs deleted here, as the account knew them: another upload of
+    // one of them, added before the deletion, is not downloaded again.
+    final deletedHere = TrackIndex<int>();
+    for (final t in tombstones) {
+      if (t.kind != SyncKind.song) continue;
+      final known = mirror.songs[t.key];
+      if (known != null) deletedHere.add(_itemKey(known), _ms(t.deletedAt));
+    }
+
     // Songs: deletions, edits, missing ones.
     var local = _LocalIndex(await songsRepo.getAll(), mirror);
     final missing = <TrackMetadata>[];
@@ -683,6 +783,8 @@ class SyncEngine extends Notifier<SyncStatus> {
       }
       final tomb = songTombs[id];
       if (tomb != null && _sec(tomb) >= _sec(at)) continue; // deleted here later
+      final deletedAs = deletedHere.find(_itemKey(item));
+      if (deletedAs != null && deletedAs > at) continue; // deleted here as another upload
       missing.add(_trackMetadata(id, item));
     }
     if (deleted.isNotEmpty) {
@@ -705,7 +807,7 @@ class SyncEngine extends Notifier<SyncStatus> {
     }
 
     _missing = missing;
-    _set((s) => s.copyWith(missing: missing.length));
+    _set((s) => s.copyWith(missingIds: [for (final m in missing) m.videoId]));
     if (missing.isEmpty) return;
     final mode = settings.autoDownload;
     if (mode == AutoDownload.never) return;
@@ -714,15 +816,18 @@ class SyncEngine extends Notifier<SyncStatus> {
   }
 
   /// Queues the songs of the account that are not on this device
-  /// (also used by "Scarica ora"). Returns how many were queued.
+  /// (also used by "Scarica ora"): the ones [MissingSongs.toDownload]
+  /// counts. Returns how many were queued.
   Future<int> downloadMissing() async {
     final manager = ref.read(downloadManagerProvider.notifier);
+    final jobs = ref.read(downloadManagerProvider);
+    final missing = MissingSongs.of(state.missingIds, jobs);
     final tracks = [
       for (final m in _missing)
-        if (!_unavailable(manager.jobFor(m.videoId))) m,
+        if (missing.toDownload.contains(m.videoId)) m,
     ];
     if (tracks.isEmpty) return 0;
-    return manager.enqueueAll(tracks, findArtwork: true);
+    return (await manager.enqueueAll(tracks, findArtwork: true)).queued;
   }
 
   Future<String?> _downloadLinkedAlbumCover(LpApi api, TrackMetadata meta) async {
@@ -750,12 +855,6 @@ class SyncEngine extends Notifier<SyncStatus> {
       return null;
     }
   }
-
-  /// A video YouTube no longer has: do not retry it every few minutes.
-  static bool _unavailable(DownloadJob? job) =>
-      job != null &&
-      job.status == DownloadStatus.failed &&
-      job.error?.kind == ApiErrorKind.notFound;
 
   static SongsCompanion? _songChange(Song s, Map<String, Object?> item, int at) {
     String? str(String key) => item[key] as String?;
@@ -926,17 +1025,18 @@ class SyncEngine extends Notifier<SyncStatus> {
 }
 
 /// Finds the local copy of a song of the account: same video, or the same
-/// track title and artist, regardless of which album edition contains it.
+/// song from another upload ([TrackKey.sameSongAs], the test of the download
+/// queue), regardless of which album edition contains it.
 class _LocalIndex {
   _LocalIndex(List<Song> songs, this._mirror)
     : byYoutubeId = {
         for (final s in songs)
           if (s.youtubeId != null) s.youtubeId!: s,
       },
-      _songs = songs;
+      _songs = indexSongs(songs);
 
   final Map<String, Song> byYoutubeId;
-  final List<Song> _songs;
+  final TrackIndex<Song> _songs;
   final SyncMirror _mirror;
 
   Song? find(String youtubeId) {
@@ -944,17 +1044,6 @@ class _LocalIndex {
     if (direct != null) return direct;
     final item = _mirror.songs[youtubeId];
     if (item == null || item['deleted'] == true) return null;
-    final title = (item['title'] as String?) ?? '';
-    final artist = (item['artist'] as String?) ?? '';
-    // The guests tell two recordings apart only when both credit lists are
-    // complete, as in the download queue: otherwise a song already here
-    // would be downloaded again under its other upload.
-    final credits = item['creditsResolved'] == true;
-    for (final s in _songs) {
-      if (sameTrack(s.title, s.artist, title, artist, creditsKnown: credits && s.creditsResolved)) {
-        return s;
-      }
-    }
-    return null;
+    return _songs.find(SyncEngine._itemKey(item));
   }
 }

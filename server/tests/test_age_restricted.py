@@ -72,3 +72,28 @@ def test_bot_check_is_retried_with_the_cookies(tmp_path) -> None:
     source = YtDlpSource(cookie_file=cookies)
     assert source.info("botcheck").title == "fuck 3x"
     assert [c["cookies"] is not None for c in FakeYoutubeDL.calls] == [False, True]
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "ERROR: [youtube] x: Video unavailable. This content isn't available, try again later. "
+        "The current session has been rate-limited by YouTube for up to an hour.",
+        "ERROR: [youtube] x: Sign in to confirm you’re not a bot. Use --cookies",
+        "ERROR: unable to download video data: HTTP Error 429: Too Many Requests",
+    ],
+)
+def test_youtube_refusing_the_server_is_a_rate_limit(message) -> None:
+    assert isinstance(ytdl._translate_error(DownloadError(message)), ytdl.RateLimited)
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "ERROR: [youtube] x: Video unavailable",
+        "ERROR: [youtube] x: Private video. Sign in if you've been granted access",
+        "ERROR: [youtube] x: Sign in to confirm your age.",
+    ],
+)
+def test_a_video_that_is_gone_stays_unavailable(message) -> None:
+    assert isinstance(ytdl._translate_error(DownloadError(message)), TrackUnavailable)
