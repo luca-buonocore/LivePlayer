@@ -9,7 +9,6 @@ Player musicale personale per iPhone, offline-first, con un server di casa basat
 | [`docs/`](docs/INSTALL_IPHONE.md) | Installazione su iPhone senza Mac | Fase 6 ✅ |
 | [`codemagic.yaml`](codemagic.yaml) | Build iOS `.ipa` non firmata su Codemagic | Fase 6 ✅ |
 | [`.github/workflows/ios.yml`](.github/workflows/ios.yml) | La stessa build su GitHub Actions | Fase 6 ✅ |
-| [`.github/workflows/windows.yml`](.github/workflows/windows.yml) | Installer Windows (app + server) su GitHub Actions | ✅ |
 
 ## Installare su iPhone
 
