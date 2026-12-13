@@ -166,8 +166,9 @@ final downloadManagerProvider = NotifierProvider<DownloadManager, List<DownloadJ
   DownloadManager.new,
 );
 
-/// Downloads songs from the home server one at a time and adds them to the
-/// library (audio in songs/, one shared cover per album in covers/).
+/// Downloads songs from the home server, a few at a time
+/// ([parallelDownloads]), and adds them to the library (audio in songs/,
+/// one shared cover per album in covers/).
 ///
 /// The queue is saved, so it goes on after the app is closed. When the
 /// server is off or YouTube refuses it for a while, the queue waits and
@@ -175,7 +176,22 @@ final downloadManagerProvider = NotifierProvider<DownloadManager, List<DownloadJ
 /// a track that fails for its own reasons is tried again a few times,
 /// after the others.
 class DownloadManager extends Notifier<List<DownloadJob>> {
-  bool _running = false;
+  /// Songs downloaded at the same time. The server asks YouTube for each in
+  /// its own thread, so an album arrives two or three times faster; with
+  /// more, YouTube starts asking whether it is talking to a bot.
+  static const parallelDownloads = 3;
+
+  /// The downloads running now, by video.
+  final _runs = <String, _Run>{};
+
+  /// Whether the last download arrived: only then several go at once. The
+  /// first one after a start or a wait goes alone, so a server that is off
+  /// or a YouTube that refuses it costs one try, not one per song.
+  bool _flowing = false;
+
+  /// Covers being downloaded, by file: songs of the same album arriving
+  /// together download their shared cover once.
+  final _coverDownloads = <String, Future<String?>>{};
 
   /// Set while the queue waits for the server or YouTube.
   Timer? _resumeTimer;
@@ -412,7 +428,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
   /// Removes a job, whatever its state. A running download stops: nothing
   /// of it is kept, unless the song was already saved in the library.
   void remove(String videoId) {
-    if (videoId == _activeId) _activeCancelled = true;
+    _runs[videoId]?.cancelled = true;
     _setJobs([
       for (final j in state)
         if (j.videoId != videoId) j,
@@ -428,7 +444,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
   void resume() {
     _resumeTimer?.cancel();
     _resumeTimer = null;
-    unawaited(_pump());
+    _pump();
   }
 
   /// Writes the queue to disk now (normally a second after a change).
@@ -466,7 +482,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       for (final j in saved)
         if (!known.contains(j.videoId)) j,
     ];
-    unawaited(_pump());
+    _pump();
   }
 
   /// Partial downloads of a previous launch (the app was closed meanwhile).
@@ -507,22 +523,34 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     if (save) _saveSoon();
   }
 
-  Future<void> _pump() async {
-    if (_running) return;
-    _running = true;
-    try {
-      while (ref.mounted && _resumeTimer == null) {
-        final next = state.where((j) => j.status == DownloadStatus.queued).firstOrNull;
-        if (next == null) break;
-        await _process(next);
-      }
-    } finally {
-      _running = false;
+  /// Starts queued downloads up to [parallelDownloads]; each one that ends
+  /// starts the next.
+  void _pump() {
+    while (ref.mounted &&
+        _resumeTimer == null &&
+        _runs.length < (_flowing ? parallelDownloads : 1)) {
+      final next = state
+          .where((j) => j.status == DownloadStatus.queued && !_runs.containsKey(j.videoId))
+          .firstOrNull;
+      if (next == null) return;
+      final run = _runs[next.videoId] = _Run();
+      unawaited(
+        _process(next, run)
+            .catchError((Object e) => debugPrint('Download of ${next.videoId} broke: $e'))
+            .whenComplete(() {
+              _runs.remove(next.videoId);
+              if (ref.mounted) _pump();
+            }),
+      );
     }
   }
 
   /// The queue waits for the server (or YouTube), longer each time in a row.
   void _pause(ApiErrorKind reason) {
+    _flowing = false;
+    // Downloads running together all fail when the server goes away: the
+    // wait gets longer once, not once for each of them.
+    if (_resumeTimer != null && _pausedFor == reason) return;
     final steps = reason == ApiErrorKind.rateLimited ? _waitForYouTube : _waitForServer;
     final wait = steps[_pauseStep.clamp(0, steps.length - 1)];
     _pauseStep++;
@@ -542,22 +570,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     }
   }
 
-  /// The video being processed, and whether the user removed it meanwhile.
-  String? _activeId;
-  bool _activeCancelled = false;
-
-  Future<void> _process(DownloadJob job) async {
-    _activeId = job.videoId;
-    _activeCancelled = false;
-    try {
-      await _processActive(job);
-    } finally {
-      _activeId = null;
-      _activeCancelled = false;
-    }
-  }
-
-  Future<void> _processActive(DownloadJob job) async {
+  Future<void> _process(DownloadJob job, _Run run) async {
     final api = ref.read(apiProvider);
     final paths = ref.read(appPathsProvider);
     final songs = ref.read(songsRepositoryProvider);
@@ -567,7 +580,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     // Checked again right before downloading: the library may have changed
     // since the job was queued (the same song from another video).
     final existing = await findInLibrary(meta);
-    if (!ref.mounted || _activeCancelled) return;
+    if (!ref.mounted || run.cancelled) return;
     if (existing != null) {
       final current = jobFor(id) ?? job;
       _update(id, (j) => j.copyWith(status: DownloadStatus.duplicate));
@@ -585,7 +598,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
         partial,
         onProgress: (received, total) {
           // Stops the transfer (the user removed the job).
-          if (_activeCancelled) throw const _Cancelled();
+          if (run.cancelled) throw const _Cancelled();
           final now = DateTime.now();
           if (now.difference(lastUpdate) < const Duration(milliseconds: 200) && received != total) {
             return;
@@ -595,7 +608,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
         },
       );
 
-      if (_activeCancelled) throw const _Cancelled();
+      if (run.cancelled) throw const _Cancelled();
       _update(id, (j) => j.copyWith(status: DownloadStatus.saving));
       finalRelative = AppPaths.relative(AppPaths.songsDir, 'yt_$id.${audio.extension}');
       // Replaces the file in one step (never left without it).
@@ -604,7 +617,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       if (job.findArtwork && meta.artworkUrl == null) meta = await _withArtwork(api, paths, meta);
       final cover = await _ensureCover(api, paths, meta);
       // The last moment to give up: from here on the song is in the library.
-      if (_activeCancelled) throw const _Cancelled();
+      if (run.cancelled) throw const _Cancelled();
       final song = await songs.insert(
         SongsCompanion.insert(
           youtubeId: Value(id),
@@ -625,13 +638,14 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       );
       _pauseStep = 0;
       _pausedFor = null;
+      _flowing = true;
       // Read and marked done together: an edition queued from now on finds
       // the song in the library and puts it on its album itself.
       final alsoOn = jobFor(id)?.alsoOn ?? job.alsoOn;
       _update(id, (j) => j.copyWith(status: DownloadStatus.done));
       await _linkAll(song, alsoOn);
     } catch (e) {
-      final removed = e is _Cancelled || _activeCancelled;
+      final removed = e is _Cancelled || run.cancelled;
       debugPrint(removed ? 'Download of $id removed' : 'Download of $id failed: $e');
       await _deleteQuietly(partial);
       // The file is removed only if no song of the library plays it.
@@ -707,15 +721,26 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
         : 'yt_${meta.videoId}';
     final name = '$stem.$ext';
     final relative = AppPaths.relative(AppPaths.coversDir, name);
-    final file = File(paths.absolute(relative));
-    if (await file.exists() && await file.length() > 0) return relative;
+    final pending = _coverDownloads[relative];
+    if (pending != null) return pending;
+    final download = () async {
+      final file = File(paths.absolute(relative));
+      if (await file.exists() && await file.length() > 0) return relative;
+      try {
+        await api.downloadImage(url, file);
+        return relative;
+      } catch (e) {
+        debugPrint('Cover not downloaded ($url): $e');
+        await _deleteQuietly(file);
+        return null;
+      }
+    }();
+    _coverDownloads[relative] = download;
+    // Started here, awaited below (and by the songs of the same album).
     try {
-      await api.downloadImage(url, file);
-      return relative;
-    } catch (e) {
-      debugPrint('Cover not downloaded ($url): $e');
-      await _deleteQuietly(file);
-      return null;
+      return await download;
+    } finally {
+      _coverDownloads.removeWhere((file, _) => file == relative);
     }
   }
 
@@ -739,6 +764,11 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
       if (await file.exists()) await file.delete();
     } catch (_) {}
   }
+}
+
+/// One running download, and whether the user removed it meanwhile.
+class _Run {
+  bool cancelled = false;
 }
 
 /// A download the user removed while it was running.

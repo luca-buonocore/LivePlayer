@@ -21,6 +21,7 @@ class FakeLpApi implements LpApi {
   Completer<void>? holdHalfway;
   final downloadCalls = <String>[];
   int imageCalls = 0;
+  Duration? imageDelay;
   List<ArtistSummary> artists = const [];
   List<AlbumSummary> albums = const [];
 
@@ -78,6 +79,21 @@ class FakeLpApi implements LpApi {
   @override
   Future<AlbumInfo> albumTracklist(String albumId) async {
     tracklistCalls++;
+    tracklistsRunning++;
+    if (tracklistsRunning > tracklistsAtOnce) tracklistsAtOnce = tracklistsRunning;
+    try {
+      if (tracklistDelay != null) await Future<void>.delayed(tracklistDelay!);
+      return await _albumTracklist(albumId);
+    } finally {
+      tracklistsRunning--;
+    }
+  }
+
+  int tracklistsRunning = 0;
+  int tracklistsAtOnce = 0;
+  Duration? tracklistDelay;
+
+  Future<AlbumInfo> _albumTracklist(String albumId) async {
     if (serverDown) throw const ApiException(ApiErrorKind.unreachable, 'off');
     if (noTracklist) {
       throw const ApiException(ApiErrorKind.notFound, 'HTTP 404 {"detail":"Not Found"}');
@@ -136,6 +152,26 @@ class FakeLpApi implements LpApi {
     ProgressCallback? onProgress,
   }) async {
     downloadCalls.add(videoId);
+    running++;
+    try {
+      if (running > mostAtOnce) mostAtOnce = running;
+      if (downloadDelay != null) await Future<void>.delayed(downloadDelay!);
+      return await _downloadAudio(videoId, target, onProgress: onProgress);
+    } finally {
+      running--;
+    }
+  }
+
+  /// Downloads running now, and the most at the same time so far.
+  int running = 0;
+  int mostAtOnce = 0;
+  Duration? downloadDelay;
+
+  Future<DownloadedAudio> _downloadAudio(
+    String videoId,
+    File target, {
+    ProgressCallback? onProgress,
+  }) async {
     if (serverDown) throw const ApiException(ApiErrorKind.unreachable, 'off');
     final kind = failures[videoId];
     if (kind != null) throw ApiException(kind);
@@ -153,6 +189,7 @@ class FakeLpApi implements LpApi {
   @override
   Future<void> downloadImage(String url, File target) async {
     imageCalls++;
+    if (imageDelay != null) await Future<void>.delayed(imageDelay!);
     if (imagesFail) throw const ApiException(ApiErrorKind.unreachable);
     await target.writeAsBytes([1, 2, 3]);
   }

@@ -35,6 +35,8 @@ Errori: `401` chiave errata · `404` video non disponibile/privato · `422` para
 - Si tengono *feat.*, *Remix*, *Live*, *prod.* ecc.
 - Il titolo originale torna sempre in `rawTitle`.
 - Per gli album, ogni brano viene cercato su YouTube scegliendo il caricamento con la durata più vicina e scartando versioni live, cover e remix.
+- Gli album già cercati restano salvati in `cache/albums/` (una settimana; un giorno se manca qualche brano): riaprirli è immediato, anche dopo il riavvio del PC. Le tracce di un album si cercano 8 alla volta.
+- Un brano chiesto con `/metadata` e poi scaricato con `/download` chiede a YouTube una volta sola: le informazioni della prima richiesta valgono per 20 minuti.
 
 ### Account e sincronizzazione
 

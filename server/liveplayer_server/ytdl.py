@@ -9,6 +9,9 @@ import logging
 import re
 import shutil
 import tempfile
+import threading
+import time
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from collections.abc import Callable
@@ -28,6 +31,10 @@ log = logging.getLogger(__name__)
 # Best audio that iOS can play natively (AAC in MP4/M4A); falls back to any
 # best audio stream. No re-encoding.
 AUDIO_FORMAT = "bestaudio[ext=m4a]/bestaudio"
+
+# The real class, also when tests replace yt_dlp.YoutubeDL: a plain copy
+# of an extracted info dict, as yt-dlp writes it with --write-info-json.
+_sanitize_info = yt_dlp.YoutubeDL.sanitize_info
 
 _UNAVAILABLE_MARKERS = (
     "video unavailable",
@@ -249,8 +256,40 @@ class YtDlpSource:
     the "not a bot" check); everything else goes without an account.
     """
 
-    def __init__(self, cookie_file: Path | None = None) -> None:
+    # A song is looked at (/metadata) right before it is downloaded: what
+    # YouTube answered then, stream addresses included (valid for hours),
+    # is used again for the download, so YouTube and its JavaScript check
+    # are asked once per song instead of twice.
+    _INFO_TTL_SECONDS = 20 * 60
+    _INFO_MAX = 200
+
+    def __init__(
+        self, cookie_file: Path | None = None, clock: Callable[[], float] = time.monotonic
+    ) -> None:
         self._cookie_file = cookie_file
+        self._clock = clock
+        self._infos: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
+        self._infos_lock = threading.Lock()
+
+    def _remember_info(self, video_id: str, data: dict[str, Any]) -> None:
+        try:
+            copy = _sanitize_info(data)
+        except Exception as exc:  # noqa: BLE001 - only an optimisation
+            log.debug("Info of %s not kept: %s", video_id, exc)
+            return
+        with self._infos_lock:
+            self._infos[video_id] = (self._clock(), copy)
+            self._infos.move_to_end(video_id)
+            while len(self._infos) > self._INFO_MAX:
+                self._infos.popitem(last=False)
+
+    def _take_info(self, video_id: str) -> dict[str, Any] | None:
+        """The info kept for [video_id], once: a second download asks again."""
+        with self._infos_lock:
+            entry = self._infos.pop(video_id, None)
+        if entry is None or self._clock() - entry[0] > self._INFO_TTL_SECONDS:
+            return None
+        return entry[1]
 
     def _cookies(self) -> Path | None:
         f = self._cookie_file
@@ -363,6 +402,8 @@ class YtDlpSource:
             data = self._extract(opts, video_url(video_id), download=False)
         except DownloadError as exc:
             raise _translate_error(exc) from exc
+        if data.get("formats"):
+            self._remember_info(video_id, data)
         return info_to_track(data)
 
     def download(self, video_id: str, dest_dir: Path) -> tuple[Path, TrackInfo]:
@@ -374,10 +415,12 @@ class YtDlpSource:
             "postprocessors": [],  # keep the original stream, never re-encode
             "overwrites": True,
         }
-        try:
-            data = self._extract(opts, video_url(video_id), download=True)
-        except DownloadError as exc:
-            raise _translate_error(exc) from exc
+        data = self._download_known(video_id, opts)
+        if data is None:
+            try:
+                data = self._extract(opts, video_url(video_id), download=True)
+            except DownloadError as exc:
+                raise _translate_error(exc) from exc
 
         downloads = data.get("requested_downloads") or []
         path = Path(downloads[0]["filepath"]) if downloads else None
@@ -385,3 +428,22 @@ class YtDlpSource:
             raise UpstreamError(f"yt-dlp reported success but no file for {video_id}")
         track = info_to_track(data)
         return path, track.model_copy(update={"ext": path.suffix.lstrip(".")})
+
+    def _download_known(self, video_id: str, opts: dict[str, Any]) -> dict[str, Any] | None:
+        """Downloads with the info kept by [info], without asking YouTube
+        again. None when there is none, or when it no longer works (the
+        addresses expired): then the caller asks YouTube."""
+        known = self._take_info(video_id)
+        if known is None:
+            return None
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                data = ydl.process_ie_result(known, download=True)
+        except Exception as exc:  # noqa: BLE001 - asked again below
+            log.info("Kept info of %s not usable, asking YouTube again: %s", video_id, exc)
+            return None
+        downloads = (data or {}).get("requested_downloads") or []
+        if not downloads or not Path(downloads[0].get("filepath") or "").is_file():
+            return None
+        log.info("Downloaded %s with the info already asked for", video_id)
+        return data

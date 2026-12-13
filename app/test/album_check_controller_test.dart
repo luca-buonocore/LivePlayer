@@ -191,4 +191,39 @@ void main() {
     expect(state().error?.kind, ApiErrorKind.unreachable);
     expect(state().finished, isFalse);
   });
+
+  test('several albums are checked at once, listed in library order', () async {
+    for (var n = 0; n < 8; n++) {
+      final id = '${600 + n}';
+      api.catalogAlbums[id] = AlbumInfo(
+        albumId: id,
+        name: 'Album $n',
+        artist: 'Artista',
+        tracks: [t(1, 'Brano $n', 'video${'$n'.padLeft(6, '0')}')],
+      );
+      await db
+          .into(db.songs)
+          .insert(
+            SongsCompanion.insert(
+              title: 'Brano $n',
+              artist: 'Artista',
+              album: Value('Album $n'),
+              albumId: Value(id),
+              trackNumber: const Value(1),
+              durationMs: const Value(200000),
+              filePath: 'songs/$n.m4a',
+            ),
+          );
+      await File('${root.path}/songs/$n.m4a').writeAsBytes([1, 2, 3]);
+    }
+    api.tracklistDelay = const Duration(milliseconds: 40);
+    await checker().start();
+
+    expect(state().finished, isTrue);
+    expect(state().reports, hasLength(8));
+    expect(api.tracklistsAtOnce, AlbumChecker.checksAtOnce);
+    final names = [for (final r in state().reports) r.album.name];
+    final inLibrary = [...names]..sort();
+    expect(names, inLibrary); // the library sorts them by name here
+  });
 }

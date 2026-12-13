@@ -159,36 +159,57 @@ class AlbumChecker extends Notifier<AlbumCheckState> {
     if (only != null) albums = [...albums.where((a) => a.key == only)];
     state = AlbumCheckState(running: true, total: albums.length);
 
-    for (final album in albums) {
-      AlbumInfo? catalog;
-      ApiErrorKind? catalogError;
-      final id = catalogAlbumId(album.key);
-      if (id != null) {
-        try {
-          catalog = await _tracklist(api, id);
-        } on ApiException catch (e) {
-          if (e.kind == ApiErrorKind.notFound || e.kind == ApiErrorKind.server) {
-            catalogError = e.kind; // this album only
-          } else {
-            if (_current(run)) state = state.copyWith(running: false, error: e);
-            return;
+    // A few albums at once: each one waits mostly for the server.
+    final reports = List<AlbumReport?>.filled(albums.length, null);
+    var next = 0;
+    ApiException? stop;
+    Future<void> worker(int number) async {
+      // An old server looks every track up on YouTube: one album at a time.
+      while (stop == null && _current(run) && next < albums.length) {
+        if (number > 0 && _oldServer) return;
+        final index = next++;
+        final album = albums[index];
+        AlbumInfo? catalog;
+        ApiErrorKind? catalogError;
+        final id = catalogAlbumId(album.key);
+        if (id != null) {
+          try {
+            catalog = await _tracklist(api, id);
+          } on ApiException catch (e) {
+            if (e.kind == ApiErrorKind.notFound || e.kind == ApiErrorKind.server) {
+              catalogError = e.kind; // this album only
+            } else {
+              stop ??= e;
+              return;
+            }
+          } catch (e) {
+            catalogError = ApiErrorKind.server;
           }
-        } catch (e) {
-          catalogError = ApiErrorKind.server;
         }
+        await _inspect(album.songs);
+        if (!_current(run)) return;
+        reports[index] = AlbumReport(
+          album: album,
+          catalog: catalog,
+          catalogError: catalogError,
+          issues: _issuesOf(album, catalog),
+        );
+        // In the order of the library, whichever finishes first.
+        state = state.copyWith(done: state.done + 1, reports: [...reports.nonNulls]);
       }
-      await _inspect(album.songs);
-      if (!_current(run)) return;
-      final report = AlbumReport(
-        album: album,
-        catalog: catalog,
-        catalogError: catalogError,
-        issues: _issuesOf(album, catalog),
-      );
-      state = state.copyWith(done: state.done + 1, reports: [...state.reports, report]);
+    }
+
+    await Future.wait([for (var w = 0; w < checksAtOnce; w++) worker(w)]);
+    if (!_current(run)) return;
+    if (stop != null) {
+      state = state.copyWith(running: false, error: stop);
+      return;
     }
     state = state.copyWith(running: false, finished: true, clearError: true);
   }
+
+  /// Albums checked at the same time.
+  static const checksAtOnce = 4;
 
   bool _current(int run) => ref.mounted && run == _run;
 

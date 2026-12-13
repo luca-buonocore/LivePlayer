@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
+from pathlib import Path
 from collections.abc import Callable
 from typing import Any, Protocol, TypeVar
 
@@ -575,13 +578,27 @@ class SearchFn(Protocol):
 class MetadataService:
     """Caches results in memory: catalog APIs are rate limited."""
 
+    # Albums whose tracks were looked for on YouTube, kept on disk: opening
+    # one again, also after the PC restarted, is immediate. One with a track
+    # not found is looked at again sooner (the video may be up by then).
+    ALBUM_DAYS = 7
+    ALBUM_DAYS_INCOMPLETE = 1
+    # Tracks of an album looked for on YouTube at the same time.
+    ALBUM_SEARCHES = 8
+
     def __init__(
         self,
         catalog: CatalogClient,
         youtube_search: SearchFn,
         music_search: SearchFn | None = None,
+        album_store: Path | None = None,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         self._catalog = catalog
+        self._album_store = album_store
+        self._clock = clock
+        self._album_locks: dict[str, threading.Lock] = {}
+        self._album_locks_lock = threading.Lock()
         self._search = youtube_search
         # Second chance for album tracks with no match on YouTube: YouTube
         # Music has the album audio even when the only video has a long
@@ -695,10 +712,55 @@ class MetadataService:
         self._discographies[artist_id] = result
         return result
 
-    def album(self, album_id: str) -> AlbumInfo | None:
+    def _album_lock(self, album_id: str) -> threading.Lock:
+        with self._album_locks_lock:
+            return self._album_locks.setdefault(album_id, threading.Lock())
+
+    def _stored_album(self, album_id: str) -> AlbumInfo | None:
+        """The album resolved before, in memory or on disk, if still fresh."""
         cached = self._albums.get(album_id)
+        if cached is not None or self._album_store is None:
+            return cached
+        try:
+            saved = json.loads((self._album_store / f"{album_id}.json").read_text("utf-8"))
+            album = AlbumInfo.model_validate(saved["album"])
+            complete = all(t.videoId for t in album.tracks)
+            days = self.ALBUM_DAYS if complete else self.ALBUM_DAYS_INCOMPLETE
+            if self._clock() - float(saved["savedAt"]) > days * 86400:
+                return None
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        self._albums[album_id] = album
+        return album
+
+    def _store_album(self, album: AlbumInfo) -> None:
+        self._albums[album.albumId] = album
+        if self._album_store is None:
+            return
+        try:
+            self._album_store.mkdir(parents=True, exist_ok=True)
+            path = self._album_store / f"{album.albumId}.json"
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(
+                json.dumps({"savedAt": self._clock(), "album": album.model_dump()}), "utf-8"
+            )
+            os.replace(tmp, path)
+        except OSError as exc:
+            log.warning("Album %s not saved: %s", album.albumId, exc)
+
+    def album(self, album_id: str) -> AlbumInfo | None:
+        cached = self._stored_album(album_id)
         if cached is not None:
             return cached
+        # Asked twice at once (two devices, the album page and a check):
+        # looked for on YouTube once.
+        with self._album_lock(album_id):
+            cached = self._stored_album(album_id)
+            if cached is not None:
+                return cached
+            return self._resolve_album(album_id)
+
+    def _resolve_album(self, album_id: str) -> AlbumInfo | None:
         catalog_album = self._catalog_album(album_id)
         if catalog_album is None or not catalog_album.tracks:
             return None
@@ -748,7 +810,7 @@ class MetadataService:
                 creditsResolved=item.credits_resolved,
             )
 
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=self.ALBUM_SEARCHES) as pool:
             tracks = one_video_per_track(list(pool.map(resolve, enumerate(catalog_album.tracks))))
 
         album = AlbumInfo(
@@ -760,14 +822,14 @@ class MetadataService:
             trackCount=len(tracks),
             tracks=tracks,
         )
-        self._albums[album_id] = album
+        self._store_album(album)
         return album
 
     def album_tracklist(self, album_id: str) -> AlbumInfo | None:
         """The tracklist as the catalog has it, without looking for the
         videos on YouTube (no video ids, unless the full album was already
         resolved): cheap enough to check a whole library against it."""
-        resolved = self._albums.get(album_id)
+        resolved = self._stored_album(album_id)
         if resolved is not None:
             return resolved
         catalog_album = self._catalog_album(album_id)

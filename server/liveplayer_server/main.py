@@ -93,6 +93,7 @@ def create_app(
         catalog or DeezerClient(),
         lambda query, limit: source.search(query, limit),
         getattr(source, "music_search", None),
+        album_store=settings.cache_dir / "albums",
     )
     sync_store = SyncStore(settings.sync_dir)
     back_covers = back_covers or BackCovers(settings.sync_dir / "back_covers.json")

@@ -604,4 +604,27 @@ void main() {
     expect((await songs()).single.youtubeId, 'aaaaaaaaaaa');
     expect(DownloadManager.jobCovering(jobs(), 'ddddddddddd'), isNull);
   });
+
+  test('after the first song, three download at the same time', () async {
+    api.downloadDelay = const Duration(milliseconds: 30);
+    await manager().enqueueAll([for (var i = 0; i < 7; i++) meta('abcdefg'[i] * 11, track: i + 1)]);
+    await settle();
+    expect(await songs(), hasLength(7));
+    expect(api.mostAtOnce, DownloadManager.parallelDownloads);
+  });
+
+  test('songs of one album arriving together download its cover once', () async {
+    api.downloadDelay = const Duration(milliseconds: 30);
+    api.imageDelay = const Duration(milliseconds: 60);
+    // The first song (another album) goes alone, the next three together.
+    await manager().enqueueAll([
+      meta('aaaaaaaaaaa', albumId: '400'),
+      for (var i = 1; i < 4; i++) meta('abcd'[i] * 11, track: i + 1),
+    ]);
+    await settle();
+    final all = await songs();
+    expect(all, hasLength(4));
+    expect({for (final s in all) s.coverPath}, hasLength(2));
+    expect(api.imageCalls, 2);
+  });
 }

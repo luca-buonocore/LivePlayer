@@ -299,3 +299,75 @@ def test_album_artists_are_the_main_contributors_only():
     }
     assert album_artists(joint) == "Drake, 21 Savage"
     assert album_artists({"artist": {"name": "Jul"}}) == "Jul"
+
+
+def test_resolved_albums_are_kept_on_disk(catalog, tmp_path):
+    """An album opened again, also after the server restarted, is not
+    looked for on YouTube again (for a week; a day if a track is missing)."""
+    from liveplayer_server.catalog import MetadataService
+
+    catalog.albums["700"] = album("700", "Disco", [
+        track("1", "Prima", artist="Rondodasosa", duration=187),
+    ], artist="Rondodasosa")
+    found = SearchResult(videoId="prima000001", title="Prima", channel="Rondodasosa",
+                         durationSec=187, thumbnailUrl="t")
+    searches: list[str] = []
+
+    def search(query, limit):
+        searches.append(query)
+        return [found]
+
+    now = [1_000_000.0]
+    store = tmp_path / "albums"
+    first = MetadataService(catalog, search, album_store=store, clock=lambda: now[0])
+    assert [t.videoId for t in first.album("700").tracks] == ["prima000001"]
+    assert len(searches) == 1
+
+    # The server started again: the album comes from the disk.
+    again = MetadataService(catalog, search, album_store=store, clock=lambda: now[0])
+    assert [t.videoId for t in again.album("700").tracks] == ["prima000001"]
+    assert again.album_tracklist("700").tracks[0].videoId == "prima000001"
+    assert len(searches) == 1
+
+    now[0] += 8 * 86400  # a week later: looked for again
+    later = MetadataService(catalog, search, album_store=store, clock=lambda: now[0])
+    later.album("700")
+    assert len(searches) == 2
+
+    # A track not found: only one day.
+    catalog.albums["701"] = album("701", "Altro", [
+        track("2", "Nessuno", artist="Rondodasosa", duration=100),
+    ], artist="Rondodasosa")
+    missing = MetadataService(catalog, lambda q, n: [], album_store=store, clock=lambda: now[0])
+    assert [t.videoId for t in missing.album("701").tracks] == [None]
+    now[0] += 2 * 86400
+    calls: list[str] = []
+    retry = MetadataService(catalog, lambda q, n: calls.append(q) or [], album_store=store,
+                            clock=lambda: now[0])
+    retry.album("701")
+    assert calls
+
+
+def test_an_album_asked_twice_at_once_is_looked_for_once(catalog):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from liveplayer_server.catalog import MetadataService
+
+    catalog.albums["702"] = album("702", "Disco", [
+        track("1", "Prima", artist="Artista", duration=180),
+    ], artist="Artista")
+    searches: list[str] = []
+    gate = threading.Event()
+
+    def search(query, limit):
+        searches.append(query)
+        gate.wait(2)
+        return []
+
+    service = MetadataService(catalog, search)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = [pool.submit(service.album, "702") for _ in range(2)]
+        threading.Timer(0.2, gate.set).start()
+        assert all(r.result().albumId == "702" for r in results)
+    assert len(searches) == 1
