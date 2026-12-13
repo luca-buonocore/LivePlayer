@@ -81,11 +81,51 @@ List<String> creditedArtists(String artist) => [
 /// is a song of Lazza, like "Lazza" before its featuring was known.
 String mainArtistOf(String artist) => creditedArtists(artist).firstOrNull ?? artist.trim();
 
+final _featInBrackets = RegExp(
+  r'\s*[(\[]\s*(?:feat\.?|ft\.?|featuring)\s+([^)\]]*)[)\]]',
+  caseSensitive: false,
+);
+final _featBare = RegExp(
+  r'\s+(?:feat\.?|ft\.?|featuring)\s+(.*?)(?=\s*[(\[]|\s+[-–—]\s+|$)',
+  caseSensitive: false,
+);
+final _guestSeparators = RegExp(r'\s*(?:,|&|\s+e\s+|\s+x\s+|\s+and\s+)\s*', caseSensitive: false);
+
+/// [title] without its featuring, and the guests it names: YouTube uploads
+/// and some catalog entries write "Bad Bad Bad feat. Geolier" or "Bad Bad
+/// Bad (feat. Geolier)" for the track the album calls "Bad Bad Bad" by
+/// "SHIVA, Geolier". Anything else in the title stays: "Cupido (feat.
+/// Tedua) (RMX)" is "Cupido (RMX)".
+({String title, List<String> guests}) splitFeaturing(String title) {
+  final lower = title.toLowerCase();
+  if (!lower.contains('feat') && !lower.contains('ft')) return (title: title, guests: const []);
+  final guests = <String>[];
+  void collect(Match m) {
+    for (final name in (m.group(1) ?? '').split(_guestSeparators)) {
+      if (name.trim().isNotEmpty) guests.add(name.trim());
+    }
+  }
+
+  var rest = title.replaceAllMapped(_featInBrackets, (m) {
+    collect(m);
+    return '';
+  });
+  rest = rest.replaceAllMapped(_featBare, (m) {
+    collect(m);
+    return '';
+  });
+  rest = rest.trim();
+  // Never down to nothing ("Feat. X" as a whole title).
+  if (rest.isEmpty) return (title: title, guests: const []);
+  return (title: rest, guests: guests);
+}
+
 /// Identity of a song for duplicate detection: exactly the same title and the
-/// same main artist, ignoring case, accents and extra spaces. "Cupido" and
-/// "Cupido (RMX)" are two songs.
+/// same main artist, ignoring case, accents, extra spaces and a featuring
+/// written in the title ([splitFeaturing]). "Cupido" and "Cupido (RMX)" are
+/// two songs.
 String songIdentity(String title, String artist) =>
-    '${normalizeForSearch(title)}|${normalizeForSearch(mainArtistOf(artist))}';
+    '${normalizeForSearch(splitFeaturing(title).title)}|${normalizeForSearch(mainArtistOf(artist))}';
 
 /// Song identity for downloads and sync is title + artist. Album edition
 /// identity is handled separately by [albumKey].
@@ -113,7 +153,10 @@ class TrackKey {
     this.durationSec,
     Iterable<String?> albumIds = const [],
   }) : identity = songIdentity(title, artist),
-       credits = {for (final n in creditedArtists(artist)) normalizeForSearch(n)},
+       credits = {
+         for (final n in creditedArtists(artist)) normalizeForSearch(n),
+         for (final n in splitFeaturing(title).guests) normalizeForSearch(n),
+       },
        albumIds = {
          for (final id in albumIds)
            if (id != null && id.isNotEmpty) id,

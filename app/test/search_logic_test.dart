@@ -53,4 +53,51 @@ void main() {
     );
     expect(songIdentity('Cupido', 'Sfera Ebbasta') == songIdentity('Cupido', 'Shiva'), isFalse);
   });
+
+  test('a featuring written in the title is the same song as the album track', () {
+    // Downloaded alone from YouTube, then found on the album.
+    expect(
+      songIdentity('Bad Bad Bad feat. Geolier', 'SHIVA'),
+      songIdentity('Bad Bad Bad', 'SHIVA, Geolier'),
+    );
+    expect(
+      songIdentity('Bad Bad Bad (feat. Geolier)', 'SHIVA'),
+      songIdentity('Bad Bad Bad', 'SHIVA'),
+    );
+    expect(
+      songIdentity('Bad Bad Bad [ft. Geolier]', 'SHIVA'),
+      songIdentity('Bad Bad Bad', 'SHIVA'),
+    );
+    expect(
+      sameTrack('Bad Bad Bad feat. Geolier', 'SHIVA', 'Bad Bad Bad', 'SHIVA, Geolier'),
+      isTrue,
+    );
+    // The guests of the title count as credits when both are known.
+    expect(
+      sameTrack(
+        'Bad Bad Bad feat. Geolier',
+        'SHIVA',
+        'Bad Bad Bad',
+        'SHIVA, Geolier',
+        creditsKnown: true,
+      ),
+      isTrue,
+    );
+    expect(
+      sameTrack(
+        'Bancomat feat. Tinie Tempah',
+        'Sfera Ebbasta',
+        'Bancomat',
+        'Sfera Ebbasta',
+        creditsKnown: true,
+      ),
+      isFalse,
+    );
+    // Only the featuring goes: a remix stays another song.
+    expect(splitFeaturing('Cupido (feat. Tedua) (RMX)').title, 'Cupido (RMX)');
+    expect(splitFeaturing('Cupido feat. Tedua (RMX)').title, 'Cupido (RMX)');
+    expect(splitFeaturing('Cupido feat. Tedua & Shiva').guests, ['Tedua', 'Shiva']);
+    expect(splitFeaturing('Left Behind').title, 'Left Behind');
+    expect(splitFeaturing('Soft').title, 'Soft');
+  });
 }
