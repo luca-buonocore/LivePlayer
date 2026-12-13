@@ -65,7 +65,9 @@ void main() {
       ],
     );
     await tester.runAsync(() async {
-      if (_shots != null) await _loadFonts();
+      // The real fonts: the test one is much wider than any ("Album completo:
+      // scarica gli altri brani" would not fit on a phone).
+      await _loadFonts();
       root = await Directory.systemTemp.createTemp('lp_missing_screen');
       db = AppDatabase(NativeDatabase.memory());
       for (final (n, title) in [(1, 'Uno'), (3, 'Tre')]) {
