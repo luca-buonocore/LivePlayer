@@ -763,6 +763,37 @@ class MetadataService:
         self._albums[album_id] = album
         return album
 
+    def album_tracklist(self, album_id: str) -> AlbumInfo | None:
+        """The tracklist as the catalog has it, without looking for the
+        videos on YouTube (no video ids, unless the full album was already
+        resolved): cheap enough to check a whole library against it."""
+        resolved = self._albums.get(album_id)
+        if resolved is not None:
+            return resolved
+        catalog_album = self._catalog_album(album_id)
+        if catalog_album is None or not catalog_album.tracks:
+            return None
+        tracks = [
+            AlbumTrack(
+                trackNumber=index + 1,
+                title=item.title,
+                artist=_artist_credit(item, item.artist or catalog_album.artist),
+                durationSec=item.duration_sec,
+                videoId=None,
+                creditsResolved=item.credits_resolved,
+            )
+            for index, item in enumerate(catalog_album.tracks)
+        ]
+        return AlbumInfo(
+            albumId=album_id,
+            name=catalog_album.title,
+            artist=catalog_album.artist,
+            year=catalog_album.year,
+            artworkUrl=catalog_album.artwork_url,
+            trackCount=len(tracks),
+            tracks=tracks,
+        )
+
 
 
 # Bracketed parts that only name an edition of the same album.

@@ -177,6 +177,12 @@ class SongsRepository {
     );
   }
 
+  /// The song's place on its own album, as a change to sync.
+  Future<void> setTrackNumber(int songId, int? trackNumber) =>
+      (_db.update(_db.songs)..where((t) => t.id.equals(songId))).write(
+        SongsCompanion(trackNumber: Value(trackNumber), updatedAt: Value(DateTime.now())),
+      );
+
   /// Sets the other albums of a song ([otherAlbums]: JSON, see AlbumLink),
   /// as a change to sync.
   Future<void> setOtherAlbums(int songId, String? otherAlbums) =>

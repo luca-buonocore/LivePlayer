@@ -9,6 +9,7 @@ import '../downloads/download_flow.dart';
 import '../server/local_server.dart';
 import '../server/this_pc_section.dart';
 import '../sync/account_section.dart';
+import '../library/album_check_screen.dart';
 import 'settings.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -233,6 +234,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 28),
+            const _Header('Libreria'),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.fact_check_outlined),
+              title: const Text('Controlla album'),
+              subtitle: const Text(
+                'Brani mancanti, doppioni, numeri e versioni sbagliate, file e copertine',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const AlbumCheckScreen())),
             ),
           ],
         ),

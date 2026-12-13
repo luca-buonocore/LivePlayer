@@ -76,6 +76,9 @@ class FailoverLpApi implements LpApi {
   Future<AlbumInfo> album(String albumId) => _any((a) => a.album(albumId));
 
   @override
+  Future<AlbumInfo> albumTracklist(String albumId) => _any((a) => a.albumTracklist(albumId));
+
+  @override
   Future<String?> albumArtist(String albumId) => _any((a) => a.albumArtist(albumId));
 
   @override

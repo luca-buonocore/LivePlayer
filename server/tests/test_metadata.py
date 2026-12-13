@@ -134,6 +134,25 @@ def test_an_album_track_is_never_given_another_track_s_video(client, catalog, so
     assert [t["videoId"] for t in body["tracks"]] == ["piove000001", None]
 
 
+def test_album_tracklist_does_not_search_youtube(client, catalog, source):
+    catalog.albums["500"] = album("500", "Disco", [
+        track("1", "Prima", artist="Artista", duration=180),
+        track("2", "Seconda", artist="Artista", duration=200),
+    ], artist="Artista")
+    searches = []
+    source.search = lambda query, limit: searches.append(query) or []
+
+    body = client.get("/album/500/tracklist").json()
+    assert body["name"] == "Disco"
+    assert [(t["trackNumber"], t["title"], t["durationSec"]) for t in body["tracks"]] == [
+        (1, "Prima", 180),
+        (2, "Seconda", 200),
+    ]
+    assert [t["videoId"] for t in body["tracks"]] == [None, None]
+    assert searches == []
+    assert client.get("/album/123/tracklist").status_code == 404
+
+
 def test_album_not_found(client):
     assert client.get("/album/123").status_code == 404
     assert client.get("/album/abc").status_code == 422

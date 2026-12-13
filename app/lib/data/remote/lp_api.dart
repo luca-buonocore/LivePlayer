@@ -63,6 +63,10 @@ abstract class LpApi {
   /// Tracklist, each track matched to a YouTube video when possible.
   Future<AlbumInfo> album(String albumId);
 
+  /// The tracklist of album [albumId] as the catalog has it, without the
+  /// YouTube videos (no video ids): quick, to check the library's albums.
+  Future<AlbumInfo> albumTracklist(String albumId);
+
   /// Who album [albumId] is by: its main artists ("Drake, 21 Savage" for a
   /// joint album), never the guests of a track. Null if unknown.
   Future<String?> albumArtist(String albumId);
@@ -115,6 +119,8 @@ class UnconfiguredApi implements LpApi {
   Future<List<AlbumSummary>> searchAlbums(String query, {int limit = 8}) async => _fail();
   @override
   Future<AlbumInfo> album(String albumId) async => _fail();
+  @override
+  Future<AlbumInfo> albumTracklist(String albumId) async => _fail();
   @override
   Future<String?> albumArtist(String albumId) async => _fail();
   @override
@@ -291,6 +297,11 @@ class HttpLpApi implements LpApi {
   @override
   Future<AlbumInfo> album(String albumId) async => AlbumInfo.fromJson(
     (await _getJson(_uri('/album/$albumId'), timeout: _longTimeout))! as Map<String, Object?>,
+  );
+
+  @override
+  Future<AlbumInfo> albumTracklist(String albumId) async => AlbumInfo.fromJson(
+    (await _getJson(_uri('/album/$albumId/tracklist')))! as Map<String, Object?>,
   );
 
   @override

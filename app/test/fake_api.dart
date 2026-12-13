@@ -60,8 +60,48 @@ class FakeLpApi implements LpApi {
     return albums;
   }
 
+  /// The catalog: albums with their videos ([album]); [albumTracklist]
+  /// gives them without.
+  final catalogAlbums = <String, AlbumInfo>{};
+  int albumCalls = 0;
+  int tracklistCalls = 0;
+
   @override
-  Future<AlbumInfo> album(String albumId) async => throw UnimplementedError();
+  Future<AlbumInfo> album(String albumId) async {
+    albumCalls++;
+    return catalogAlbums[albumId] ?? (throw const ApiException(ApiErrorKind.notFound));
+  }
+
+  /// A server from before /album/{id}/tracklist.
+  bool noTracklist = false;
+
+  @override
+  Future<AlbumInfo> albumTracklist(String albumId) async {
+    tracklistCalls++;
+    if (serverDown) throw const ApiException(ApiErrorKind.unreachable, 'off');
+    if (noTracklist) {
+      throw const ApiException(ApiErrorKind.notFound, 'HTTP 404 {"detail":"Not Found"}');
+    }
+    final a = catalogAlbums[albumId];
+    if (a == null) throw const ApiException(ApiErrorKind.notFound);
+    return AlbumInfo(
+      albumId: a.albumId,
+      name: a.name,
+      artist: a.artist,
+      year: a.year,
+      artworkUrl: a.artworkUrl,
+      tracks: [
+        for (final t in a.tracks)
+          AlbumTrack(
+            title: t.title,
+            artist: t.artist,
+            trackNumber: t.trackNumber,
+            durationSec: t.durationSec,
+            creditsResolved: t.creditsResolved,
+          ),
+      ],
+    );
+  }
 
   @override
   Future<List<ArtistSummary>> searchArtists(String query, {int limit = 8}) async {

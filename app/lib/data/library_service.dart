@@ -83,47 +83,7 @@ class LibraryService {
       if (!seen.add(displayed.id)) continue;
       final song = await _songs.getById(displayed.id);
       if (song == null) continue;
-      final links = otherAlbumsOf(song);
-
-      if (albumKey(song) == album.key) {
-        final remaining = links.where((link) => albumKey(link.applyTo(song)) != album.key).toList();
-        if (remaining.length < links.length) {
-          for (final link in links) {
-            if (albumKey(link.applyTo(song)) == album.key && link.coverPath != null) {
-              coversToClean.add(link.coverPath!);
-            }
-          }
-        }
-        coversToClean.addAll([if (song.coverPath != null) song.coverPath!]);
-        if (remaining.isEmpty) {
-          await beforeDelete?.call(song);
-          await deleteSong(song);
-          deleted.add(song);
-        } else {
-          final promoted = remaining.removeAt(0);
-          await _songs.moveSongToAlbum(
-            songId: song.id,
-            album: promoted.album,
-            albumId: promoted.albumId,
-            albumArtist: promoted.albumArtist,
-            trackNumber: promoted.trackNumber,
-            year: promoted.year ?? song.year,
-            artworkUrl: promoted.artworkUrl,
-            coverPath: promoted.coverPath,
-            otherAlbums: encodeAlbumLinks(remaining),
-          );
-        }
-      } else {
-        final remaining = links.where((link) => albumKey(link.applyTo(song)) != album.key).toList();
-        if (remaining.length != links.length) {
-          for (final link in links) {
-            if (albumKey(link.applyTo(song)) == album.key && link.coverPath != null) {
-              coversToClean.add(link.coverPath!);
-            }
-          }
-          await _songs.setOtherAlbums(song.id, encodeAlbumLinks(remaining));
-        }
-      }
+      if (await _leaveAlbum(song, album.key, coversToClean, beforeDelete)) deleted.add(song);
     }
 
     for (final cover in coversToClean) {
@@ -132,6 +92,66 @@ class LibraryService {
       }
     }
     return deleted;
+  }
+
+  /// Takes [song] off the album [albumKey] (its own album or one of its
+  /// others). A song on no other album is deleted: true. Its covers that
+  /// nothing uses any more are deleted too.
+  Future<bool> removeFromAlbum(
+    Song song,
+    String albumKey, {
+    Future<void> Function(Song song)? beforeDelete,
+  }) async {
+    final fresh = await _songs.getById(song.id);
+    if (fresh == null) return false;
+    final covers = <String>{};
+    final deleted = await _leaveAlbum(fresh, albumKey, covers, beforeDelete);
+    for (final cover in covers) {
+      if (!await _songs.isCoverShared(cover, exceptSongId: -1)) {
+        await _deleteQuietly(_paths.absolute(cover));
+      }
+    }
+    return deleted;
+  }
+
+  /// [song] off the album [key]: promoted to another of its albums, or
+  /// deleted when it has none (true). Covers to clean go in [coversToClean].
+  Future<bool> _leaveAlbum(
+    Song song,
+    String key,
+    Set<String> coversToClean,
+    Future<void> Function(Song song)? beforeDelete,
+  ) async {
+    final links = otherAlbumsOf(song);
+    final remaining = links.where((link) => albumKey(link.applyTo(song)) != key).toList();
+    for (final link in links) {
+      if (albumKey(link.applyTo(song)) == key && link.coverPath != null) {
+        coversToClean.add(link.coverPath!);
+      }
+    }
+    if (albumKey(song) == key) {
+      if (song.coverPath != null) coversToClean.add(song.coverPath!);
+      if (remaining.isEmpty) {
+        await beforeDelete?.call(song);
+        await deleteSong(song);
+        return true;
+      }
+      final promoted = remaining.removeAt(0);
+      await _songs.moveSongToAlbum(
+        songId: song.id,
+        album: promoted.album,
+        albumId: promoted.albumId,
+        albumArtist: promoted.albumArtist,
+        trackNumber: promoted.trackNumber,
+        year: promoted.year ?? song.year,
+        artworkUrl: promoted.artworkUrl,
+        coverPath: promoted.coverPath,
+        otherAlbums: encodeAlbumLinks(remaining),
+      );
+    } else if (remaining.length != links.length) {
+      await _songs.setOtherAlbums(song.id, encodeAlbumLinks(remaining));
+    }
+    return false;
   }
 
   /// Deletes several songs (e.g. loose songs).

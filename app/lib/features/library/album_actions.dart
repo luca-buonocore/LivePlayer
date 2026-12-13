@@ -8,6 +8,7 @@ import '../../widgets/song_actions.dart';
 import '../player/player_controller.dart';
 import '../search/artist_screen.dart';
 import '../search/remote_album_screen.dart';
+import 'album_check_screen.dart';
 import 'library_logic.dart';
 import '../../widgets/lp_icons.dart';
 import '../../widgets/lp_sheet.dart';
@@ -97,6 +98,15 @@ Future<void> showAlbumActions(
               ),
             ),
           ),
+        ),
+      if (!album.isLoose)
+        LpAction(
+          icon: const Icon(Icons.fact_check_outlined),
+          label: "Controlla l'album",
+          subtitle: 'Brani mancanti, doppioni, versioni sbagliate',
+          onTap: () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => AlbumCheckScreen(only: album.key))),
         ),
       LpAction(
         icon: const Icon(Icons.delete_outline_outlined),

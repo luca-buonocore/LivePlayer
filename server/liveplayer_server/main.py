@@ -250,6 +250,18 @@ def create_app(
             raise HTTPException(status_code=502, detail=f"Catalog error: {exc}") from exc
         return AlbumArtist(artist=artist)
 
+    @app.get("/album/{album_id}/tracklist", response_model=AlbumInfo, dependencies=protected)
+    async def album_tracklist(album_id: str = PathParam(pattern=r"^\d{1,15}$")) -> AlbumInfo:
+        """The catalog tracklist only, without the YouTube videos (checking
+        the albums of a library: one catalog call per album, no searches)."""
+        try:
+            result = await run_in_threadpool(metadata_service.album_tracklist, album_id)
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Catalog error: {exc}") from exc
+        if result is None:
+            raise HTTPException(status_code=404, detail="Album not found")
+        return result
+
     @app.get("/album/{album_id}", response_model=AlbumInfo, dependencies=protected)
     async def album(album_id: str = PathParam(pattern=r"^\d{1,15}$")) -> AlbumInfo:
         """Album tracklist, each track matched to a YouTube video (or null)."""
