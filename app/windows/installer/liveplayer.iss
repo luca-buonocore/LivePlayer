@@ -16,7 +16,9 @@
 ; PC that is on. Its files are in %LOCALAPPDATA%\LivePlayer\server.
 
 #define AppName "LivePlayer"
-#define AppVersion "1.0.0"
+#ifndef AppVersion
+  #define AppVersion "1.1.0"
+#endif
 #define AppExe "liveplayer.exe"
 #define Release "..\..\build\windows\x64\runner\Release"
 ; The 64-bit runtime: the compiler is 32-bit, so System32 would be redirected

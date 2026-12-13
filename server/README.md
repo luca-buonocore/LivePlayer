@@ -16,6 +16,7 @@ Piccolo servizio FastAPI che gira sul PC di casa e fa da ponte tra l'app LivePla
 | GET | `/info/{videoId}` | sì | `{videoId, title, artist, durationSec, thumbnailUrl, ext}` |
 | GET | `/download/{videoId}` | sì | file audio (`audio/mp4` per m4a) + header metadati |
 | GET | `/metadata/{videoId}` | sì | titolo pulito, artista, album, n° traccia, anno, copertina quadrata, `rawTitle` (titolo YouTube originale) |
+| GET | `/album/{albumId}/tracklist` | sì | solo la tracklist dal catalogo, senza cercare su YouTube (per "Controlla album") |
 | GET | `/album/{albumId}` | sì | tracklist dell'album, ogni brano abbinato a un video YouTube (`videoId` null se non trovato) |
 | POST | `/sync` | sì | sincronizzazione della libreria tra i dispositivi di un account (vedi sotto) |
 | PUT/GET | `/sync/covers/{sha256}` | sì | foto delle playlist sincronizzate (l'id è lo SHA-256 dei byte) |

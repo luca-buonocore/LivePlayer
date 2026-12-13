@@ -1,0 +1,77 @@
+# GitHub Actions: builds the Windows installer (app + server) on a
+# GitHub-hosted Windows PC: LivePlayer-Setup-<version>.exe, the same file
+# app\windows\installer\liveplayer.iss makes on a PC.
+#
+# Start it from the "Actions" tab ("Run workflow"), or push a tag like v1.2.0.
+name: Windows (installer)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # The server: Python + yt-dlp frozen with PyInstaller, deno.exe next to it.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      # Tests run in the iPhone build and on every change; here only the build.
+      - name: Server packages
+        working-directory: server
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --quiet -r requirements.txt
+
+      - name: Build server
+        working-directory: server
+        run: powershell -File build_server.ps1
+
+      # The app.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter packages
+        working-directory: app
+        run: flutter pub get
+
+      - name: Build Windows app
+        working-directory: app
+        run: flutter build windows --release --build-number=${{ github.run_number }}
+
+      # The installer (Inno Setup 6).
+      - name: Build installer
+        working-directory: app
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
+          & $iscc "/DAppVersion=$version" windows\installer\liveplayer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item windows\installer\LEGGIMI.txt build\installer\
+          Get-ChildItem build\installer
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LivePlayer-Windows
+          path: app/build/installer/
+          if-no-files-found: error
+          retention-days: 30
