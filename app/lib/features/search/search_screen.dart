@@ -782,9 +782,7 @@ class _RemoteTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final job = ref.watch(
-      downloadManagerProvider.select(
-        (jobs) => jobs.where((j) => j.videoId == result.videoId).firstOrNull,
-      ),
+      downloadManagerProvider.select((jobs) => DownloadManager.jobCovering(jobs, result.videoId)),
     );
     final song = librarySong;
     final busy = resolving || (job != null && job.isActive);

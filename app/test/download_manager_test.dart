@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -518,5 +519,89 @@ void main() {
     expect(unavailable.status, DownloadStatus.failed);
     expect(leftover.existsSync(), isFalse);
     after.dispose();
+  });
+
+  group('removing a job', () {
+    Future<void> until(bool Function() ok) async {
+      for (var i = 0; i < 400 && !ok(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(ok(), isTrue);
+    }
+
+    test('while the server prepares the file: nothing is saved', () async {
+      api.holdBeforeData = Completer<void>();
+      await manager().enqueueAll([meta('aaaaaaaaaaa'), meta('bbbbbbbbbbb', track: 2)]);
+      await until(() => api.downloadCalls.contains('aaaaaaaaaaa'));
+
+      manager().remove('aaaaaaaaaaa');
+      expect(manager().jobFor('aaaaaaaaaaa'), isNull);
+      api.holdBeforeData!.complete();
+      await settle();
+
+      expect([for (final s in await songs()) s.youtubeId], ['bbbbbbbbbbb']);
+      expect(File('${root.path}/songs/yt_aaaaaaaaaaa.m4a').existsSync(), isFalse);
+      expect(File('${root.path}/songs/yt_aaaaaaaaaaa.part').existsSync(), isFalse);
+      expect(manager().jobFor('aaaaaaaaaaa'), isNull); // not back as failed
+    });
+
+    test('halfway through the download: it stops there', () async {
+      api.holdHalfway = Completer<void>();
+      await manager().enqueue(meta('aaaaaaaaaaa'));
+      await until(() => manager().jobFor('aaaaaaaaaaa')?.received == 500);
+
+      manager().remove('aaaaaaaaaaa');
+      api.holdHalfway!.complete();
+      await settle();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(await songs(), isEmpty);
+      expect(jobs(), isEmpty);
+      expect(Directory('${root.path}/songs').listSync(), isEmpty);
+    });
+
+    test('removed and queued again: it downloads once', () async {
+      api.holdBeforeData = Completer<void>();
+      await manager().enqueue(meta('aaaaaaaaaaa'));
+      await until(() => api.downloadCalls.isNotEmpty);
+      manager().remove('aaaaaaaaaaa');
+      expect(await manager().enqueue(meta('aaaaaaaaaaa')), isTrue);
+      api.holdBeforeData!.complete();
+      await settle();
+
+      expect(jobs().single.status, DownloadStatus.done);
+      expect((await songs()).length, 1);
+    });
+  });
+
+  test('a track coming with another video shows that job', () async {
+    api.holdBeforeData = Completer<void>();
+    // The same song on two editions: one download, two albums.
+    final std = meta('aaaaaaaaaaa');
+    final deluxe = TrackMetadata(
+      videoId: 'ddddddddddd',
+      title: std.title,
+      artist: std.artist,
+      rawTitle: std.rawTitle,
+      durationSec: std.durationSec,
+      album: 'Disco (Deluxe)',
+      albumId: '600',
+      trackNumber: 1,
+      trackCount: 12,
+      year: 2026,
+      matched: true,
+    );
+    await manager().enqueue(std);
+    expect(await manager().enqueue(deluxe), isTrue);
+
+    final owner = DownloadManager.jobCovering(jobs(), 'ddddddddddd');
+    expect(owner?.videoId, 'aaaaaaaaaaa');
+    expect(owner!.isActive, isTrue);
+    api.holdBeforeData!.complete();
+    await settle();
+    await Future<void>.delayed(const Duration(milliseconds: 100)); // put on the deluxe too
+    // Once here, the album page finds the song in the library.
+    expect((await songs()).single.youtubeId, 'aaaaaaaaaaa');
+    expect(DownloadManager.jobCovering(jobs(), 'ddddddddddd'), isNull);
   });
 }

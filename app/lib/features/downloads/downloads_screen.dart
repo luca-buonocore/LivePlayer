@@ -133,14 +133,13 @@ class _JobTile extends StatelessWidget {
             ),
           ],
         ),
-        DownloadStatus.queued => IconButton(
+        DownloadStatus.queued || DownloadStatus.downloading || DownloadStatus.saving => IconButton(
           tooltip: 'Annulla',
           icon: const Icon(Icons.close_outlined),
           onPressed: () => manager.remove(job.videoId),
         ),
         DownloadStatus.done => const Icon(Icons.check_circle_outlined, color: LpColors.success),
         DownloadStatus.duplicate => const Icon(Icons.lock_outline),
-        _ => null,
       },
     );
   }

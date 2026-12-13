@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,6 +14,11 @@ class FakeLpApi implements LpApi {
 
   /// The server does not answer at all ([checkConnection] fails too).
   bool serverDown = false;
+
+  /// While set, a download waits on it: before any byte ([holdBeforeData])
+  /// or halfway ([holdHalfway]).
+  Completer<void>? holdBeforeData;
+  Completer<void>? holdHalfway;
   final downloadCalls = <String>[];
   int imageCalls = 0;
   List<ArtistSummary> artists = const [];
@@ -96,8 +102,10 @@ class FakeLpApi implements LpApi {
     if (failingVideos.contains(videoId)) {
       throw const ApiException(ApiErrorKind.unreachable, 'offline');
     }
+    await holdBeforeData?.future;
     await target.writeAsBytes(List.filled(1000, 7));
     onProgress?.call(500, 1000);
+    await holdHalfway?.future;
     onProgress?.call(1000, 1000);
     return const DownloadedAudio(extension: 'm4a', bytes: 1000);
   }

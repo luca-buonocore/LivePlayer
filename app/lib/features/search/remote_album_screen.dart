@@ -287,9 +287,7 @@ class _TrackTile extends ConsumerWidget {
     final job = videoId == null
         ? null
         : ref.watch(
-            downloadManagerProvider.select(
-              (jobs) => jobs.where((j) => j.videoId == videoId).firstOrNull,
-            ),
+            downloadManagerProvider.select((jobs) => DownloadManager.jobCovering(jobs, videoId)),
           );
     final song = librarySong;
     final duration = track.durationSec == null ? null : Duration(seconds: track.durationSec!);
@@ -307,9 +305,20 @@ class _TrackTile extends ConsumerWidget {
         child: CircularProgressIndicator(strokeWidth: 2, value: job.progress),
       );
     } else {
-      void download() => ref
-          .read(downloadManagerProvider.notifier)
-          .enqueue(TrackMetadata.fromAlbumTrack(album, track));
+      Future<void> download() async {
+        final r = await ref.read(downloadManagerProvider.notifier).enqueueAll([
+          TrackMetadata.fromAlbumTrack(album, track),
+        ]);
+        // Queued: the tile shows the progress. Otherwise the tile alone may
+        // not change, so say why.
+        if (!context.mounted || r.queued > 0) return;
+        if (r.linked > 0) {
+          showSnack(context, 'Brano già nella libreria: ora anche in "${album.name}".');
+        } else {
+          showSnack(context, LpStrings.alreadyInLibrary);
+        }
+      }
+
       trailing = IconButton(
         tooltip: 'Scarica',
         icon: Icon(
