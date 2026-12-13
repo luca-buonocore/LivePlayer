@@ -14,11 +14,14 @@ import '../../widgets/cover_viewer.dart';
 import '../../widgets/turnable_sleeve.dart';
 import '../../widgets/song_actions.dart';
 import '../../widgets/song_tile.dart';
+import '../../data/db/database.dart';
 import '../../data/remote/remote_models.dart';
+import '../downloads/download_manager.dart';
 import '../player/player_controller.dart';
 import '../search/remote_album_screen.dart';
 import '../../widgets/sleeve.dart';
 import 'album_actions.dart';
+import 'album_missing.dart';
 import 'library_logic.dart';
 import '../../widgets/lp_icons.dart';
 
@@ -52,6 +55,9 @@ class AlbumScreen extends ConsumerWidget {
     final minutes = (album.totalDurationMs / 60000).round();
     final coverPath = album.coverSong.coverPath;
     final tint = coverPath == null ? null : ref.watch(coverColorProvider(coverPath)).value;
+    final missing = _missing(ref, album);
+    final lost = missing.where((m) => m.state == MissingTrackState.unavailable).length;
+    final entries = withMissingTracks(list, missing);
 
     // On a computer the album's menu sits with the play buttons, not in the
     // far corner of the window.
@@ -179,6 +185,7 @@ class AlbumScreen extends ConsumerWidget {
                       if (album.year != null) '${album.year}',
                       list.length == 1 ? '1 brano' : '${list.length} brani',
                       if (minutes > 0) '$minutes min',
+                      if (lost > 0) lost == 1 ? '1 non recuperabile' : '$lost non recuperabili',
                     ].join(' · '),
                     style: const TextStyle(color: LpColors.textSecondary),
                   ),
@@ -250,27 +257,102 @@ class AlbumScreen extends ConsumerWidget {
               ),
           ],
           items: [
-            for (var i = 0; i < list.length; i++) ...[
-              if (!album.isLoose && (i == 0 || vinylSideCode(i, list.length) == 'B1'))
-                _SideHeader(vinylSideCode(i, list.length).startsWith('A') ? 'Lato A' : 'Lato B'),
-              SongTile(
-                song: list[i],
-                leading: SizedBox(
-                  width: 32,
-                  child: Text(
-                    album.isLoose ? '${i + 1}' : vinylSideCode(i, list.length),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: LpColors.textSecondary, fontSize: 15),
+            for (final entry in entries)
+              if (entry is MissingTrack)
+                _MissingTrackTile(entry)
+              else if (list.indexOf(entry as Song) case final i) ...[
+                if (!album.isLoose && (i == 0 || vinylSideCode(i, list.length) == 'B1'))
+                  _SideHeader(vinylSideCode(i, list.length).startsWith('A') ? 'Lato A' : 'Lato B'),
+                SongTile(
+                  song: list[i],
+                  leading: SizedBox(
+                    width: 32,
+                    child: Text(
+                      album.isLoose ? '${i + 1}' : vinylSideCode(i, list.length),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: LpColors.textSecondary, fontSize: 15),
+                    ),
                   ),
+                  subtitleText: album.isLoose ? null : formatDurationMs(list[i].durationMs),
+                  onTap: () => player.playSongs(list, startIndex: i),
+                  onMore: () => showSongActions(context, ref, list[i]),
                 ),
-                subtitleText: album.isLoose ? null : formatDurationMs(list[i].durationMs),
-                onTap: () => player.playSongs(list, startIndex: i),
-                onMore: () => showSongActions(context, ref, list[i]),
-              ),
-            ],
+              ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The tracks of the album's tracklist missing from the library that could
+/// not be found or downloaded, or are on their way. Tracks simply never
+/// downloaded (a song taken alone from an album) are not shown.
+List<MissingTrack> _missing(WidgetRef ref, AlbumGroup album) {
+  final albumId = album.isLoose ? null : catalogAlbumId(album.key);
+  if (albumId == null) return const [];
+  final tracklist = ref.watch(albumTracklistProvider(albumId)).value;
+  if (tracklist == null) return const [];
+  // Rebuilt when a download starts, ends or fails, not at each progress.
+  ref.watch(
+    downloadManagerProvider.select(
+      (jobs) => [for (final j in jobs) '${j.videoId}${j.status.index}'].join(),
+    ),
+  );
+  final jobs = ref.read(downloadManagerProvider);
+  var missing = missingTracks(album, tracklist, jobs: jobs);
+  if (missing.isNotEmpty && !hasVideos(tracklist)) {
+    // Which ones YouTube does not have: the album looked up there.
+    final resolved = ref.watch(resolvedAlbumProvider(albumId)).value;
+    if (resolved != null) missing = missingTracks(album, tracklist, resolved: resolved, jobs: jobs);
+  }
+  return [
+    for (final m in missing)
+      if (m.state != MissingTrackState.notDownloaded) m,
+  ];
+}
+
+/// A track of the tracklist that is not in the library, in grey.
+class _MissingTrackTile extends ConsumerWidget {
+  const _MissingTrackTile(this.missing);
+  final MissingTrack missing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final track = missing.track;
+    final coming = missing.state == MissingTrackState.coming;
+    final videoId = track.videoId;
+    const grey = Color(0xFF6E6E6E);
+    return ListTile(
+      visualDensity: const VisualDensity(vertical: -4),
+      minVerticalPadding: 4,
+      leading: SizedBox(
+        width: 32,
+        child: Text(
+          '${track.trackNumber ?? '–'}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: grey, fontSize: 15),
+        ),
+      ),
+      title: Text(
+        track.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w600, color: grey),
+      ),
+      subtitle: Text(
+        coming ? 'In arrivo…' : 'Non è stato possibile recuperarla',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: grey, fontStyle: FontStyle.italic),
+      ),
+      trailing: !coming && videoId != null && missing.canDownload
+          ? IconButton(
+              tooltip: 'Riprova',
+              icon: const Icon(Icons.refresh_outlined, color: grey),
+              onPressed: () => ref.read(downloadManagerProvider.notifier).retry(videoId),
+            )
+          : null,
     );
   }
 }

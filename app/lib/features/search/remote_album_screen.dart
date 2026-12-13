@@ -298,7 +298,7 @@ class _TrackTile extends ConsumerWidget {
       trailing = const Icon(Icons.offline_pin_outlined, color: LpColors.success);
       onTap = () => onPlay(song);
     } else if (videoId == null) {
-      trailing = const Text('non trovato', style: TextStyle(color: LpColors.textSecondary));
+      trailing = null; // said below the title
     } else if (job != null && job.isActive) {
       trailing = SizedBox.square(
         dimension: 20,
@@ -329,6 +329,8 @@ class _TrackTile extends ConsumerWidget {
       onTap = download;
     }
 
+    // Not on YouTube, or its download failed: the name stays, in grey.
+    final lost = song == null && (videoId == null || job?.status == DownloadStatus.failed);
     return ListTile(
       onTap: onTap,
       visualDensity: const VisualDensity(vertical: -4),
@@ -347,12 +349,14 @@ class _TrackTile extends ConsumerWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontWeight: FontWeight.w600,
-          color: videoId == null ? LpColors.textSecondary : LpColors.textPrimary,
+          color: lost ? LpColors.textSecondary : LpColors.textPrimary,
         ),
       ),
       subtitle: Text(
         song != null
             ? LpStrings.downloadDone
+            : lost
+            ? 'Non è stato possibile recuperarla'
             : [
                 if (track.artist != album.artist) track.artist,
                 formatDuration(duration),
