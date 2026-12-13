@@ -2,13 +2,18 @@
 # GitHub-hosted Windows PC: LivePlayer-Setup-<version>.exe, the same file
 # app\windows\installer\liveplayer.iss makes on a PC.
 #
-# Start it from the "Actions" tab ("Run workflow"), or push a tag like v1.2.0.
+# Start it from the "Actions" tab ("Run workflow"), push a tag like v1.2.0, or
+# change the app version (app/pubspec.yaml) on any branch.
 name: Windows (installer)
 
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    branches: ['**']
+    paths:
+      - app/pubspec.yaml
+      - .github/workflows/windows.yml
 
 concurrency:
   group: windows-${{ github.ref }}
