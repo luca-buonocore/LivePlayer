@@ -91,6 +91,16 @@ def clean_artist(name: str) -> str:
     return name.strip()
 
 
+def literal_query(query: str) -> str:
+    """[query] with the words YouTube would take for "without this word" in
+    quotes: searching for "Lazza -3" leaves out every "3", the song "-3"
+    first of all."""
+    return " ".join(
+        f'"{word}"' if len(word) > 1 and word[0] == "-" and word[1] != "-" else word
+        for word in query.split()
+    )
+
+
 # Words that can make YouTube's search come back empty for an anonymous
 # client like yt-dlp ("tha supreme fuck 3x": no results; "tha supreme 3x":
 # the song). Which queries are blocked is not consistent, so they are only

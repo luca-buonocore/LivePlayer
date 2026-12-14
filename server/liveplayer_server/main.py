@@ -12,10 +12,11 @@ import logging
 import mimetypes
 import shutil
 from collections.abc import AsyncIterator
-from urllib.parse import quote
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import quote, unquote
 
 import yt_dlp.version
-from fastapi import Depends, FastAPI, HTTPException, Path as PathParam, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Path as PathParam, Query, Request
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -24,11 +25,13 @@ from .search_cache import SearchCache
 from . import __version__
 from .auth import require_api_key
 from .cache import AudioCache
-from .catalog import CatalogClient, DeezerClient, MetadataService
+from .catalog import CatalogClient, DeezerClient, MetadataService, with_explicit_audio
+from .favorites import Favorites
 from .pictures import ArtistPictures
 from .config import Settings
 from .back_cover import BackCovers
 from .models import AlbumArtist, AlbumInfo, BackCover, AlbumSummary, ArtistPicture, ArtistSummary, Health, SearchResult, TrackInfo, TrackMetadata
+from .replacements import AudioReplacements
 from .sync import (
     COVER_ID_PATTERN,
     MAX_COVER_BYTES,
@@ -36,6 +39,7 @@ from .sync import (
     SyncRequest,
     SyncResponse,
     SyncStore,
+    clean_account_name,
 )
 from .ytdl import (
     VIDEO_ID_PATTERN,
@@ -95,8 +99,22 @@ def create_app(
         getattr(source, "music_search", None),
         album_store=settings.cache_dir / "albums",
     )
+
+    def official_songs(query: str, limit: int) -> list[SearchResult]:
+        """The artists' own uploads, each as the album audio with all its
+        words when YouTube Music has it: videos are often "clean"."""
+        music_search = getattr(source, "music_search", None)
+        if music_search is None:
+            return search_official(source.search, query, limit)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            songs = pool.submit(music_search, query, 20)
+            results = search_official(source.search, query, limit)
+            return with_explicit_audio(results, songs.result())
+
     sync_store = SyncStore(settings.sync_dir)
+    replacements = AudioReplacements(settings.sync_dir / "audio_replacements.json")
     back_covers = back_covers or BackCovers(settings.sync_dir / "back_covers.json")
+    favorites = Favorites(settings.sync_dir / "favorites", metadata_service.releases_since)
     searches = SearchCache()  # same search again: answered at once
     pictures = ArtistPictures(
         lambda query, limit: source.search(query, limit),
@@ -153,7 +171,7 @@ def create_app(
                     "songs-official",
                     q,
                     limit,
-                    lambda: search_official(source.search, q.strip(), limit),
+                    lambda: official_songs(q.strip(), limit),
                 )
             return await run_in_threadpool(
                 searches.get_or_compute, "songs", q, limit, lambda: source.search(q.strip(), limit)
@@ -276,6 +294,7 @@ def create_app(
 
     @app.get("/download/{video_id}", dependencies=protected)
     async def download(video_id: str = VideoId) -> FileResponse:
+        video_id = replacements.all().get(video_id, video_id)
         async with cache.lock(video_id):
             path = cache.audio_path(video_id)
             track = cache.read_meta(video_id)
@@ -316,6 +335,49 @@ def create_app(
                 "X-LP-Duration, X-LP-Thumbnail, X-LP-Ext, Content-Length",
             },
         )
+
+    def account_name(x_lp_account: str = Header(min_length=1, max_length=400)) -> str:
+        """Whose favourites: percent-encoded, as names have accents."""
+        try:
+            return clean_account_name(unquote(x_lp_account))
+        except InvalidAccount as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get("/favorites/artists", response_model=list[ArtistSummary], dependencies=protected)
+    def favorite_artists(account: str = Depends(account_name)) -> list[ArtistSummary]:
+        return favorites.artists(account)
+
+    @app.put("/favorites/artists/{artist_id}", status_code=204, dependencies=protected)
+    def add_favorite_artist(
+        artist: ArtistSummary,
+        artist_id: str = PathParam(pattern=r"^\d{1,15}$"),
+        account: str = Depends(account_name),
+    ) -> None:
+        favorites.add(account, artist.model_copy(update={"artistId": artist_id}))
+
+    @app.delete("/favorites/artists/{artist_id}", status_code=204, dependencies=protected)
+    def remove_favorite_artist(
+        artist_id: str = PathParam(pattern=r"^\d{1,15}$"),
+        account: str = Depends(account_name),
+    ) -> None:
+        favorites.remove(account, artist_id)
+
+    @app.get("/favorites/releases", response_model=list[AlbumSummary], dependencies=protected)
+    def new_releases(account: str = Depends(account_name)) -> list[AlbumSummary]:
+        """What the favourite artists released, not answered yet."""
+        return favorites.new_releases(account)
+
+    @app.put("/favorites/releases/{album_id}/answered", status_code=204, dependencies=protected)
+    def answer_release(
+        album_id: str = PathParam(pattern=r"^\d{1,15}$"),
+        account: str = Depends(account_name),
+    ) -> None:
+        favorites.answer(account, album_id)
+
+    @app.get("/audio-replacements", response_model=dict[str, str], dependencies=protected)
+    async def audio_replacements() -> dict[str, str]:
+        """Songs whose audio is to be downloaded again, from another video."""
+        return replacements.all()
 
     @app.post("/sync", response_model=SyncResponse, dependencies=protected)
     async def sync(request: SyncRequest) -> SyncResponse:

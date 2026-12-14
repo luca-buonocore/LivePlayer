@@ -22,7 +22,8 @@ import yt_dlp
 from yt_dlp.utils import DownloadError
 
 from .models import SearchResult, TrackInfo
-from .titles import mentions_all, soften_query
+from .titles import literal_query, mentions_all, soften_query
+from .ytmusic import fetch_songs
 
 VIDEO_ID_PATTERN = r"^[A-Za-z0-9_-]{11}$"
 _VIDEO_ID_RE = re.compile(VIDEO_ID_PATTERN)
@@ -321,6 +322,7 @@ class YtDlpSource:
     }
 
     def search(self, query: str, limit: int) -> list[SearchResult]:
+        query = literal_query(query)
         results = self._search(query, limit)
         softened = soften_query(query) if not results else None
         if softened is not None:
@@ -341,9 +343,21 @@ class YtDlpSource:
     _MUSIC_DETAILS = 6
 
     def music_search(self, query: str, limit: int) -> list[SearchResult]:
-        """Songs from YouTube Music. Its results only have title and id, so
-        the first ones are completed with their video details (channel,
-        duration). Never fails: an empty list instead."""
+        """Songs from YouTube Music, with the "explicit" mark. Never fails:
+        an empty list instead."""
+        query = literal_query(query)
+        try:
+            songs = fetch_songs(query)
+            if songs:
+                return songs[:limit]
+        except Exception as exc:  # noqa: BLE001 - the other way below
+            log.info("YouTube Music did not answer for %r: %s", query, exc)
+        return self._music_page(query, limit)
+
+    def _music_page(self, query: str, limit: int) -> list[SearchResult]:
+        """The same songs read by yt-dlp, should the answer above change: it
+        only has title and id, so the first ones are completed with their
+        video details (channel, duration), without the "explicit" mark."""
         url = f"https://music.youtube.com/search?q={quote_plus(query)}#songs"
         opts = {**self._BASE_OPTS, "skip_download": True, "extract_flat": True,
                 "playlistend": min(limit, self._MUSIC_DETAILS)}

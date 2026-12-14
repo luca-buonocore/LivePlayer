@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/features/library/album_crate.dart';
+import 'package:liveplayer/features/library/album_flip.dart';
 import 'package:liveplayer/features/library/library_logic.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,15 +24,17 @@ void main() {
   List<AlbumGroup> albums(int n) =>
       groupAlbums([for (var i = 1; i <= n; i++) _song(i, 'Album $i')]);
 
-  Widget app(List<AlbumGroup> list, {void Function(AlbumGroup)? onOpen}) => MaterialApp(
-    home: Scaffold(
-      body: AlbumCrate(albums: list, onOpen: onOpen ?? (_) {}),
+  Widget app(List<AlbumGroup> list, {void Function(AlbumGroup)? onOpen}) => ProviderScope(
+    child: MaterialApp(
+      home: Scaffold(
+        body: AlbumCrate(albums: list, onOpen: onOpen ?? (_) {}),
+      ),
     ),
   );
 
   Future<void> pullDown(WidgetTester tester, {int records = 1}) async {
     for (var i = 0; i < records; i++) {
-      await tester.drag(find.byType(PageView), const Offset(0, 160));
+      await tester.drag(find.byType(AlbumCrate), const Offset(0, 160));
       await tester.pumpAndSettle();
     }
   }
@@ -62,7 +66,7 @@ void main() {
     await pullDown(tester);
     expect(front(tester, list), 1);
     // A gentle flick: one more.
-    await tester.fling(find.byType(PageView), const Offset(0, 60), 400);
+    await tester.fling(find.byType(AlbumCrate), const Offset(0, 60), 400);
     await tester.pumpAndSettle();
     expect(front(tester, list), 2);
 
@@ -72,7 +76,7 @@ void main() {
     expect(front(tester, list), 1);
 
     // Sideways does nothing.
-    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
+    await tester.fling(find.byType(AlbumCrate), const Offset(-300, 0), 1500);
     await tester.pumpAndSettle();
     expect(front(tester, list), 1);
   });
@@ -81,18 +85,18 @@ void main() {
     final list = albums(40);
     await tester.pumpWidget(app(list));
 
-    await tester.fling(find.byType(PageView), const Offset(0, 200), 3000);
+    await tester.fling(find.byType(AlbumCrate), const Offset(0, 200), 3000);
     await tester.pumpAndSettle();
     final after = front(tester, list);
     expect(after, greaterThan(3));
 
     // Flicking harder goes further.
-    await tester.fling(find.byType(PageView), const Offset(0, 200), 8000);
+    await tester.fling(find.byType(AlbumCrate), const Offset(0, 200), 8000);
     await tester.pumpAndSettle();
     expect(front(tester, list) - after, greaterThan(after));
 
     // And never past the last record.
-    await tester.fling(find.byType(PageView), const Offset(0, 400), 30000);
+    await tester.fling(find.byType(AlbumCrate), const Offset(0, 400), 30000);
     await tester.pumpAndSettle();
     expect(front(tester, list), list.length - 1);
   });
@@ -102,7 +106,7 @@ void main() {
     final list = albums(4);
     await tester.pumpWidget(app(list));
 
-    final finger = await tester.startGesture(tester.getCenter(find.byType(PageView)));
+    final finger = await tester.startGesture(tester.getCenter(find.byType(AlbumCrate)));
     for (var i = 0; i < 40; i++) {
       await finger.moveBy(Offset(i.isEven ? 2 : -1, 4)); // down, wobbling sideways
       await tester.pump(const Duration(milliseconds: 8));
@@ -118,14 +122,14 @@ void main() {
     AlbumGroup? opened;
     await tester.pumpWidget(app(list, onOpen: (a) => opened = a));
     await pullDown(tester);
-    await tester.tap(find.byType(PageView));
+    await tester.tap(find.byType(AlbumCrate));
     expect(opened?.name, list[1].name);
   });
 
   testWidgets('mouse wheel: notches add up', (tester) async {
     final list = albums(10);
     await tester.pumpWidget(app(list));
-    final center = tester.getCenter(find.byType(PageView));
+    final center = tester.getCenter(find.byType(AlbumCrate));
     final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(center);
     for (var i = 0; i < 4; i++) {
       await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
@@ -133,6 +137,35 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(front(tester, list), 4);
+  });
+
+  testWidgets('notch after notch, the records never stop or jump', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.view.physicalSize = const Size(1400, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final list = albums(30);
+    await tester.pumpWidget(app(list));
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(tester.getCenter(find.byType(AlbumCrate)));
+    final dynamic crate = tester.state(find.byType(AlbumCrate));
+    double x() => crate.page as double;
+    final steps = <double>[];
+    var last = x();
+    for (var frame = 0; frame < 20; frame++) {
+      if (frame % 6 == 0) await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
+      await tester.pump(const Duration(milliseconds: 16));
+      steps.add(x() - last);
+      last = x();
+    }
+    // Always forward, and no frame moves much more than the one before.
+    for (var i = 1; i < steps.length; i++) {
+      expect(steps[i], greaterThan(0), reason: '$steps');
+      expect((steps[i] - steps[i - 1]).abs(), lessThan(0.06), reason: '$steps');
+    }
+    await tester.pumpAndSettle();
+    expect(front(tester, list), 4);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   test('momentum: faster flicks travel further, always at least one record', () {

@@ -18,6 +18,9 @@ class SearchResult(BaseModel):
     # From an auto-generated "Artist - Topic" channel (the name above is
     # shown without " - Topic").
     topic: bool = False
+    # Marked "explicit" by YouTube Music: the song as it is on the album, not
+    # its "clean" edition. None: not known (a search on YouTube cannot tell).
+    explicit: bool | None = None
 
 
 class ArtistPicture(BaseModel):

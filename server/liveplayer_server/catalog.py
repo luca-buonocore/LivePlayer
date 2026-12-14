@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from datetime import date
 from difflib import SequenceMatcher
 from pathlib import Path
 from collections.abc import Callable
@@ -41,6 +42,8 @@ TITLE_THRESHOLD = 0.85
 # album track (there we want the plain audio).
 CATALOG_DURATION_TOLERANCE_SEC = 45
 YOUTUBE_DURATION_TOLERANCE_SEC = 15
+# A new release on a label unknown for the artist is trusted from here on.
+RELEASE_MIN_FANS = 20
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,7 @@ class CatalogTrack:
     album_title: str | None = None
     artwork_url: str | None = None
     credits_resolved: bool = False
+    explicit: bool = False
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,10 @@ class CatalogClient(Protocol):
 
     def artist_albums(self, artist_id: str) -> list[CatalogAlbum]:
         """Discography, newest first, without tracks (year set)."""
+        ...
+
+    def releases_since(self, artist_id: str, since: date) -> list[CatalogAlbum]:
+        """What the artist released from [since] to today, without tracks."""
         ...
 
 
@@ -154,6 +162,7 @@ class DeezerClient:
             album_title=album.get("title"),
             artwork_url=album.get("cover_xl") or album.get("cover_big"),
             credits_resolved=credits_resolved,
+            explicit=item.get("explicit_lyrics") is True,
         )
 
     def search_tracks(self, query: str, limit: int) -> list[CatalogTrack]:
@@ -232,6 +241,53 @@ class DeezerClient:
                 )
             )
         return albums
+
+    def releases_since(self, artist_id: str, since: date) -> list[CatalogAlbum]:
+        data = self._get(f"artist/{artist_id}/albums", {"limit": 200})
+        items = [a for a in data.get("data") or [] if a.get("id")]
+        # Same format (YYYY-MM-DD): the text sorts as the date. Announced
+        # albums are listed before they are out.
+        first, last = since.isoformat(), date.today().isoformat()
+        recent = [
+            a
+            for a in items
+            if first <= (a.get("release_date") or "") <= last and a.get("record_type") != "compile"
+        ]
+        if not recent:
+            return []
+        # The labels of the artist's best known releases: what comes out on
+        # another one, and nobody follows, is by a homonym.
+        followed = [a for a in items if (a.get("fans") or 0) >= RELEASE_MIN_FANS]
+        known = sorted(followed, key=lambda a: -a["fans"])[:8]
+        labels = {
+            _label_key(d["label"])
+            for d in (self._get(f"album/{a['id']}") for a in known)
+            if d.get("label") and str((d.get("artist") or {}).get("id")) == artist_id
+        }
+        labels.discard("")
+        releases = []
+        for a in recent:
+            d = self._get(f"album/{a['id']}")
+            main = {str((d.get("artist") or {}).get("id"))} | {
+                str(c.get("id")) for c in d.get("contributors") or [] if c.get("role") == "Main"
+            }
+            fans = d.get("fans") or a.get("fans") or 0
+            if artist_id not in main or (
+                _label_key(d.get("label") or "") not in labels and fans < RELEASE_MIN_FANS
+            ):
+                continue
+            releases.append(
+                CatalogAlbum(
+                    id=str(a["id"]),
+                    title=a.get("title") or "",
+                    artist=album_artists(d),
+                    year=int(a["release_date"][:4]),
+                    artwork_url=a.get("cover_xl") or a.get("cover_big"),
+                    record_type=a.get("record_type"),
+                    track_count=a.get("nb_tracks") or d.get("nb_tracks"),
+                )
+            )
+        return releases
 
     def album(self, album_id: str) -> CatalogAlbum | None:
         data = self._get(f"album/{album_id}")
@@ -388,6 +444,17 @@ def search_query(title: str) -> str:
     return " ".join([base, *extra])
 
 
+def search_queries(title: str) -> list[str]:
+    """What to look for, in order: the title without its brackets, then with
+    them (guests aside). They can be what tells the song: "-3 (PERDERE IL
+    VOLO)" without them is just "-3"."""
+    bare = search_query(title)
+    full = " ".join(
+        _BRACKETED.sub(lambda m: "" if _FEAT.search(m.group(0)) else m.group(0), title).split()
+    )
+    return [bare, full] if full and normalize(full) != normalize(bare) else [bare]
+
+
 def metadata_from_youtube(track: TrackInfo) -> TrackMetadata:
     artist = clean_artist(track.artist)
     return TrackMetadata(
@@ -459,6 +526,12 @@ _VERSIONS = (
 _FEAT = re.compile(r"\b(feat\.?|ft\.?|featuring)\s", re.IGNORECASE)
 
 
+# "Upper (Clean Version)", "Up North [CLEAN]": the words are cut out.
+_CLEAN = re.compile(
+    r"[(\[]\s*(?:clean|censored|censurat[ao])\b|\bclean version\b|\bradio edit\b", re.IGNORECASE
+)
+
+
 def best_youtube_match(
     results: list[SearchResult],
     *,
@@ -489,6 +562,12 @@ def best_youtube_match(
         has_words = set(normalize(search_query(title)).split()) <= set(normalize(r.title).split())
         if score < 0.85 and not by_artist and not has_words:
             continue
+        # On a "Topic" upload the artist is certain: "Tokyo" by Owl City is
+        # not "Tokyo" by Jul, however alike the title and the length.
+        if r.topic and not by_artist and not any(
+            _compact(g) and _compact(g) in _compact(r.channel) for g in guests or ()
+        ):
+            continue
         if duration_sec and r.durationSec:
             diff = abs(r.durationSec - duration_sec)
             if diff > YOUTUBE_DURATION_TOLERANCE_SEC:
@@ -507,6 +586,8 @@ def best_youtube_match(
         for bad in ("live", "cover", "karaoke", "instrumental", "remix", "rmx", "slowed", "sped up", "speed up"):
             if bad in lowered and bad not in wanted:
                 score -= 0.3
+        if _CLEAN.search(r.title) and not _CLEAN.search(title):
+            score -= 0.5  # words cut out: only if YouTube has nothing else
         # And the other way round: a remix or live track is not its
         # original ("Serpenti A Sonagli (RMX)" is not "Serpenti A Sonagli"):
         # the original is taken only if YouTube has no such version at all.
@@ -529,6 +610,81 @@ def best_youtube_match(
         if best is None or score > best[0]:
             best = (score, r)
     return best[1] if best else None
+
+
+# How far from the wanted length the album audio can be.
+ALBUM_AUDIO_TOLERANCE_SEC = 4
+
+
+def explicit_album_audio(
+    songs: list[SearchResult],
+    *,
+    title: str,
+    artist: str,
+    duration_sec: int | None,
+    guests: tuple[str, ...] | None = None,
+) -> SearchResult | None:
+    """The album audio with all its words, among YouTube Music's [songs].
+
+    The same song is also there "clean" (words muted or cut), and its video
+    can be too, with nothing in the title to say so. Only a sure match: the
+    same title, artist and length."""
+
+    def closeness(song: SearchResult) -> float:
+        # Brackets included: they tell "-3 (PERDERE IL VOLO)" from its
+        # "(Opera)" version, as long to the second or two.
+        return _similarity(_without_guests(song.title), _without_guests(title))
+
+    def same_words(song: SearchResult) -> bool:
+        # "Volare" is not "Volgare", both by Tedua and almost as long.
+        theirs, ours = (set(normalize(_without_guests(t)).split()) for t in (song.title, title))
+        return theirs <= ours or ours <= theirs or closeness(song) >= 0.95
+
+    sure = [
+        s
+        for s in songs
+        if s.explicit
+        and _title_score(s.title, title) >= TITLE_THRESHOLD
+        and same_words(s)
+        and _compact(artist) in _compact(s.channel)
+        and duration_sec
+        and s.durationSec
+        and abs(s.durationSec - duration_sec) <= ALBUM_AUDIO_TOLERANCE_SEC
+    ]
+    closest = max(map(closeness, sure), default=0.0)
+    return best_youtube_match(
+        [s for s in sure if closeness(s) >= closest - 0.05],
+        title=title,
+        artist=artist,
+        duration_sec=duration_sec,
+        guests=guests,
+    )
+
+
+def with_explicit_audio(
+    results: list[SearchResult], songs: list[SearchResult]
+) -> list[SearchResult]:
+    """Search [results] with the album audio, words and all, in place of the
+    video of the same song (see [explicit_album_audio])."""
+    out: dict[str, SearchResult] = {}
+    for r in results:
+        song = None
+        for artist in dict.fromkeys(s.channel.split(", ")[0] for s in songs if s.explicit):
+            if song is None and _compact(artist) in _compact(f"{r.channel} {r.title}"):
+                song = explicit_album_audio(
+                    songs,
+                    title=clean_title(clean_title(r.title, clean_artist(r.channel)), artist),
+                    artist=artist,
+                    duration_sec=r.durationSec,
+                )
+        chosen = song or r
+        out.setdefault(chosen.videoId, chosen)
+    return list(out.values())
+
+
+def _without_guests(title: str) -> str:
+    bare = _BRACKETED.sub(lambda m: "" if _FEAT.search(m.group(0)) else m.group(0), title)
+    return _FEAT.split(bare)[0].strip() or title
 
 
 def _match_quality(track: AlbumTrack) -> float:
@@ -583,6 +739,9 @@ class MetadataService:
     # not found is looked at again sooner (the video may be up by then).
     ALBUM_DAYS = 7
     ALBUM_DAYS_INCOMPLETE = 1
+    # Raised when tracks are matched differently: albums kept from before
+    # are looked for again (2: explicit audio, titles like "-3").
+    ALBUM_MATCHING = 2
     # Tracks of an album looked for on YouTube at the same time.
     ALBUM_SEARCHES = 8
 
@@ -606,7 +765,7 @@ class MetadataService:
         self._music_search = music_search
         self._metadata: dict[str, TrackMetadata] = {}
         self._catalog_albums: dict[str, CatalogAlbum | None] = {}
-        self._albums: dict[str, AlbumInfo] = {}
+        self._albums: dict[str, tuple[float, AlbumInfo]] = {}  # with when
         self._discographies: dict[str, list[AlbumSummary]] = {}
 
     def _catalog_album(self, album_id: str) -> CatalogAlbum | None:
@@ -712,6 +871,20 @@ class MetadataService:
         self._discographies[artist_id] = result
         return result
 
+    def releases_since(self, artist_id: str, since: date) -> list[AlbumSummary]:
+        """New releases, each once (the clean and the explicit copy have the
+        same title)."""
+        result: dict[tuple[str, str | None], AlbumSummary] = {}
+        for a in self._catalog.releases_since(artist_id, since):
+            result.setdefault((normalize(a.title), a.record_type), _album_summary(a))
+        listed = self._discographies.get(artist_id)
+        if listed is not None and {a.albumId for a in result.values()} - {
+            a.albumId for a in listed
+        }:
+            # The artist's page was kept from before: to be read again.
+            del self._discographies[artist_id]
+        return list(result.values())
+
     def _album_lock(self, album_id: str) -> threading.Lock:
         with self._album_locks_lock:
             return self._album_locks.setdefault(album_id, threading.Lock())
@@ -719,22 +892,29 @@ class MetadataService:
     def _stored_album(self, album_id: str) -> AlbumInfo | None:
         """The album resolved before, in memory or on disk, if still fresh."""
         cached = self._albums.get(album_id)
-        if cached is not None or self._album_store is None:
-            return cached
-        try:
-            saved = json.loads((self._album_store / f"{album_id}.json").read_text("utf-8"))
-            album = AlbumInfo.model_validate(saved["album"])
-            complete = all(t.videoId for t in album.tracks)
-            days = self.ALBUM_DAYS if complete else self.ALBUM_DAYS_INCOMPLETE
-            if self._clock() - float(saved["savedAt"]) > days * 86400:
+        if cached is None and self._album_store is not None:
+            try:
+                saved = json.loads((self._album_store / f"{album_id}.json").read_text("utf-8"))
+                if saved.get("matching") != self.ALBUM_MATCHING:
+                    return None
+                cached = float(saved["savedAt"]), AlbumInfo.model_validate(saved["album"])
+            except (OSError, ValueError, KeyError, TypeError):
                 return None
-        except (OSError, ValueError, KeyError, TypeError):
+        if cached is None:
             return None
-        self._albums[album_id] = album
+        saved_at, album = cached
+        complete = all(t.videoId for t in album.tracks)
+        days = self.ALBUM_DAYS if complete else self.ALBUM_DAYS_INCOMPLETE
+        # In memory too: the server stays on for weeks.
+        if self._clock() - saved_at > days * 86400:
+            self._albums.pop(album_id, None)
+            return None
+        self._albums[album_id] = cached
         return album
 
     def _store_album(self, album: AlbumInfo) -> None:
-        self._albums[album.albumId] = album
+        now = self._clock()
+        self._albums[album.albumId] = (now, album)
         if self._album_store is None:
             return
         try:
@@ -742,7 +922,14 @@ class MetadataService:
             path = self._album_store / f"{album.albumId}.json"
             tmp = path.with_suffix(".tmp")
             tmp.write_text(
-                json.dumps({"savedAt": self._clock(), "album": album.model_dump()}), "utf-8"
+                json.dumps(
+                    {
+                        "savedAt": now,
+                        "matching": self.ALBUM_MATCHING,
+                        "album": album.model_dump(),
+                    }
+                ),
+                "utf-8",
             )
             os.replace(tmp, path)
         except OSError as exc:
@@ -765,6 +952,8 @@ class MetadataService:
         if catalog_album is None or not catalog_album.tracks:
             return None
 
+        failed: list[str] = []  # tracks whose search did not get an answer
+
         def resolve(indexed: tuple[int, CatalogTrack]) -> AlbumTrack:
             index, item = indexed
             try:
@@ -781,24 +970,10 @@ class MetadataService:
                 else None
             )
             match = None
-            query = " ".join([artist, search_query(item.title), *(guests or ())])
             try:
-                match = best_youtube_match(
-                    self._search(query, 8),
-                    title=item.title,
-                    artist=artist,
-                    duration_sec=item.duration_sec,
-                    guests=guests,
-                )
-                if match is None and self._music_search is not None:
-                    match = best_youtube_match(
-                        self._music_search(query, 8),
-                        title=item.title,
-                        artist=artist,
-                        duration_sec=item.duration_sec,
-                        guests=guests,
-                    )
+                match = self._find_video(item, artist, guests)
             except Exception as exc:
+                failed.append(item.title)
                 log.warning("YouTube search failed for %r: %s", item.title, exc)
             return AlbumTrack(
                 trackNumber=index + 1,
@@ -822,8 +997,49 @@ class MetadataService:
             trackCount=len(tracks),
             tracks=tracks,
         )
-        self._store_album(album)
+        # YouTube not answering does not mean the track is not there: not
+        # kept, so opening the album again looks for it again.
+        if not failed:
+            self._store_album(album)
         return album
+
+    def _find_video(
+        self, item: CatalogTrack, artist: str, guests: tuple[str, ...] | None
+    ) -> SearchResult | None:
+        wanted = {
+            "title": item.title,
+            "artist": artist,
+            "duration_sec": item.duration_sec,
+            "guests": guests,
+        }
+        queries = [" ".join([artist, q, *(guests or ())]) for q in search_queries(item.title)]
+        if item.explicit and self._music_search is not None:
+            for query in queries:
+                match = explicit_album_audio(self._music_search(query, 20), **wanted)
+                if match is not None:
+                    return match
+        error: Exception | None = None
+        for query in queries:
+            try:
+                match = best_youtube_match(self._search(query, 8), **wanted)
+            except Exception as exc:  # YouTube Music may still answer
+                error, match = exc, None
+            if match is None and self._music_search is not None:
+                match = best_youtube_match(
+                    # The artist is certain there: someone else's song with
+                    # the same title is another song.
+                    [
+                        s
+                        for s in self._music_search(query, 8)
+                        if _compact(artist) in _compact(f"{s.channel} {s.title}")
+                    ],
+                    **wanted,
+                )
+            if match is not None:
+                return match
+        if error is not None:
+            raise error
+        return None
 
     def album_tracklist(self, album_id: str) -> AlbumInfo | None:
         """The tracklist as the catalog has it, without looking for the

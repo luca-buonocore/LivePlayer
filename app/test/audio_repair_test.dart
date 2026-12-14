@@ -6,6 +6,7 @@ import 'package:liveplayer/core/app_paths.dart';
 import 'package:liveplayer/data/db/database.dart';
 import 'package:liveplayer/data/remote/lp_api.dart';
 import 'package:liveplayer/features/downloads/audio_repair.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_api.dart';
 
@@ -160,5 +161,49 @@ void main() {
 
     expect(await MissingAudio(api: () => server, paths: paths).restore(gone), isFalse);
     expect(root.listSync(recursive: true).whereType<File>(), isEmpty);
+  });
+
+  group('wrong versions', () {
+    final clean = Uint8List.fromList([...plain, 9]);
+    late SharedPreferences prefs;
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+      server.replacements = {'v1': 'full1', 'v2': 'full2', 'other': 'full3'};
+    });
+
+    AudioReplacer replacer({bool Function(Song)? skip}) =>
+        AudioReplacer(api: server, paths: paths, prefs: prefs, skip: skip);
+    Future<Uint8List> audio(Song s) => File(paths.absolute(s.filePath)).readAsBytes();
+
+    test('only the listed songs are replaced, in place, once', () async {
+      final songs = [await song(1, clean), await song(2, clean), await song(3, clean)];
+      await replacer().run(songs);
+      expect(server.downloadCalls, ['full1', 'full2']);
+      expect(await audio(songs[0]), plain);
+      expect(await audio(songs[2]), clean);
+
+      await replacer().run(songs);
+      expect(server.downloadCalls, hasLength(2));
+    });
+
+    test('the one playing waits for the next time', () async {
+      final a = await song(1, clean);
+      await replacer(skip: (_) => true).run([a]);
+      expect(await audio(a), clean);
+      await replacer().run([a]);
+      expect(await audio(a), plain);
+    });
+
+    test('offline: the old audio stays, tried again later', () async {
+      server.failingVideos.add('full1');
+      final a = await song(1, clean);
+      await replacer().run([a]);
+      expect(await audio(a), clean);
+      expect(root.listSync(recursive: true).where((f) => f.path.endsWith('.replace')), isEmpty);
+      server.failingVideos.clear();
+      await replacer().run([a]);
+      expect(await audio(a), plain);
+    });
   });
 }

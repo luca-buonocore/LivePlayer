@@ -48,9 +48,29 @@ void main() {
     return file;
   }
 
+  /// As in the app, but with nothing to hear.
+  MediaKitEngine silentEngine() => MediaKitEngine()..setVolume(0);
+
+  testWidgets('plays a file with the equalizer never touched', (tester) async {
+    await tester.runAsync(() async {
+      final engine = silentEngine();
+      await engine.open(toneFile().path);
+      await engine.play();
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(engine.position.inMilliseconds, greaterThan(500));
+      // What the app sends at the start: a filter the engine does not have
+      // would stop the sound of everything.
+      await engine.setEqualizer(const EqSettings());
+      final before = engine.position;
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      expect(engine.position, greaterThan(before));
+      await engine.dispose();
+    });
+  });
+
   testWidgets('plays a file with the equalizer on, and reaches the end', (tester) async {
     await tester.runAsync(() async {
-      final engine = MediaKitEngine();
+      final engine = silentEngine();
       final completed = engine.completedStream.first;
       await engine.setEqualizer(EqPreset.warm.settings);
       await engine.open(toneFile().path);
@@ -92,7 +112,7 @@ void main() {
             creditsResolved: false,
           ),
       ];
-      final engine = MediaKitEngine();
+      final engine = silentEngine();
       final container = ProviderContainer(
         overrides: [
           appPathsProvider.overrideWithValue(AppPaths(root)),
@@ -129,7 +149,7 @@ void main() {
       Directory('${root.path}/songs').createSync();
       toneFile().copySync('${root.path}/songs/t.wav');
       final db = AppDatabase(NativeDatabase.memory());
-      final engine = MediaKitEngine();
+      final engine = silentEngine();
       final container = ProviderContainer(
         overrides: [
           appPathsProvider.overrideWithValue(AppPaths(root)),
@@ -167,7 +187,7 @@ void main() {
 
   testWidgets('a broken file is reported', (tester) async {
     await tester.runAsync(() async {
-      final engine = MediaKitEngine();
+      final engine = silentEngine();
       final bad = File('${Directory.systemTemp.path}${Platform.pathSeparator}lp_bad.mp3')
         ..writeAsStringSync('not audio');
       final failed = engine.failedStream.first;

@@ -68,6 +68,12 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>fetch</string>
+	</array>
+	<!-- New releases of the favourite artists, looked for in the background. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.luca.liveplayer.releases</string>
 	</array>
 	<!-- The home server can be on the local network (Wi-Fi at home). -->
 	<key>NSLocalNetworkUsageDescription</key>

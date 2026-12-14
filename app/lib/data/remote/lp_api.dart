@@ -89,6 +89,17 @@ abstract class LpApi {
     ProgressCallback? onProgress,
   });
 
+  /// Songs whose audio was the wrong version: the video to download instead,
+  /// by the song's own video id.
+  Future<Map<String, String>> audioReplacements();
+
+  /// The favourite artists of [account], and what they released that the
+  /// account has not answered about (server: favorites.py).
+  Future<List<ArtistSummary>> favoriteArtists(String account);
+  Future<void> setFavoriteArtist(String account, ArtistSummary artist, {required bool favorite});
+  Future<List<AlbumSummary>> newReleases(String account);
+  Future<void> answerRelease(String account, String albumId);
+
   /// Downloads a cover image from a public URL into [target].
   Future<void> downloadImage(String url, File target);
 
@@ -138,6 +149,20 @@ class UnconfiguredApi implements LpApi {
     ProgressCallback? onProgress,
   }) async => _fail();
   @override
+  Future<Map<String, String>> audioReplacements() async => _fail();
+  @override
+  Future<List<ArtistSummary>> favoriteArtists(String account) async => _fail();
+  @override
+  Future<void> setFavoriteArtist(
+    String account,
+    ArtistSummary artist, {
+    required bool favorite,
+  }) async => _fail();
+  @override
+  Future<List<AlbumSummary>> newReleases(String account) async => _fail();
+  @override
+  Future<void> answerRelease(String account, String albumId) async => _fail();
+  @override
   Future<void> downloadImage(String url, File target) async => _fail();
   @override
   Future<Map<String, Object?>> sync(Map<String, Object?> body) async => _fail();
@@ -181,10 +206,14 @@ class HttpLpApi implements LpApi {
 
   Map<String, String> get _headers => {'X-Api-Key': apiKey};
 
-  Future<Object?> _getJson(Uri uri, {Duration timeout = _shortTimeout}) async {
+  Future<Object?> _getJson(
+    Uri uri, {
+    Duration timeout = _shortTimeout,
+    Map<String, String> headers = const {},
+  }) async {
     final http.Response res;
     try {
-      res = await _client.get(uri, headers: _headers).timeout(timeout);
+      res = await _client.get(uri, headers: {..._headers, ...headers}).timeout(timeout);
     } on TimeoutException {
       throw const ApiException(ApiErrorKind.unreachable, 'timeout');
     } on SocketException catch (e) {
@@ -282,6 +311,74 @@ class HttpLpApi implements LpApi {
   Future<String?> albumArtist(String albumId) async {
     final json = await _getJson(_uri('/album/$albumId/artist'));
     return (json! as Map<String, Object?>)['artist'] as String?;
+  }
+
+  @override
+  Future<Map<String, String>> audioReplacements() async =>
+      ((await _getJson(_uri('/audio-replacements')))! as Map<String, Object?>)
+          .cast<String, String>();
+
+  /// Percent-encoded: headers are ASCII, names are not.
+  static Map<String, String> _account(String name) => {'X-LP-Account': Uri.encodeComponent(name)};
+
+  @override
+  Future<List<ArtistSummary>> favoriteArtists(String account) async {
+    final json = await _getJson(_uri('/favorites/artists'), headers: _account(account));
+    return [
+      for (final item in json! as List<Object?>)
+        ArtistSummary.fromJson(item! as Map<String, Object?>),
+    ];
+  }
+
+  @override
+  Future<void> setFavoriteArtist(
+    String account,
+    ArtistSummary artist, {
+    required bool favorite,
+  }) async {
+    final uri = _uri('/favorites/artists/${artist.artistId}');
+    final headers = {..._headers, ..._account(account)};
+    final res = await _send(
+      () => favorite
+          ? _client.put(
+              uri,
+              headers: {...headers, 'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'artistId': artist.artistId,
+                'name': artist.name,
+                'pictureUrl': artist.pictureUrl,
+              }),
+            )
+          : _client.delete(uri, headers: headers),
+      _shortTimeout,
+    );
+    _checkStatus(res.statusCode, res.body);
+  }
+
+  @override
+  Future<List<AlbumSummary>> newReleases(String account) async {
+    // The catalog is asked artist by artist: more time than a search.
+    final json = await _getJson(
+      _uri('/favorites/releases'),
+      timeout: _longTimeout,
+      headers: _account(account),
+    );
+    return [
+      for (final item in json! as List<Object?>)
+        AlbumSummary.fromJson(item! as Map<String, Object?>),
+    ];
+  }
+
+  @override
+  Future<void> answerRelease(String account, String albumId) async {
+    final res = await _send(
+      () => _client.put(
+        _uri('/favorites/releases/$albumId/answered'),
+        headers: {..._headers, ..._account(account)},
+      ),
+      _shortTimeout,
+    );
+    _checkStatus(res.statusCode, res.body);
   }
 
   @override

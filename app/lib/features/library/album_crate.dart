@@ -1,18 +1,19 @@
-import '../../widgets/sleeve.dart';
-
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../widgets/cover_art.dart';
+import '../../widgets/sleeve.dart';
+import 'album_flip.dart';
 import 'library_logic.dart';
 
 /// The library as a stack of records: the front one shows its whole cover,
 /// the next ones peek out behind it. Scroll up and down (finger, mouse drag
 /// or wheel) to flip through them; tap the front one to open it.
-class AlbumCrate extends StatefulWidget {
+class AlbumCrate extends ConsumerStatefulWidget {
   const AlbumCrate({super.key, required this.albums, required this.onOpen, this.onActions});
 
   final List<AlbumGroup> albums;
@@ -20,13 +21,17 @@ class AlbumCrate extends StatefulWidget {
   final void Function(AlbumGroup album)? onActions;
 
   @override
-  State<AlbumCrate> createState() => _AlbumCrateState();
+  ConsumerState<AlbumCrate> createState() => _AlbumCrateState();
 }
 
-class _AlbumCrateState extends State<AlbumCrate> {
-  final _pages = PageController();
-  DateTime _lastWheel = DateTime.fromMillisecondsSinceEpoch(0);
-  int _wheelTarget = 0;
+class _AlbumCrateState extends ConsumerState<AlbumCrate>
+    with SingleTickerProviderStateMixin, AlbumFlip {
+  @override
+  List<AlbumGroup> get albums => widget.albums;
+
+  /// The covers as built: moving them does not build them again.
+  final _built = <int, Widget>{};
+  double _cover = 0;
 
   /// Records visible behind the front one.
   static const _behind = 4;
@@ -39,16 +44,69 @@ class _AlbumCrateState extends State<AlbumCrate> {
   static const _maxPeek = 0.09;
 
   @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
+  void didUpdateWidget(AlbumCrate old) {
+    super.didUpdateWidget(old);
+    if (identical(old.albums, widget.albums)) return;
+    _built.clear();
+    albumsChanged();
   }
 
-  double get _page => _pages.hasClients && _pages.position.haveDimensions ? _pages.page ?? 0 : 0;
+  /// A record in its sleeve, [shade] darker the further back it is, moved
+  /// down by [y] from the top centre of the page.
+  Widget _record(int i, double width, double y, double scale, double shade) => Positioned(
+    key: ValueKey(i),
+    left: ((width - _cover) / 2).floorToDouble(),
+    top: 0,
+    child: Transform(
+      alignment: Alignment.center,
+      transform: Matrix4.translationValues(0, y, 0)..scaleByDouble(scale, scale, 1, 1),
+      child: Stack(
+        children: [
+          _built[i] ??= RepaintBoundary(
+            child: _Record(album: widget.albums[i], size: _cover),
+          ),
+          if (shade > 0)
+            Positioned.fill(
+              child: ColoredBox(color: Colors.black.withValues(alpha: shade)),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  List<Widget> _stack(double peek, double width) {
+    final page = this.page;
+    final records = <Widget>[];
+    // Farthest first, so nearer records are painted on top.
+    for (var i = math.min(last, page.floor() + _behind); i >= math.max(0, page.floor() - 1); i--) {
+      final d = i - page;
+      if (d > _behind || d <= -1) continue;
+      if (d >= 0) {
+        final scale = 1 - d * 0.05;
+        // Scaled from the top edge.
+        final y = peek * (_behind - d) - _cover * (1 - scale) / 2;
+        records.add(_record(i, width, y, scale, (d * 0.18).clamp(0, 0.75)));
+      } else {
+        // Pulled forward and down, out of the stack.
+        records.add(
+          Positioned.fill(
+            key: ValueKey(i),
+            child: Opacity(
+              opacity: (1 + d).clamp(0.0, 1.0),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [_record(i, width, peek * _behind - d * _cover * 0.9, 1 - d * 0.04, 0)],
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    return records;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final albums = widget.albums;
     return LayoutBuilder(
       builder: (context, c) {
         // Stack (cover + peeking records) plus the title and artist below
@@ -56,123 +114,61 @@ class _AlbumCrateState extends State<AlbumCrate> {
         // allows (16 px margins on a phone); the records behind peek out
         // with whatever height is left, from a sliver on a phone to a tenth
         // of the cover on a large window.
-        const textBlock = 108.0; // with some air above the mini player
+        const textBlock = 108.0;
         final room = c.maxHeight - textBlock;
         final cover = math
             .min(math.min(c.maxWidth - 32, _maxCover), room / (1 + _behind * _minPeek))
-            .clamp(80.0, _maxCover);
+            .clamp(80.0, _maxCover)
+            .floorToDouble(); // whole pixels: a cover across two is blurred
         final peek = ((room - cover) / _behind).clamp(cover * _minPeek, cover * _maxPeek);
-        final stackHeight = cover + peek * _behind;
-        final left = (c.maxWidth - cover) / 2;
+        if (cover != _cover) {
+          _cover = cover;
+          _built.clear();
+        }
+        perAlbum = cover * 0.6;
+        final above = (math.max(0, room - cover - peek * _behind) / 2).floorToDouble();
+        final actions = widget.onActions;
 
         return Listener(
-          // Mouse wheel on PC: one record per notch; notches add up, so a
-          // fast spin goes over many records.
           onPointerSignal: (event) {
-            if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
-            final now = DateTime.now();
-            final going = now.difference(_lastWheel) < const Duration(milliseconds: 350);
-            _lastWheel = now;
-            final from = going ? _wheelTarget : _page.round();
-            _wheelTarget = (from + (event.scrollDelta.dy > 0 ? 1 : -1)).clamp(
-              0,
-              widget.albums.length - 1,
-            );
-            _pages.animateToPage(
-              _wheelTarget,
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-            );
+            if (event is PointerScrollEvent && event.scrollDelta.dy != 0) {
+              wheel(event.scrollDelta.dy);
+            }
           },
-          // Scrolling up and down, anywhere on the page. The front record
-          // follows the finger: pulled down, it slides out and the next one
-          // comes forward; pushed up, the previous one comes back. A long
-          // flick glides over many records, like scrolling a web page. The
-          // pager itself does not scroll: it only holds the position.
+          // Scrolling anywhere on the page. The front record follows the
+          // finger: pulled down, it slides out and the next one comes
+          // forward; pushed up, the previous one comes back. A long flick
+          // glides over many records, like scrolling a web page.
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onVerticalDragStart: (_) => _dragStart(),
-            onVerticalDragUpdate: (d) => _dragBy(d.delta.dy, perRecord: _perRecord = cover * 0.6),
-            onVerticalDragEnd: (d) => _dragEnd(d.velocity.pixelsPerSecond.dy),
-            onVerticalDragCancel: () => _dragEnd(0),
+            onVerticalDragStart: (_) => dragStart(),
+            onVerticalDragUpdate: (d) => dragBy(d.delta.dy),
+            onVerticalDragEnd: (d) => dragEnd(d.velocity.pixelsPerSecond.dy),
+            onVerticalDragCancel: () => dragEnd(0),
             child: Column(
               children: [
-                const Spacer(),
-                SizedBox(
-                  height: stackHeight,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // The records change in number as you flip, so they live
-                      // in their own Stack: the pager below must never be
-                      // swapped with one of them (it would lose its position).
-                      Positioned.fill(
-                        child: AnimatedBuilder(
-                          animation: _pages,
-                          builder: (context, _) => Stack(
-                            clipBehavior: Clip.none,
-                            children: _records(cover, peek, left, c),
-                          ),
-                        ),
-                      ),
-                      // Taps: an invisible pager on top of everything (it
-                      // only holds the position; the drags are handled above).
-                      Positioned.fill(
-                        child: PageView.builder(
-                          controller: _pages,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: albums.length,
-                          itemBuilder: (context, i) => GestureDetector(
-                            behavior: HitTestBehavior.translucent,
-                            onTap: () => widget.onOpen(albums[i]),
-                            onLongPress: widget.onActions == null
-                                ? null
-                                : () => widget.onActions!(albums[i]),
-                            onSecondaryTap: widget.onActions == null
-                                ? null
-                                : () => widget.onActions!(albums[i]),
-                          ),
-                        ),
-                      ),
-                    ],
+                SizedBox(height: above),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => widget.onOpen(widget.albums[front.value]),
+                  onLongPress: actions == null ? null : () => actions(widget.albums[front.value]),
+                  onSecondaryTap: actions == null
+                      ? null
+                      : () => actions(widget.albums[front.value]),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: cover + peek * _behind,
+                    child: AnimatedBuilder(
+                      animation: position,
+                      builder: (context, _) =>
+                          Stack(clipBehavior: Clip.none, children: _stack(peek, c.maxWidth)),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 22),
-                AnimatedBuilder(
-                  animation: _pages,
-                  builder: (context, _) {
-                    final album = albums[_page.round().clamp(0, albums.length - 1)];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Column(
-                        children: [
-                          Text(
-                            album.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontFamily: LpFonts.display,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            album.isLoose
-                                ? '${album.songs.length} brani'
-                                : [
-                                    album.artist,
-                                    if (album.year != null) '${album.year}',
-                                  ].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 16, color: LpColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                ValueListenableBuilder(
+                  valueListenable: front,
+                  builder: (context, front, _) => _Title(widget.albums[math.min(front, last)]),
                 ),
                 const Spacer(),
               ],
@@ -182,102 +178,48 @@ class _AlbumCrateState extends State<AlbumCrate> {
       },
     );
   }
-
-  /// Pixels of vertical drag per record (depends on the cover size).
-  double _perRecord = 200;
-
-  /// Grab the records: stop any glide still going.
-  void _dragStart() {
-    if (_pages.hasClients) _pages.position.jumpTo(_pages.position.pixels);
-  }
-
-  /// Follows the finger: one record every [perRecord] pixels, downwards to
-  /// go forward.
-  void _dragBy(double dy, {required double perRecord}) {
-    if (!_pages.hasClients || dy == 0) return;
-    final p = _pages.position;
-    final pixels = p.pixels + dy * p.viewportDimension / perRecord;
-    p.jumpTo(pixels.clamp(p.minScrollExtent, p.maxScrollExtent));
-  }
-
-  /// Settles on a record. After a flick the stack keeps going, like a
-  /// scrolled web page: the faster the flick, the more records go by,
-  /// slowing down to a stop. A slow release snaps to the nearest record.
-  void _dragEnd(double velocityY) {
-    if (!_pages.hasClients) return;
-    final page = _page;
-    final target =
-        (velocityY.abs() > 250
-                ? momentumTarget(page: page, recordsPerSecond: velocityY / _perRecord)
-                : page.round())
-            .clamp(0, widget.albums.length - 1);
-    final distance = (target - page).abs();
-    _pages.animateToPage(
-      target,
-      // Long glides take longer, but never drag on.
-      duration: Duration(milliseconds: (260 + 110 * distance).clamp(260, 1500).round()),
-      curve: distance > 1.5 ? Curves.decelerate : Curves.easeOutCubic,
-    );
-  }
-
-  List<Widget> _records(double cover, double peek, double left, BoxConstraints c) {
-    final albums = widget.albums;
-    final page = _page;
-    final records = <Widget>[];
-    final first = math.max(0, page.floor() - 1);
-    final last = math.min(albums.length - 1, page.floor() + _behind);
-    // Farthest first, so nearer records are painted on top.
-    for (var i = last; i >= first; i--) {
-      final d = i - page;
-      if (d > _behind || d < -1) continue;
-      if (d >= 0) {
-        records.add(
-          Positioned(
-            key: ValueKey(i),
-            left: left,
-            top: peek * (_behind - d),
-            child: Transform.scale(
-              scale: 1 - d * 0.05,
-              alignment: Alignment.topCenter,
-              child: _Record(
-                album: albums[i],
-                size: cover,
-                shade: (d * 0.18).clamp(0, 0.75),
-                // The front one flies to the album page when opened.
-                hero: d < 0.5,
-              ),
-            ),
-          ),
-        );
-      } else {
-        // Pulled forward and down, out of the stack.
-        records.add(
-          Positioned(
-            key: ValueKey(i),
-            left: left,
-            top: peek * _behind - d * cover * 0.9,
-            child: Opacity(
-              opacity: (1 + d).clamp(0.0, 1.0),
-              child: Transform.scale(
-                scale: 1 - d * 0.04,
-                child: _Record(album: albums[i], size: cover, shade: 0),
-              ),
-            ),
-          ),
-        );
-      }
-    }
-    return records;
-  }
 }
 
-/// One record in its sleeve; [shade] darkens the ones further back.
+class _Title extends StatelessWidget {
+  const _Title(this.album);
+
+  final AlbumGroup album;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    child: Column(
+      children: [
+        Text(
+          album.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontFamily: LpFonts.display,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          album.isLoose
+              ? '${album.songs.length} brani'
+              : [album.artist, if (album.year != null) '${album.year}'].join(' · '),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 16, color: LpColors.textSecondary),
+        ),
+      ],
+    ),
+  );
+}
+
+/// One record in its sleeve.
 class _Record extends StatelessWidget {
-  const _Record({required this.album, required this.size, required this.shade, this.hero = false});
+  const _Record({required this.album, required this.size});
   final AlbumGroup album;
   final double size;
-  final double shade;
-  final bool hero;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -292,32 +234,37 @@ class _Record extends StatelessWidget {
         ),
       ],
     ),
-    foregroundDecoration: BoxDecoration(color: Colors.black.withValues(alpha: shade)),
-    child: album.isLoose
-        ? Container(
-            decoration: BoxDecoration(
-              color: LpColors.surfaceHigh,
-              border: Border.all(color: LpColors.divider),
-            ),
-            child: Icon(Icons.music_note_outlined, size: size * 0.3, color: LpColors.textSecondary),
-          )
-        : hero
-        ? Hero(
-            tag: albumCoverTag(album.key),
-            child: CoverArt(song: album.coverSong, size: size),
-          )
-        : CoverArt(song: album.coverSong, size: size),
+    child: AlbumSleeve(album: album, size: size),
   );
 }
 
-/// Where a flick at [recordsPerSecond] ends, from [page]: the stack glides
-/// on and slows down like a scrolled page (friction), then stops on a whole
-/// record, at least one away from where the finger left it.
-int momentumTarget({required double page, required double recordsPerSecond}) {
-  // A friction simulation with drag 0.135 travels velocity / ln(1/0.135),
-  // about half a second of the starting speed.
-  final glide = recordsPerSecond / 2.0;
-  final target = (page + glide).round();
-  if (recordsPerSecond > 0) return math.max(target, page.floor() + 1);
-  return math.min(target, page.ceil() - 1);
+/// The cover of an album, which flies to its page when opened; a plain one
+/// for the songs without an album.
+class AlbumSleeve extends StatelessWidget {
+  const AlbumSleeve({super.key, required this.album, required this.size});
+
+  final AlbumGroup album;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => album.isLoose
+      ? Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: LpColors.surfaceHigh,
+            border: Border.all(color: LpColors.divider),
+          ),
+          child: Icon(Icons.music_note_outlined, size: size * 0.3, color: LpColors.textSecondary),
+        )
+      : Hero(
+          tag: albumCoverTag(album.key),
+          child: CoverArt(
+            song: album.coverSong,
+            size: size,
+            filterQuality: size * MediaQuery.devicePixelRatioOf(context) >= 500
+                ? FilterQuality.high
+                : FilterQuality.medium,
+          ),
+        );
 }

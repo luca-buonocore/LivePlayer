@@ -65,10 +65,12 @@ class WrappedStats {
     required this.busiestMonth,
     required this.busiestMonthMs,
     this.monthMs = const [],
+    this.hourMs = const [],
     required this.recordDay,
     required this.recordDayMs,
     required this.songCount,
     required this.artistCount,
+    this.artistNames = const [],
     required this.discovered,
     this.newSongs = const [],
     required this.partial,
@@ -87,12 +89,18 @@ class WrappedStats {
 
   /// Time listened in each month, January first (12 values).
   final List<int> monthMs;
+
+  /// Time listened in each hour of the day, midnight first (24 values).
+  final List<int> hourMs;
   final DateTime recordDay;
   final int recordDayMs;
 
   /// Different songs and artists listened to.
   final int songCount;
   final int artistCount;
+
+  /// The artists listened to, the most listened first (at most 150).
+  final List<String> artistNames;
 
   /// Songs added to the library this year and listened to.
   final int discovered;
@@ -107,6 +115,19 @@ class WrappedStats {
 }
 
 const _top = 5;
+
+final _label = RegExp(
+  r'^(?:warner music|sony music|universal music|emi)\b|\b(?:records|recordings)$',
+  caseSensitive: false,
+);
+
+/// The main artist of a listen. Old songs put on YouTube by the label have
+/// its name there, and the artist in the title ("883 - Come mai").
+String _artistOf(Play p) {
+  final main = mainArtistOf(p.artist);
+  final dash = p.title.indexOf(' - ');
+  return dash > 0 && _label.hasMatch(main) ? p.title.substring(0, dash).trim() : main;
+}
 
 /// The recap of [year] from its [plays]; null when nothing was listened to.
 /// [library] gives covers and tells which songs are new this year. Songs are
@@ -141,6 +162,7 @@ WrappedStats? computeWrapped(
   final artists = <String, ({String name, int plays, int ms})>{};
   final albums = <String, ({String name, String artist, int plays, int ms, Song? song})>{};
   final months = List.filled(13, 0);
+  final hours = List.filled(24, 0);
   final days = <DateTime, int>{};
   var total = 0;
 
@@ -151,7 +173,7 @@ WrappedStats? computeWrapped(
     songs[k] = (first: s?.first ?? p, plays: (s?.plays ?? 0) + 1, ms: (s?.ms ?? 0) + p.listenedMs);
 
     // By main artist: a featuring does not make another artist.
-    final main = mainArtistOf(p.artist);
+    final main = _artistOf(p);
     final ak = normalizeForSearch(main);
     final a = artists[ak];
     artists[ak] = (
@@ -173,6 +195,7 @@ WrappedStats? computeWrapped(
     }
 
     months[p.playedAt.month] += p.listenedMs;
+    hours[p.playedAt.hour] += p.listenedMs;
     final day = DateTime(p.playedAt.year, p.playedAt.month, p.playedAt.day);
     days[day] = (days[day] ?? 0) + p.listenedMs;
   }
@@ -195,7 +218,7 @@ WrappedStats? computeWrapped(
       .where((s) => s.song != null && normalizeForSearch(mainArtistOf(s.artist)) == artistKey)
       .firstOrNull
       ?.song;
-  final topArtists =
+  final byTime =
       artists.entries
           .map(
             (e) => WrappedArtist(
@@ -243,15 +266,17 @@ WrappedStats? computeWrapped(
     totalMs: total,
     plays: ofYear.length,
     topSongs: topSongs.take(_top).toList(),
-    topArtists: topArtists.take(_top).toList(),
+    topArtists: byTime.take(_top).toList(),
     topAlbums: topAlbums.take(_top).toList(),
     busiestMonth: busiest,
     busiestMonthMs: months[busiest],
     monthMs: months.sublist(1),
+    hourMs: hours,
     recordDay: record.key,
     recordDayMs: record.value,
     songCount: songs.length,
     artistCount: artists.length,
+    artistNames: [for (final a in byTime.take(150)) a.name],
     discovered: fresh.length,
     newSongs: newSongs.take(_top).toList(),
     partial: year >= today.year,

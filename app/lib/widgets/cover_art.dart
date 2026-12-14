@@ -8,10 +8,19 @@ import '../providers.dart';
 
 /// Song cover from local storage, or a generated gradient placeholder.
 class CoverArt extends ConsumerWidget {
-  const CoverArt({super.key, required this.song, this.size = 48});
+  const CoverArt({
+    super.key,
+    required this.song,
+    this.size = 48,
+    this.filterQuality = FilterQuality.medium,
+  });
 
   final Song? song;
   final double size;
+
+  /// High for a large cover, shown at half its pixels or more: medium mixes
+  /// in a smaller copy of the picture, and softens it.
+  final FilterQuality filterQuality;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,6 +32,7 @@ class CoverArt extends ConsumerWidget {
         file,
         width: size,
         height: size,
+        filterQuality: filterQuality,
         fit: BoxFit.cover,
         gaplessPlayback: true,
         // Fade in instead of popping in while scrolling.

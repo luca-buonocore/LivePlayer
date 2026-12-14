@@ -17,6 +17,7 @@ import '../settings/settings_screen.dart';
 import 'album_actions.dart';
 import 'album_crate.dart';
 import 'album_screen.dart';
+import 'album_titles.dart';
 import 'library_logic.dart';
 import 'library_view.dart';
 import '../../core/layout.dart';
@@ -26,7 +27,7 @@ import '../../widgets/lp_icons.dart';
 import '../../widgets/lp_sheet.dart';
 
 /// The library in two tabs: the albums, as a stack of records to flip
-/// through, and the singles (songs without an album, catalog singles) as a
+/// through (in a wide window, their names by the cover), and the singles (songs without an album, catalog singles) as a
 /// list, like a playlist. Each can be sorted.
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
@@ -37,7 +38,15 @@ class LibraryScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         // The tabs are the page title (the bar below says "Libreria").
-        title: const _TitleTabs(),
+        title: isWideLayout(context) && (songs.value?.isNotEmpty ?? false)
+            ? Row(
+                children: [
+                  const _TitleTabs(),
+                  const SizedBox(width: 14),
+                  Expanded(child: _tools(ref, songs.value!)),
+                ],
+              )
+            : const _TitleTabs(),
         actions: [
           IconButton(
             tooltip: 'Importa file audio',
@@ -74,7 +83,8 @@ class LibraryScreen extends ConsumerWidget {
     ),
   );
 
-  Widget _records(BuildContext context, WidgetRef ref, List<Song> songs) {
+  /// How much there is, its order, and the buttons to play it all.
+  Widget _tools(WidgetRef ref, List<Song> songs) {
     final view = ref.watch(libraryViewProvider);
     final viewCtl = ref.read(libraryViewProvider.notifier);
     final parts = LibraryParts(songs);
@@ -116,25 +126,39 @@ class LibraryScreen extends ConsumerWidget {
             onSelected: viewCtl.setAlbumSort,
           );
 
+    return _PlayAllBar(
+      summary: singlesTab
+          ? (singles.length == 1 ? '1 singolo' : '${singles.length} singoli')
+          : [
+              albums.length == 1 ? '1 album' : '${albums.length} album',
+              songs.length == 1 ? '1 brano' : '${songs.length} brani',
+            ].join(' · '),
+      sort: sortMenu,
+      onPlay: ordered.isEmpty ? null : () => player.playSongs(ordered, shuffle: false),
+      onShuffle: ordered.isEmpty
+          ? null
+          : () => player.playSongs(
+              ordered,
+              startIndex: DateTime.now().microsecond % ordered.length,
+              shuffle: true,
+            ),
+    );
+  }
+
+  Widget _records(BuildContext context, WidgetRef ref, List<Song> songs) {
+    final view = ref.watch(libraryViewProvider);
+    final parts = LibraryParts(songs);
+    final player = ref.read(playerControllerProvider.notifier);
+    final singlesTab = view.tab == LibraryTab.singles;
+    final albums = sortAlbums(parts.albums, view.albumSort);
+    final singles = sortSongs(parts.singles, view.singleSort);
+    void open(AlbumGroup album) =>
+        Navigator.of(context).push(albumRoute(AlbumScreen(albumKey: album.key)));
+
     return Column(
       children: [
-        _PlayAllBar(
-          summary: singlesTab
-              ? (singles.length == 1 ? '1 singolo' : '${singles.length} singoli')
-              : [
-                  albums.length == 1 ? '1 album' : '${albums.length} album',
-                  songs.length == 1 ? '1 brano' : '${songs.length} brani',
-                ].join(' · '),
-          sort: sortMenu,
-          onPlay: ordered.isEmpty ? null : () => player.playSongs(ordered, shuffle: false),
-          onShuffle: ordered.isEmpty
-              ? null
-              : () => player.playSongs(
-                  ordered,
-                  startIndex: DateTime.now().microsecond % ordered.length,
-                  shuffle: true,
-                ),
-        ),
+        // In a wide window they are up in the app bar.
+        if (!isWideLayout(context)) _tools(ref, songs),
         Expanded(
           child: singlesTab
               ? (singles.isEmpty
@@ -164,16 +188,44 @@ class LibraryScreen extends ConsumerWidget {
                   title: 'Nessun album',
                   body: 'Gli album scaricati finiscono qui.',
                 )
-              : AlbumCrate(
-                  // A new order starts the crate again from the front.
+              // A new order starts again from the first one.
+              : AlbumTitles.fits(context)
+              ? AlbumTitles(
                   key: ValueKey(view.albumSort),
                   albums: albums,
-                  onOpen: (album) =>
-                      Navigator.of(context).push(albumRoute(AlbumScreen(albumKey: album.key))),
+                  onOpen: open,
+                  onActions: (album) => showAlbumActions(context, ref, album),
+                  playButton: _PlayAlbum.new,
+                )
+              : AlbumCrate(
+                  key: ValueKey(view.albumSort),
+                  albums: albums,
+                  onOpen: open,
                   onActions: (album) => showAlbumActions(context, ref, album),
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Plays the album in front, or stops it when it is the one playing.
+class _PlayAlbum extends ConsumerWidget {
+  const _PlayAlbum(this.album);
+
+  final AlbumGroup album;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final player = ref.read(playerControllerProvider.notifier);
+    final current = ref.watch(playerControllerProvider.select((q) => q.current?.item.id));
+    final mine = album.songs.any((s) => s.id == current);
+    final playing = mine && (ref.watch(playerStateProvider).value?.playing ?? false);
+    return IconButton(
+      tooltip: playing ? 'Pausa' : 'Riproduci album',
+      iconSize: 48,
+      icon: LpIcon(playing ? LpGlyph.pause : LpGlyph.play),
+      onPressed: () => mine ? player.togglePlay() : player.playSongs(album.songs, shuffle: false),
     );
   }
 }
@@ -273,7 +325,15 @@ class _SortButton<T> extends StatelessWidget {
             children: [
               const Icon(Icons.swap_vert_outlined, size: 18),
               const SizedBox(width: 6),
-              Text(current.short, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(
+                current.short,
+                style: const TextStyle(
+                  fontFamily: LpFonts.body,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0,
+                ),
+              ),
             ],
           ),
         ),
@@ -367,19 +427,30 @@ class _PlayAllBar extends StatelessWidget {
       summary,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(color: LpColors.textSecondary),
+      style: const TextStyle(
+        fontFamily: LpFonts.body,
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0,
+        color: LpColors.textSecondary,
+      ),
     );
     // In a wide window the order sits by the count, not across the screen.
     final wide = isWideLayout(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: wide ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
         children: [
           if (wide) ...[
-            Flexible(child: count),
-            const SizedBox(width: 16),
-            sort,
-            const Spacer(),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(child: count),
+                  const SizedBox(width: 16),
+                  sort,
+                ],
+              ),
+            ),
           ] else ...[
             Expanded(child: count),
             sort,
@@ -391,7 +462,7 @@ class _PlayAllBar extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Riproduci tutto',
-            iconSize: 48,
+            iconSize: wide ? null : 48,
             icon: const LpIcon(LpGlyph.play),
             onPressed: onPlay,
           ),

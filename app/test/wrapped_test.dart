@@ -143,6 +143,24 @@ void main() {
       expect(w.partial, isFalse);
     });
 
+    test('the hours of the day, and the names of the artists', () {
+      final old = song(4, '883 - Come mai', 'Warner Music Italy');
+      final w = computeWrapped(
+        [
+          p(1, rich, DateTime(2026, 5, 2, 13, 10), 4),
+          p(2, cenere, DateTime(2026, 5, 3, 13, 50), 3),
+          p(3, old, DateTime(2026, 5, 3, 0, 5), 2),
+        ],
+        2026,
+        library: [cenere, rich, old],
+      )!;
+      expect(w.hourMs, hasLength(24));
+      expect(w.hourMs[13], 7 * 60000);
+      expect(w.hourMs[0], 2 * 60000);
+      // The label that uploaded the song is not its artist.
+      expect(w.artistNames, ['Drake', 'Lazza', '883']);
+    });
+
     test('a deleted song still counts, by its name', () {
       final gone = Play(
         synced: false,

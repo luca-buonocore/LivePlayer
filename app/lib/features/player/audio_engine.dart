@@ -96,16 +96,7 @@ class MediaKitEngine implements AudioEngine {
       }),
     ];
     unawaited(_watchAudioSession());
-    // The peak protection is on from the start, even if the user never
-    // touches the equalizer.
-    unawaited(setEqualizer(const EqSettings()));
   }
-
-  /// The mpv properties applied for [eq]: no positive gain (the volume is
-  /// never raised above 0 dB, 'af' has no gain filter) and the peak limiter
-  /// always last in 'af', also when flat.
-  @visibleForTesting
-  static Map<String, String> mpvProperties(EqSettings eq) => {'af': eq.mpvFilter};
 
   final Player _player;
   late final List<StreamSubscription<Object?>> _subscriptions;
@@ -236,9 +227,8 @@ class MediaKitEngine implements AudioEngine {
     final native = _player.platform;
     if (native is! NativePlayer) return;
     try {
-      for (final entry in mpvProperties(eq).entries) {
-        await native.setProperty(entry.key, entry.value);
-      }
+      // The volume stays where it is: turning a band up makes it louder.
+      await native.setProperty('af', eq.mpvFilter);
     } catch (e) {
       debugPrint('Equalizer not applied: $e');
     }

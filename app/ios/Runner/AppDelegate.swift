@@ -1,6 +1,9 @@
 import AppIntents
+import BackgroundTasks
 import Flutter
+import Security
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -8,6 +11,7 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    ReleaseChecker.shared.start()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -16,6 +20,166 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LivePlayerSiri") {
       SiriBridge.shared.attach(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LivePlayerReleases") {
+      ReleaseChecker.shared.attach(messenger: registrar.messenger())
+    }
+  }
+}
+
+// MARK: - New releases
+//
+// The favourite artists' new singles and albums. While the app is open the
+// Dart side asks the server (lib/features/releases/releases.dart); while it
+// is closed iOS wakes it up now and then (BGAppRefreshTask, when iOS likes)
+// and this asks. The notifications are local ones: no push, so a free Apple
+// ID is enough. The question itself ("Vuoi scaricarlo?") is in the app.
+
+final class ReleaseChecker {
+  static let shared = ReleaseChecker()
+
+  private static let taskId = "com.luca.liveplayer.releases"
+  private static let notifiedKey = "releases.notified"
+  private static let serverKey = "releases.server"
+  private static let accountKey = "releases.account"
+
+  private struct Release: Decodable {
+    let albumId: String
+    let name: String
+    let artist: String
+    let recordType: String?
+
+    var kind: String {
+      switch recordType {
+      case "single": return "Singolo"
+      case "ep": return "EP"
+      default: return "Album"
+      }
+    }
+  }
+
+  /// Before the app has finished launching, as iOS wants.
+  func start() {
+    BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.taskId, using: .main) { task in
+      self.schedule()
+      let check = self.check { ok in task.setTaskCompleted(success: ok) }
+      task.expirationHandler = { check?.cancel() }
+    }
+    NotificationCenter.default.addObserver(
+      forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+    ) { _ in self.schedule() }
+  }
+
+  func attach(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "liveplayer/releases", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      let arguments = call.arguments as? [String: Any] ?? [:]
+      switch call.method {
+      case "configure":
+        let defaults = UserDefaults.standard
+        defaults.set(arguments["server"] as? String, forKey: Self.serverKey)
+        defaults.set(arguments["account"] as? String, forKey: Self.accountKey)
+        ServerKey.save(arguments["key"] as? String ?? "")
+        result(nil)
+      case "askPermission":
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) {
+          _, _ in
+          DispatchQueue.main.async { result(nil) }
+        }
+      case "update":
+        if let json = arguments["releases"] as? String, let data = json.data(using: .utf8),
+          let releases = try? JSONDecoder().decode([Release].self, from: data)
+        {
+          self?.notify(releases, quiet: arguments["quiet"] as? Bool ?? false)
+        }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func schedule() {
+    guard !(UserDefaults.standard.string(forKey: Self.serverKey) ?? "").isEmpty else { return }
+    let request = BGAppRefreshTaskRequest(identifier: Self.taskId)
+    request.earliestBeginDate = Date(timeIntervalSinceNow: 3 * 3600)
+    try? BGTaskScheduler.shared.submit(request)
+  }
+
+  private func check(done: @escaping (Bool) -> Void) -> URLSessionTask? {
+    let defaults = UserDefaults.standard
+    guard let server = defaults.string(forKey: Self.serverKey), !server.isEmpty,
+      let account = defaults.string(forKey: Self.accountKey),
+      let key = ServerKey.load(),
+      let url = URL(string: server + "/favorites/releases")
+    else {
+      done(false)
+      return nil
+    }
+    var request = URLRequest(url: url, timeoutInterval: 25)
+    request.setValue(key, forHTTPHeaderField: "X-Api-Key")
+    request.setValue(account, forHTTPHeaderField: "X-LP-Account")
+    let task = URLSession.shared.dataTask(with: request) { data, response, _ in
+      let releases = data.flatMap { try? JSONDecoder().decode([Release].self, from: $0) }
+      DispatchQueue.main.async {
+        guard (response as? HTTPURLResponse)?.statusCode == 200, let releases else {
+          done(false)
+          return
+        }
+        self.notify(releases, quiet: false)
+        done(true)
+      }
+    }
+    task.resume()
+    return task
+  }
+
+  /// Each release once; `quiet`: the user is looking at the app.
+  private func notify(_ releases: [Release], quiet: Bool) {
+    let defaults = UserDefaults.standard
+    var known = defaults.stringArray(forKey: Self.notifiedKey) ?? []
+    for release in releases where !known.contains(release.albumId) {
+      known.append(release.albumId)
+      if quiet { continue }
+      let content = UNMutableNotificationContent()
+      content.title = release.artist
+      content.body = "\(release.kind) appena uscito: \(release.name). Vuoi scaricarlo?"
+      content.sound = .default
+      UNUserNotificationCenter.current().add(
+        UNNotificationRequest(
+          identifier: "release-\(release.albumId)", content: content, trigger: nil))
+    }
+    defaults.set(Array(known.suffix(500)), forKey: Self.notifiedKey)
+  }
+}
+
+/// The server's key for the check in the background, in the Keychain: also
+/// readable with the phone locked (after the first unlock), as that is when
+/// iOS runs it.
+private enum ServerKey {
+  private static let query: [String: Any] = [
+    kSecClass as String: kSecClassGenericPassword,
+    kSecAttrService as String: "liveplayer.releases",
+    kSecAttrAccount as String: "server-key",
+  ]
+
+  static func save(_ key: String) {
+    if key == load() { return }
+    SecItemDelete(query as CFDictionary)
+    if key.isEmpty { return }
+    var item = query
+    item[kSecValueData as String] = Data(key.utf8)
+    item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    SecItemAdd(item as CFDictionary, nil)
+  }
+
+  static func load() -> String? {
+    var wanted = query
+    wanted[kSecReturnData as String] = true
+    var found: CFTypeRef?
+    guard SecItemCopyMatching(wanted as CFDictionary, &found) == errSecSuccess,
+      let data = found as? Data
+    else { return nil }
+    return String(data: data, encoding: .utf8)
   }
 }
 

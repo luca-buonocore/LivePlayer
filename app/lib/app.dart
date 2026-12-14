@@ -18,6 +18,8 @@ import 'features/player/mini_player.dart';
 import 'features/player/player_controller.dart';
 import 'features/player/windows_media.dart';
 import 'features/playlists/playlists_screen.dart';
+import 'features/releases/release_prompt.dart';
+import 'features/releases/releases.dart';
 import 'features/search/search_screen.dart';
 import 'features/siri/siri_bridge.dart';
 import 'features/sync/sync_engine.dart';
@@ -173,6 +175,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       // The download queue of the last launch goes on.
       ref.listen(downloadManagerProvider, (_, _) {});
       ref.listen(localServerProvider, (_, _) {});
+      ref.listen(newReleasesProvider, (_, _) {});
     }
 
     final wide = isWideLayout(context);
@@ -188,7 +191,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ],
     );
 
-    return PopScope(
+    final shell = PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
@@ -243,6 +246,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               ),
             ),
     );
+    return ReleasePrompt(child: shell);
   }
 
   void _select(int i) {

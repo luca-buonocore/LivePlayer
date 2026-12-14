@@ -55,6 +55,39 @@ class FakeLpApi implements LpApi {
   @override
   Future<TrackMetadata> metadata(String videoId) async => meta(videoId);
 
+  Map<String, String> replacements = {};
+
+  @override
+  Future<Map<String, String>> audioReplacements() async => replacements;
+
+  /// The favourites of every account, what they released, and the answers.
+  final favorites = <ArtistSummary>[];
+  List<AlbumSummary> releases = const [];
+  final answered = <String>[];
+
+  @override
+  Future<List<ArtistSummary>> favoriteArtists(String account) async => [...favorites];
+
+  @override
+  Future<void> setFavoriteArtist(
+    String account,
+    ArtistSummary artist, {
+    required bool favorite,
+  }) async {
+    if (serverDown) throw const ApiException(ApiErrorKind.unreachable, 'off');
+    favorites.removeWhere((a) => a.artistId == artist.artistId);
+    if (favorite) favorites.add(artist);
+  }
+
+  @override
+  Future<List<AlbumSummary>> newReleases(String account) async => [
+    for (final r in releases)
+      if (!answered.contains(r.albumId)) r,
+  ];
+
+  @override
+  Future<void> answerRelease(String account, String albumId) async => answered.add(albumId);
+
   @override
   Future<List<AlbumSummary>> searchAlbums(String query, {int limit = 8}) async {
     if (catalogError != null) throw catalogError!;

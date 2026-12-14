@@ -12,6 +12,8 @@ import '../server/this_pc_section.dart';
 import '../sync/account_section.dart';
 import '../library/album_check_screen.dart';
 import 'settings.dart';
+import '../releases/favorite_artists_screen.dart';
+import '../../widgets/lp_icons.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -238,6 +240,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 28),
             const _Header('Libreria'),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const LpIcon(LpGlyph.liked),
+              title: const Text('Artisti preferiti'),
+              subtitle: const Text('Avvisi quando esce un singolo o un album'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const FavoriteArtistsScreen())),
+            ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.fact_check_outlined),

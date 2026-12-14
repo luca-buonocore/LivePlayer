@@ -18,6 +18,7 @@ import 'features/player/audio_handler.dart';
 import 'features/player/hot_restart_fix.dart';
 import 'features/player/player_controller.dart';
 import 'features/queue/queue_persistence.dart';
+import 'features/releases/release_notifier.dart';
 import 'features/settings/settings.dart';
 import 'features/sync/sync_engine.dart';
 import 'features/wrapped/wrapped_music.dart';
@@ -85,6 +86,7 @@ Future<void> main() async {
         wrappedEngineProvider.overrideWithValue(MediaKitEngine.new),
         audioHandlerProvider.overrideWithValue(handler),
         syncAutoStartProvider.overrideWithValue(true),
+        releaseNotifierProvider.overrideWith(systemReleaseNotifier),
         syncMirrorStoreProvider.overrideWithValue(
           SyncMirrorStore(File('${paths.root.path}${Platform.pathSeparator}sync.json')),
         ),

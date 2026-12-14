@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show debugPrint;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_paths.dart';
 import '../../data/db/database.dart';
@@ -180,9 +181,60 @@ class AudioRepair {
   }
 }
 
+/// Downloads again the songs whose audio was the wrong version (the
+/// "clean" one, with the words cut out): the server has the list of which
+/// video to take instead. Same song and same file name, so playlists, likes
+/// and listens are untouched. Each device does it once per replacement.
+class AudioReplacer {
+  AudioReplacer({required this.api, required this.paths, required this.prefs, this.skip});
+
+  final LpApi api;
+  final AppPaths paths;
+  final SharedPreferences prefs;
+
+  /// Not now: the song being played (its file is open).
+  final bool Function(Song song)? skip;
+
+  static const _prefix = 'audio_replaced_';
+
+  Future<void> run(List<Song> songs) async {
+    final Map<String, String> wanted;
+    try {
+      wanted = await api.audioReplacements();
+    } on ApiException catch (e) {
+      debugPrint('Audio replacements not known: $e'); // off, or an old server
+      return;
+    }
+    for (final song in songs) {
+      final id = song.youtubeId;
+      final video = wanted[id];
+      if (video == null || prefs.getString('$_prefix$id') == video) continue;
+      if (skip?.call(song) ?? false) continue;
+      final file = File(paths.absolute(song.filePath));
+      final part = File('${file.path}.replace');
+      try {
+        final audio = await api.downloadAudio(video, part);
+        if (!file.path.toLowerCase().endsWith('.${audio.extension}')) {
+          throw StateError('another format: ${audio.extension}');
+        }
+        await part.rename(file.path);
+        await prefs.setString('$_prefix$id', video);
+        debugPrint('Audio replaced: ${song.title}');
+      } on Object catch (e) {
+        await AudioRepair._delete(part);
+        debugPrint('Audio of ${song.title} not replaced: $e');
+        if (e is ApiException &&
+            (e.kind == ApiErrorKind.unreachable || e.kind == ApiErrorKind.rateLimited)) {
+          return; // the others next time
+        }
+      }
+    }
+  }
+}
+
 /// Runs [AudioRepair] a few seconds after start and when the app comes back
 /// to the foreground: the fragmented files until none is left, the missing
-/// ones every time.
+/// ones every time. Then [AudioReplacer].
 final audioRepairProvider = Provider<void>((ref) {
   var running = false;
   var done = false;
@@ -203,6 +255,14 @@ final audioRepairProvider = Provider<void>((ref) {
         missing: ref.read(missingAudioProvider),
       ).run(songs, onlyMissing: done);
       done = done || left == 0;
+      if (!ref.mounted) return;
+      await AudioReplacer(
+        api: api,
+        paths: ref.read(appPathsProvider),
+        prefs: await SharedPreferences.getInstance(),
+        // Asked song by song: another one may be playing by then.
+        skip: (s) => !ref.mounted || s.id == ref.read(playerControllerProvider).current?.item.id,
+      ).run(songs);
     } finally {
       running = false;
     }

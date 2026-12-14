@@ -15,6 +15,7 @@ import '../library/album_actions.dart';
 import '../library/album_screen.dart';
 import '../library/library_logic.dart';
 import '../player/player_controller.dart';
+import '../releases/favorite_artists_screen.dart';
 import '../settings/settings.dart';
 import 'remote_album_screen.dart';
 import 'search_logic.dart';
@@ -116,7 +117,13 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
     final picture = ArtistPicture(name: widget.name, size: 160, fallback: fallback);
 
     return Scaffold(
-      appBar: AppBar(actions: const [DownloadsButton(), SizedBox(width: 4)]),
+      appBar: AppBar(
+        actions: [
+          FavoriteArtistButton(name: widget.name, artist: _artist),
+          const DownloadsButton(),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: ReadableWidth(
         maxWidth: 1100,
         child: ListView(

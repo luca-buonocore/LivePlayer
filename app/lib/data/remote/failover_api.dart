@@ -102,9 +102,26 @@ class FailoverLpApi implements LpApi {
   }) => _any((a) => a.downloadAudio(videoId, target, onProgress: onProgress));
 
   @override
+  Future<Map<String, String>> audioReplacements() => primary.audioReplacements();
+
+  @override
   Future<void> downloadImage(String url, File target) => _any((a) => a.downloadImage(url, target));
 
-  // The library of the account: on the first server only.
+  // The library of the account and its favourites: on the first server only.
+
+  @override
+  Future<List<ArtistSummary>> favoriteArtists(String account) => primary.favoriteArtists(account);
+
+  @override
+  Future<void> setFavoriteArtist(String account, ArtistSummary artist, {required bool favorite}) =>
+      primary.setFavoriteArtist(account, artist, favorite: favorite);
+
+  @override
+  Future<List<AlbumSummary>> newReleases(String account) => primary.newReleases(account);
+
+  @override
+  Future<void> answerRelease(String account, String albumId) =>
+      primary.answerRelease(account, albumId);
 
   @override
   Future<Map<String, Object?>> sync(Map<String, Object?> body) => primary.sync(body);
