@@ -79,6 +79,7 @@ Glifi, nel riquadro 120×120 (`c` = colore chiaro del prodotto):
 - Monolinea, arrotondate, griglia 24×24, tratto 2.2.
 - Mai piene, mai a due colori.
 - Attive nel colore pieno del prodotto, inattive in `#6E6E6E`.
+- **Eccezione LivePlayer:** tiene le icone Material *outlined* già in uso, attive in `#F5F5F5` e inattive in `#AAAAAA`, senza il rosso. Non vanno sostituite né ricolorate.
 
 ## 5. Colore
 
@@ -194,7 +195,7 @@ Eccezione: **Notes** (prima "Wrapped"), il racconto annuale di LivePlayer. È co
 2. Si capisce di che app è dal colore, senza leggere il nome?
 3. C'è un solo colore di prodotto, e il resto è neutro?
 4. Font solo Manrope (LivePlayer: più Syne, Space Mono, Anton)?
-5. Icone monolinea e arrotondate?
+5. Icone monolinea e arrotondate (LivePlayer: le sue Material outlined)?
 6. Testi: prima il fatto, poi l'azione, senza "io", esclamativi ed emoji?
 7. Se parla un personaggio, si riconosce in tre righe?
 8. Niente pallino rosso che pulsa, niente "LIVE" in maiuscolo, niente scintille da AI?
