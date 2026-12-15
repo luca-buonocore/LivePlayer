@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live — Fase 4 · Tono di voce</title>
+<meta name="claude:search" content="Proposta di tono di voce per l'ecosistema di app Live: testi delle app asciutti e neutri con un confronto prima e dopo sui testi di LivePlayer, tre registri per l'assistente Jarvis, una conversazione di esempio tra gli agenti Mira, Otto e Vera, e un selettore di intensità per i promemoria di LiveFitness, da gentile a passivo-aggressivo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--ink:light-dark(#141414,#efece6);--mute:light-dark(#6b6862,#a39f97);--line:light-dark(#d9d5cd,#2e2d2a);--card:light-dark(#fff,#1c1c1b);--soft:light-dark(#f7f6f3,#232322)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+  main{max-width:1120px;margin:0 auto;padding:44px 20px 96px}
+  .kicker{font-size:14px;color:var(--mute)}
+  h1{font-size:42px;line-height:1.05;margin:6px 0 12px;letter-spacing:-.02em;font-weight:800}
+  h2{font-size:28px;line-height:1.15;margin:60px 0 8px;font-weight:800}
+  h2+.ul{display:block;width:48px;height:6px;border-radius:3px;background:var(--ink);margin-bottom:16px}
+  h3{margin:0 0 6px;font-size:18px}
+  p{max-width:760px}
+  .sub{color:var(--mute);font-size:14px}
+  code,.mono{font-family:'Space Mono',monospace;font-size:13px}
+  button{font:inherit;color:inherit}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .flag{display:inline-block;font-size:12px;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 7px;margin-bottom:8px}
+  .rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:16px 0}
+  .rule div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px}
+  .rule b{display:block;margin-bottom:2px}
+  .big{background:var(--ink);color:var(--bg);border-radius:16px;padding:26px 28px;font-size:22px;font-weight:800;line-height:1.3}
+  .big span{display:block;font-size:16px;font-weight:500;opacity:.8;margin-top:8px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .tab{border:1px solid var(--ink);background:transparent;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:44px}
+  .tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+  .tab:focus-visible{outline:2px solid #2346D6;outline-offset:2px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+  th{font-size:13px;color:var(--mute);font-weight:700;background:var(--soft)}
+  tr:last-child td{border-bottom:0}
+  td.old{color:var(--mute)}
+  .why{font-size:13px;color:var(--mute)}
+  @media(max-width:640px){table,thead,tbody,tr,td{display:block}thead{display:none}tr{border-bottom:1px solid var(--line);padding:8px 0}td{border:0;padding:4px 14px}td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}}
+  .jv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  @media(max-width:760px){.jv{grid-template-columns:minmax(0,1fr)}}
+  .sit{font-size:13px;color:var(--mute);margin:12px 0 4px}
+  .say{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px}
+  .verdict{margin-top:14px;font-size:15px;border-left:5px solid var(--ink);padding:4px 0 4px 14px;border-radius:2px}
+  .thread{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px}
+  .msg{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px}
+  .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+  .msg b{font-size:15px}.msg .r{font-size:13px;color:var(--mute);margin-left:6px}
+  .msg p{margin:2px 0 0;font-size:15px}
+  .commit{font-family:'Space Mono',monospace;font-size:13px;background:#0E0E0E;color:#d6d6d6;border-radius:10px;padding:10px 12px}
+  .people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  @media(max-width:760px){.people{grid-template-columns:minmax(0,1fr)}}
+  .people div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px}
+  .dial{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+  @media(max-width:860px){.dial{grid-template-columns:minmax(0,1fr)}}
+  .lock{background:linear-gradient(170deg,#3a4a3f,#101512);border-radius:36px;border:8px solid #0d0d0d;padding:26px 14px 30px;color:#fff}
+  .lock .time{text-align:center;font-size:52px;font-weight:300;line-height:1}
+  .lock .date{text-align:center;font-size:14px;opacity:.75;margin:6px 0 18px}
+  .nt{background:rgba(255,255,255,.16);border-radius:18px;padding:10px 12px;margin:8px 0;display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;font-size:14px;line-height:1.35}
+  .nt svg{width:38px;height:38px}
+  .nt .h{display:flex;justify-content:space-between;font-size:12px;opacity:.75;font-weight:700}
+  .nt .h span{font-weight:400}
+  .meter{display:flex;gap:6px;margin:8px 0 14px}
+  .meter i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+  .meter i.on{background:#0F8A4F}
+  .lim li{margin:6px 0}
+  .mascots{margin:16px 0}
+  @media(max-width:860px){.mascots{grid-template-columns:minmax(0,1fr)}}
+  .masc{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;text-align:left;display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}
+  @media(max-width:760px){.masc{grid-template-columns:minmax(0,1fr)}}
+  .masc[aria-pressed=true]{border-color:#0F8A4F}
+  .masc .hero svg{width:230px;height:230px;display:block;margin:0 auto}
+  .masc .ex{display:flex;justify-content:space-between;gap:6px}
+  .masc .ex div{display:grid;justify-items:center;font-size:12px;color:var(--mute)}
+  .masc .ex svg{width:96px;height:96px}
+  .masc:focus-visible{outline:2px solid #0F8A4F;outline-offset:2px}
+  .q{border:1px dashed var(--ink);border-radius:14px;padding:18px 20px;background:var(--card)}
+  .q ol{margin:8px 0 0;padding-left:20px}.q li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Live · Fase 4 di 5 · Tono di voce</div>
+  <h1>Come parla Live</h1>
+  <p>Mi hai dato tre risposte che, messe insieme, disegnano un sistema chiaro: app asciutte, un Jarvis impeccabile e formale, una LiveFitness che ti punzecchia come Duolingo. Qui sotto le trasformo in regole ed esempi concreti.</p>
+
+  <h2>Due tensioni, risolte</h2><span class="ul"></span>
+  <div class="grid g2">
+    <div class="card"><span class="flag">Tensione 1</span><h3>“Asciutte” contro la voce attuale di LivePlayer</h3><p>Oggi LivePlayer è “un po' poetico”: <i>La tua libreria è silenziosa</i>, <i>Questa playlist aspetta i suoi brani</i>. Se le app devono essere asciutte, quelle frasi cambiano. Ti mostro sotto il prima e il dopo, così vedi cosa guadagni in chiarezza e cosa perdi in calore. Io la penso così: asciutte va bene, ma senza diventare un manuale d'istruzioni.</p></div>
+    <div class="card"><span class="flag">Tensione 2</span><h3>Passivo-aggressivo contro “niente sensi di colpa”</h3><p>In fase 1 abbiamo scritto che Live <i>non</i> è un coach che ti fa sentire in colpa, e il tono alla Duolingo va proprio lì. La mia soluzione: l'intensità la sceglie l'utente (è la promessa “Own the way you live”). Si va da “gentile” a “Duolingo vero”, che ti fa sentire in colpa apposta. Per te sarà al massimo; per un utente pubblico parte da “secco”, e il livello massimo si attiva solo a richiesta. Un solo limite non si tocca mai: il corpo.</p></div>
+  </div>
+
+  <h2>La regola che tiene insieme tutto</h2><span class="ul"></span>
+  <div class="big">La personalità sta nei personaggi, non nelle app.<span>Le app sono asciutte, neutre e non dicono mai “io”. Chi ha un nome (Jarvis e la crew dentro LiveBot, la mascotte di LiveFitness) ha anche una voce. Così sai sempre chi ti sta parlando.</span></div>
+
+  <h2>1 · Le app: asciutte e neutre</h2><span class="ul"></span>
+  <div class="rule">
+    <div><b>Il fatto, poi l'azione</b>Prima cosa è successo, poi cosa puoi fare. Mai il contrario.</div>
+    <div><b>Niente “io”</b>“Nuovo tentativo tra poco”, non “riprovo tra poco”. L'io è dei personaggi.</div>
+    <div><b>Bottoni con un verbo</b>“Riprova”, “Crea scheda”, “Importa”. Mai “OK” se si può dire cosa succede.</div>
+    <div><b>Niente esclamativi né emoji</b>In nessuna app. Il tono lo dà la chiarezza, non la punteggiatura.</div>
+    <div><b>Numeri in cifre</b>“3 brani”, “45 min”. Si leggono prima.</div>
+    <div><b>Una parola per ogni cosa</b>Se è “coda”, è sempre “alla coda”. Se è “non valida”, non diventa “sbagliata” altrove.</div>
+  </div>
+  <h3 style="margin-top:20px">LivePlayer, prima e dopo</h3>
+  <p class="sub">Testi presi dal codice di LivePlayer (<code>app/lib/core/strings.dart</code> e le schermate).</p>
+  <table><thead><tr><th>Oggi</th><th>Proposta</th><th>Perché</th></tr></thead><tbody id="lp"></tbody></table>
+
+  <h3 style="margin-top:24px">LiveBot e LiveFitness, stessa regola</h3>
+  <div class="grid g3" id="others"></div>
+
+  <h2>2 · Jarvis: impeccabile e un po' formale</h2><span class="ul"></span>
+  <p>“Formale” in italiano può voler dire tre cose molto diverse. Stesse quattro situazioni, tre registri.</p>
+  <div class="tabs" role="tablist" id="jtabs"></div>
+  <div class="card"><div class="jv" id="jv"></div><div class="verdict" id="jverdict"></div></div>
+  <div class="card" style="margin-top:16px">
+    <h3>Regole di Jarvis, il maggiordomo</h3>
+    <ul class="lim">
+      <li><b>Dà del Lei.</b> “Signore” al massimo una volta per conversazione, di solito nel saluto. Ripetuto a ogni frase diventa una parodia.</li>
+      <li><b>Una formula di cortesia per frase, non di più.</b> “Mi permetto di proporre…” va bene; “Le porgo le mie più sentite scuse” no.</li>
+      <li><b>Propone, non chiede a vuoto:</b> “Propongo domani alle 11. Procedo?”</li>
+      <li><b>Si scusa una volta sola</b>, e insieme alla soluzione.</li>
+      <li><b>Conferme brevissime:</b> “Provvedo.” “Fatto.” “Inviata.”</li>
+      <li><b>Ironia per understatement</b>, all'inglese: è il suo tratto migliore. “La riunione delle 9 è stata spostata per la terza volta. Mi permetto di segnarla come indicativa.”</li>
+      <li><b>Mai esclamativi, mai emoji.</b></li>
+    </ul>
+  </div>
+
+  <h2>3 · La crew: la leggi, quindi deve essere leggibile</h2><span class="ul"></span>
+  <p>Leggi le loro conversazioni, quindi ognuno deve avere una voce riconoscibile in tre righe. Proposta sulla lingua: <b>tra loro e con te in italiano</b>, così leggi senza fatica; <b>codice, commit e titoli delle PR in inglese</b>, come da prassi.</p>
+  <div class="people">
+    <div><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="av" style="background:#2346D6">M</div><b>Mira · PM</b></div>Concisa, decide. Parla per priorità e scadenze. Chiude sempre i giri e ti tiene aggiornato.</div>
+    <div><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="av" style="background:#0E0E0E">O</div><b>Otto · Engineer</b></div>Preciso, poche parole, molti numeri: file, righe, test. Dice cosa ha fatto, non cosa pensa di fare.</div>
+    <div><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="av" style="background:#0F8A4F">V</div><b>Vera · Reviewer</b></div>Diretta e onesta, mai cattiva. Cita la riga esatta, dice cosa cambiare e quando approva.</div>
+  </div>
+  <div class="thread" style="margin-top:16px" id="thread"></div>
+
+  <h2>4 · LiveFitness: quanto ti punzecchia</h2><span class="ul"></span>
+  <p>Le notifiche di LiveFitness le firma un personaggio, perché l'app da sola resta neutra. È una <b>mascotte</b>, come Duo per Duolingo, e non un bot di LiveBot: Jarvis resta dentro LiveBot. Il nome di lavoro resta <b>Bruno</b>. È l'unico in tutto l'ecosistema che può usare il <b>punto esclamativo</b>; le emoji restano a zero anche per lui. Ha due facce, come Duo: festeggia quando ti alleni e fa il dramma quando salti.</p>
+  <div class="mascots" id="mascots"></div>
+  <div class="verdict" style="margin-bottom:24px"><b>Ridisegnato.</b> Ho tolto i contorni neri e lo stile piatto: ora ha volume, luce e ombra, e ha braccia e piedi, perché in questo genere di personaggi l'emozione la porta il corpo, non solo la faccia. Ho tenuto il kettlebell e scartato il bradipo. Se il bulldog ti piaceva, lo rifaccio nello stesso stile.</div>
+  <div class="dial">
+    <div>
+      <div class="tabs" role="tablist" id="ftabs"></div>
+      <div class="meter" id="meter"></div>
+      <div class="verdict" id="fverdict"></div>
+      <div class="card" style="margin-top:16px">
+        <h3>Limiti</h3>
+        <p class="sub" style="margin:0 0 6px">A ogni livello, anche “Duolingo vero”:</p>
+        <ul class="lim">
+          <li><b>Mai sul corpo</b>: niente peso, aspetto, calorie, “ti stai lasciando andare”. La colpa sull'abitudine motiva; quella sul corpo fa danni.</li>
+          <li><b>Si abbassa con un tocco</b>, dalla notifica stessa.</li>
+        </ul>
+        <p class="sub" style="margin:12px 0 6px">Fino a “Passivo-aggressivo”, in più:</p>
+        <ul class="lim">
+          <li><b>Prende in giro l'abitudine e sé stesso</b>, non te.</li>
+          <li><b>Al massimo una notifica al giorno.</b></li>
+          <li><b>Dopo 14 giorni di silenzio smette</b> e manda un solo messaggio gentile.</li>
+        </ul>
+        <p class="sub" style="margin:12px 0 0">“Duolingo vero” toglie questi tre: il dramma è su di te, insiste e non smette. In cambio festeggia forte ogni volta che ti alleni.</p>
+      </div>
+    </div>
+    <div class="lock"><div class="time">18:30</div><div class="date">una settimana con Bruno</div><div id="notifs"></div></div>
+  </div>
+
+  <h2>Su cosa reagire</h2><span class="ul"></span>
+  <div class="q"><ol>
+    <li>Jarvis: <b>deciso, maggiordomo</b>. Ho riscritto le sue regole perché resti misurato e non diventi una parodia.</li>
+    <li>LivePlayer asciutto: ok il “dopo” della tabella? Il Wrapped diventa <b>Notes</b> (deciso) e lo terrei come eccezione: è un giornale, cioè contenuto, non interfaccia.</li>
+    <li>Mascotte: <b>deciso, Bruno il kettlebell</b>, in stile volumetrico.</li>
+    <li>Emoji: <b>deciso, zero</b> ovunque, mascotte compresa.</li>
+  </ol></div>
+</main>
+
+<script>
+{
+const LP=[
+ ['La tua libreria è silenziosa.','Nessun brano in libreria.','Asciutto. Si perde un po’ di calore: è il prezzo della scelta.'],
+ ['Aggiungi musica…','Importa file audio o cerca online.','Dice come, non solo cosa. Niente puntini di sospensione.'],
+ ['Questa playlist aspetta i suoi brani.','Playlist vuota. Aggiungi brani dalla libreria.','Fatto, poi azione.'],
+ ['Nessuna playlist, per ora.','Nessuna playlist.','“Per ora” è un respiro, ed era la regola della fase 1. Qui lo togliamo per scelta.'],
+ ['Musica non raggiungibile.','Server non raggiungibile. Controlla la connessione.','Dice cosa non va e cosa fare.'],
+ ['YouTube ha rallentato il server: riprovo tra poco.','Troppe richieste a YouTube. Nuovo tentativo tra poco.','Niente “io”: l’app non è un personaggio.'],
+ ['Cerco i brani su YouTube…','Ricerca su YouTube…','Stessa regola.'],
+ ['Chiave API sbagliata. / Chiave API non valida.','Chiave API non valida.','Due frasi per la stessa cosa: ne resta una.'],
+ ['Aggiunto alla coda / Aggiunto in coda','Aggiunto alla coda','Idem.'],
+ ['Audio repair: the server still sends fragmented files','Il server invia ancora file audio frammentati.','Era rimasta in inglese.'],
+['LIVEPLAYER WRAPPED','LIVEPLAYER NOTES 2026','<b>Deciso: Notes.</b> “Wrapped” è di Spotify. Notes richiama le note di copertina di un vinile, il racconto del disco: qui, il racconto del tuo anno. Sempre con l’anno accanto, così non si confonde con un’app di appunti.'],
+ ['Esaurite le scorte di silenzio','Resta così.','Eccezione proposta: le Notes sono un giornale, cioè contenuto editoriale, non interfaccia.']
+];
+document.getElementById('lp').innerHTML=LP.map(([a,b,c])=>`<tr><td class="old" data-l="Oggi">${a}</td><td data-l="Proposta"><b>${b}</b></td><td class="why" data-l="Perché">${c}</td></tr>`).join('');
+const O=[
+ ['LiveFitness · stato vuoto','Nessun allenamento in programma.','Crea scheda'],
+ ['LiveFitness · conferma','Allenamento salvato: 48 min, 14 serie.','Vedi riepilogo'],
+ ['LiveFitness · errore','Allenamento non salvato. I dati restano sul telefono.','Riprova'],
+ ['LiveBot · stato vuoto','Nessun agente attivo.','Attiva Jarvis'],
+ ['LiveBot · permessi','Jarvis può leggere: Calendario, Mail.','Modifica accessi'],
+ ['LiveBot · errore','Messaggio non inviato. Connessione assente.','Riprova']
+];
+document.getElementById('others').innerHTML=O.map(([w,t,btn])=>`<div class="card"><div class="sub">${w}</div><p style="margin:6px 0 12px;font-size:16px">${t}</p><span style="display:inline-block;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;color:#fff;background:${w.startsWith('LiveFitness')?'#0F8A4F':'#2346D6'}">${btn}</span></div>`).join('');
+
+const SIT=['Buongiorno, con il programma','Due riunioni sovrapposte','Una mail non è partita','Conferma a voce'];
+const J=[
+ {t:'Maggiordomo',rec:1,v:`<b>Scelto.</b> Il maggiordomo, ma tenuto a bada: dà del Lei, dice “signore” una volta sola e usa frasi brevi. La parodia si evita con la misura, non togliendo il personaggio. Le regole sotto servono a questo.`,
+  s:['Buongiorno, signore. Oggi la attendono tre impegni: il primo alle 10, con Marco.','Alle 15 ha due riunioni sovrapposte. Mi permetto di proporre di spostare quella con Anna a domani alle 11. Procedo?','La mail a Giulia non è partita: il server di posta non risponde. Riprovo tra 5 minuti e la avviso.','Provvedo.']},
+ {t:'Lei professionale',v:`Impeccabile e serio, come un'assistente di direzione. Funziona, ma dare del Lei a chi ti gestisce la vita tutti i giorni crea distanza, e a voce suona rigido.`,
+  s:['Buongiorno. Oggi ha tre impegni, il primo alle 10 con Marco.','Alle 15 ha due riunioni sovrapposte. Sposto quella con Anna a domani alle 11?','La mail a Giulia non è partita: il server di posta non risponde. Riprovo tra 5 minuti.','Fatto.']},
+ {t:'Tu formale',v:`Era il mio consiglio. Ti dà del tu ma parla come un professionista: frasi complete, nessuno slang, propone soluzioni pronte. Formale nel registro, non nella distanza.`,
+  s:['Buongiorno. Oggi hai tre impegni: il primo è alle 10 con Marco.','Alle 15 hai due riunioni sovrapposte. Propongo di spostare quella con Anna a domani alle 11. Procedo?','La mail a Giulia non è partita: il server di posta non risponde. Ritento tra 5 minuti e ti avviso.','Fatto.']}
+];
+const jt=document.getElementById('jtabs');
+jt.innerHTML=J.map((j,i)=>`<button class="tab" role="tab" data-i="${i}">${j.t}${j.rec?' · scelto':''}</button>`).join('');
+function showJ(i){jt.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.i==i));
+  document.getElementById('jv').innerHTML=J[i].s.map((x,k)=>`<div><div class="sit">${SIT[k]}</div><div class="say">${x}</div></div>`).join('');
+  document.getElementById('jverdict').innerHTML=J[i].v;}
+jt.onclick=e=>{const t=e.target.closest('.tab');if(t)showJ(+t.dataset.i)};showJ(0);
+
+const TH=[
+ ['M','#2346D6','Mira','PM','Priorità di oggi: il salto di brano con la riproduzione casuale (#42). Otto, è tuo. Vera, review entro stasera.'],
+ ['O','#0E0E0E','Otto','Engineer','Trovato. Lo shuffle rigenera l’ordine a ogni salto. Fix in <code>queue_controller.dart</code>: 14 righe, 3 test nuovi. PR aperta.'],
+ ['V','#0F8A4F','Vera','Reviewer','Letta. Funziona, ma alla riga 88 l’indice esce dai limiti se la coda ha un solo brano. Aggiungi quel caso e approvo.'],
+ ['O','#0E0E0E','Otto','Engineer','Aggiunto, con un test. Tutto verde.'],
+ ['V','#0F8A4F','Vera','Reviewer','Approvata.'],
+ ['M','#2346D6','Mira','PM','Chiuso. Luca, è nella build di stasera.']
+];
+document.getElementById('thread').innerHTML=`<div class="sub">Canale della LivePlayer crew · oggi</div>`+TH.map(([a,c,n,r,t])=>`<div class="msg"><div class="av" style="background:${c}">${a}</div><div><b>${n}</b><span class="r">${r}</span><p>${t}</p></div></div>`).join('')+`<div class="commit">fix(queue): keep shuffle order stable across skips</div>`;
+
+const R=26.8;
+const fitIcon=`<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="${R}" fill="#161616"/><rect x="38" y="56" width="44" height="8" rx="2" fill="#34D67F"/><rect x="28" y="40" width="11" height="40" rx="4" fill="#34D67F"/><rect x="81" y="40" width="11" height="40" rx="4" fill="#34D67F"/><rect x="19" y="49" width="8" height="22" rx="3" fill="#34D67F"/><rect x="93" y="49" width="8" height="22" rx="3" fill="#34D67F"/></svg>`;
+const DAYS=['Fatto','3 di fila','Saltato','3 saltati','Ritorno'];
+const F=[
+ {t:'Gentile',lvl:1,who:'Bruno · LiveFitness',e:['felice','esulta','felice','deluso','felice'],v:`Caldo e rispettoso. Festeggia poco e non pesa mai: motiva meno, ma non stanca.`,
+  n:['Allenamento fatto. Bel lavoro.','Tre giorni di fila. Stai trovando il ritmo.','Oggi era il giorno delle gambe. Domani va benissimo.','Tre giorni di pausa. Quando vuoi, la scheda è pronta.','Bentornato. Oggi sessione corta: 25 minuti.']},
+ {t:'Secco',lvl:2,rec:1,who:'LiveFitness',v:`<b>Il default per un utente pubblico.</b> Solo fatti, nessun giudizio, nessuna festa. È la voce neutra dell’app: per questo qui la mascotte non compare.`,
+  n:['Allenamento completato: 48 min.','Serie: 3 giorni.','Allenamento di oggi: non fatto.','3 giorni senza allenamento.','Allenamento ripreso. Serie: 1.']},
+ {t:'Passivo-aggressivo',lvl:3,who:'Bruno · LiveFitness',e:['felice','esulta','deluso','offeso','felice'],v:`Ironico. Quando ti alleni è contento ma fa finta di niente; quando salti punzecchia, e prende in giro più sé stesso che te.`,
+  n:['Ti sei allenato. Lo segno, prima che cambi idea.','Tre giorni di fila. Quasi non ti riconosco.','Niente gambe, oggi. Le gambe capiranno. Forse.','Tre giorni. Il manubrio ha chiesto di te. Gli ho detto che eri molto impegnato.','Oh. Sei tu. Ti ho tenuto la panca.']},
+ {t:'Duolingo vero',lvl:4,who:'Bruno · LiveFitness',e:['esulta','esulta','deluso','offeso','esulta'],v:`<b>Il tuo livello: montagne russe.</b> Festa esagerata quando ti alleni, dramma quando salti, festa di nuovo quando torni. È lo sbalzo a funzionare, non la cattiveria. Solo a richiesta, mai di default. Il corpo non lo tocca mai.`,
+  n:['Allenamento fatto! Sei una macchina! Lo sapevo, lo sapevo!','TRE GIORNI DI FILA! Sono fierissimo di te! Domani si replica, vero? Vero?','Niente gambe, oggi. Me lo aspettavo. Speravo di sbagliarmi.','Tre giorni. Non ti scrivo più, tanto non ti interessa. Ci vediamo domani alle 18.','SEI TORNATO! Lo sapevo che tornavi! 25 minuti e facciamo pace!']}
+];
+/* ---- mascotte: volumi, niente contorni ---- */
+let UID=0;
+const DK='#0E3B24';
+function star(x,y,r){return `<path d="M${x} ${y-r} Q${x+r*.18} ${y-r*.18} ${x+r} ${y} Q${x+r*.18} ${y+r*.18} ${x} ${y+r} Q${x-r*.18} ${y+r*.18} ${x-r} ${y} Q${x-r*.18} ${y-r*.18} ${x} ${y-r} Z" fill="#FFD23F"/>`;}
+function arm(x1,y1,cx,cy,x2,y2,g){return `<path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="#1CA95C" stroke-width="17" stroke-linecap="round"/><path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="#3ED98A" stroke-width="6" stroke-linecap="round" opacity=".55" transform="translate(-2 -3)"/><circle cx="${x2}" cy="${y2}" r="11.5" fill="url(#h${g})"/><circle cx="${x2-3.5}" cy="${y2-4}" r="3.5" fill="#fff" opacity=".45"/>`;}
+function kettle(e){
+  const u=++UID, cx=100, ey=110, my=147, dx=25;
+  let defs=`<defs><radialGradient id="b${u}" cx="36%" cy="28%" r="78%"><stop offset="0" stop-color="#9BF7C6"/><stop offset=".42" stop-color="#34D67F"/><stop offset="1" stop-color="#118048"/></radialGradient><linearGradient id="k${u}" x1="0" y1="26" x2="0" y2="104" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3ED98A"/><stop offset="1" stop-color="#0F7A42"/></linearGradient><radialGradient id="h${u}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#7EF0B0"/><stop offset="1" stop-color="#18A158"/></radialGradient><radialGradient id="e${u}" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#DCEBE3"/></radialGradient>`;
+  for(const sd of [-1,1])defs+=`<clipPath id="c${u}${sd<0?'l':'r'}"><ellipse cx="${cx+sd*dx}" cy="${ey}" rx="18" ry="22"/></clipPath>`;
+  defs+=`</defs>`;
+  let back='',front='';
+  if(e==='esulta'){back=arm(52,116,30,98,30,62,u)+arm(148,116,170,98,170,62,u);front=star(20,34,9)+star(182,36,8)+star(156,14,5)+star(46,16,5);}
+  else if(e==='felice'){back=arm(46,132,30,142,32,160,u)+arm(154,120,176,112,180,86,u);}
+  else if(e==='deluso'){back=arm(46,134,38,152,44,172,u)+arm(154,134,162,152,156,172,u);}
+  else{front=arm(42,140,80,170,128,160,u)+arm(158,140,120,170,72,160,u);}
+  let s=defs+`<ellipse cx="100" cy="191" rx="52" ry="6" fill="#000" opacity=".13"/>`;
+  s+=`<path d="M64 100 C52 20 148 20 136 100" fill="none" stroke="url(#k${u})" stroke-width="21" stroke-linecap="round"/><path d="M70 74 C66 44 86 34 104 34" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".35"/>`;
+  s+=back;
+  s+=`<ellipse cx="78" cy="183" rx="17" ry="9" fill="#14904F"/><ellipse cx="122" cy="183" rx="17" ry="9" fill="#14904F"/>`;
+  s+=`<circle cx="100" cy="124" r="62" fill="url(#b${u})"/><ellipse cx="70" cy="86" rx="17" ry="9" transform="rotate(-35 70 86)" fill="#fff" opacity=".5"/><circle cx="90" cy="74" r="3.5" fill="#fff" opacity=".6"/>`;
+  s+=`<ellipse cx="62" cy="139" rx="10" ry="6" fill="#FF7E95" opacity=".45"/><ellipse cx="138" cy="139" rx="10" ry="6" fill="#FF7E95" opacity=".45"/>`;
+  for(const sd of [-1,1]){
+    const x=cx+sd*dx, cid=`c${u}${sd<0?'l':'r'}`;
+    const p={felice:[0,3],esulta:[0,-3],deluso:[-sd*2,8],offeso:[7,5]}[e];
+    s+=`<ellipse cx="${x}" cy="${ey}" rx="18" ry="22" fill="url(#e${u})"/>`;
+    s+=`<g clip-path="url(#${cid})"><circle cx="${x+p[0]}" cy="${ey+p[1]}" r="10" fill="#13261C"/><circle cx="${x+p[0]+3.5}" cy="${ey+p[1]-4}" r="3.6" fill="#fff"/><circle cx="${x+p[0]-3}" cy="${ey+p[1]+3.5}" r="1.6" fill="#fff"/>`;
+    if(e==='deluso'){const a=ey-24,i=ey-15,o=ey-3;s+=sd<0?`<path d="M${x-22} ${a} H${x+22} V${i} L${x-22} ${o} Z" fill="#1EB466"/>`:`<path d="M${x-22} ${a} H${x+22} V${o} L${x-22} ${i} Z" fill="#1EB466"/>`;}
+    if(e==='offeso')s+=`<rect x="${x-22}" y="${ey-26}" width="44" height="24" fill="#1EB466"/>`;
+    s+=`</g>`;
+    const bw={felice:[`M${x-12} ${ey-31} Q${x} ${ey-39} ${x+12} ${ey-31}`],esulta:[`M${x-12} ${ey-37} Q${x} ${ey-47} ${x+12} ${ey-37}`],
+      deluso:[sd<0?`M${x-12} ${ey-27} L${x+11} ${ey-36}`:`M${x-11} ${ey-36} L${x+12} ${ey-27}`],
+      offeso:[sd<0?`M${x-12} ${ey-31} L${x+11} ${ey-26}`:`M${x-11} ${ey-26} L${x+12} ${ey-31}`]}[e][0];
+    s+=`<path d="${bw}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  }
+  if(e==='esulta')s+=`<path d="M${cx-21} ${my-8} Q${cx} ${my+28} ${cx+21} ${my-8} Z" fill="#5A1F2B"/><path d="M${cx-11} ${my+9} Q${cx} ${my+1} ${cx+11} ${my+9} Q${cx} ${my+17} ${cx-11} ${my+9} Z" fill="#FF7A8A"/><path d="M${cx-15} ${my-7} H${cx+15} V${my-3} Q${cx} ${my} ${cx-15} ${my-3} Z" fill="#fff" opacity=".9"/>`;
+  else if(e==='felice')s+=`<path d="M${cx-14} ${my-5} Q${cx} ${my+9} ${cx+14} ${my-5}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  else if(e==='deluso')s+=`<path d="M${cx-12} ${my+5} Q${cx} ${my-5} ${cx+12} ${my+5}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  else s+=`<path d="M${cx-3} ${my-2} Q${cx+6} ${my-5} ${cx+14} ${my-3}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  return s+front;
+}
+const MASC={kettle:{n:'Bruno, il kettlebell',d:'Corpo pieno e lucido, niente contorni, occhi grandi con i riflessi, braccine e piedi per le pose. Lo stile è quello del genere (Duo, i personaggi dei giochi mobile), non una copia di Duo: forma, colore e oggetto sono nostri.',draw:kettle}};
+let sel='kettle';
+const EXP=[['esulta','esulta'],['felice','felice'],['deluso','deluso'],['offeso','offeso']];
+const mBox=document.getElementById('mascots');
+function drawMascots(){const m=MASC[sel];mBox.innerHTML=`<div class="masc" aria-pressed="true"><div class="hero"><svg viewBox="0 0 200 200">${m.draw('esulta')}</svg></div><div><b>${m.n}</b><p class="sub" style="margin:6px 0 14px">${m.d}</p><div class="ex">${EXP.map(([x,l])=>`<div><svg viewBox="0 0 200 200">${m.draw(x)}</svg>${l}</div>`).join('')}</div></div></div>`;}
+let cur=3;
+drawMascots();
+const ft=document.getElementById('ftabs');
+ft.innerHTML=F.map((f,i)=>`<button class="tab" role="tab" data-i="${i}">${f.t}${f.rec?' · default pubblico':''}</button>`).join('');
+function showF(i){cur=i;const f=F[i];ft.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.i==i));
+  document.getElementById('meter').innerHTML=[1,2,3,4].map(k=>`<i class="${k<=f.lvl?'on':''}"></i>`).join('');
+  document.getElementById('fverdict').innerHTML=f.v;
+  document.getElementById('notifs').innerHTML=f.n.map((x,k)=>`<div class="nt">${f.e?`<svg viewBox="0 0 200 200"><rect width="200" height="200" rx="44" fill="#F3F3F3"/><g transform="translate(14 16) scale(.86)">${MASC[sel].draw(f.e[k])}</g></svg>`:fitIcon}<div><div class="h">${f.who}<span>${DAYS[k]}</span></div>${x}</div></div>`).join('');}
+ft.onclick=e=>{const t=e.target.closest('.tab');if(t)showF(+t.dataset.i)};showF(3);
+}
+</script>
+</body>
+</html>

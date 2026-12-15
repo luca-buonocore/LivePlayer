@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live — Brand book</title>
+<meta name="claude:search" content="Brand book dell'ecosistema di app personali Live (LivePlayer, LiveBot, LiveFitness): strategia e claim, architettura e nomi, logo a tratto, icone delle app, colori con contrasti, tipografia Manrope, elemento grafico ricorrente, tono di voce delle app, dell'assistente Jarvis, della crew di agenti e della mascotte Bruno, con regole e esempi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Space+Mono:wght@400;700&family=Syne:wght@700&family=Anton&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--ink:light-dark(#141414,#efece6);--mute:light-dark(#6b6862,#a39f97);--line:light-dark(#d9d5cd,#2e2d2a);--card:light-dark(#fff,#1c1c1b);--soft:light-dark(#f7f6f3,#232322)}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+  main{max-width:1120px;margin:0 auto;padding:0 20px 120px}
+  .cover{min-height:78vh;display:grid;align-content:center;gap:18px;padding:60px 0 40px;border-bottom:1px solid var(--line)}
+  .cover .wm{width:min(420px,70vw)}
+  .cover .claim{font-size:clamp(30px,5vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+  .kicker{font-size:14px;color:var(--mute)}
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  nav.toc a{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:0;padding:7px 14px;font-size:14px;background:var(--card)}
+  nav.toc a:hover{border-color:var(--ink)}
+  section{padding-top:28px}
+  h2{font-size:34px;line-height:1.1;margin:56px 0 8px;font-weight:800;letter-spacing:-.02em}
+  h2 small{display:block;font-size:14px;font-weight:700;color:var(--mute);letter-spacing:0;margin-bottom:4px}
+  h2+.ul{display:block;width:48px;height:6px;border-radius:0;background:var(--ink);margin-bottom:18px}
+  h3{margin:28px 0 8px;font-size:19px}
+  p{max-width:760px}
+  .sub{color:var(--mute);font-size:14px}
+  code,.mono{font-family:'Space Mono',monospace;font-size:13px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:0;padding:20px}
+  .card h3{margin-top:0}
+  .big{background:var(--ink);color:var(--bg);border-radius:0;padding:26px 28px;font-size:22px;font-weight:800;line-height:1.3}
+  .big span{display:block;font-size:16px;font-weight:500;opacity:.8;margin-top:8px}
+  ul.clean{margin:0;padding-left:18px}ul.clean li{margin:4px 0}
+  .do,.dont{border-radius:0;padding:16px 18px;border:1px solid var(--line);background:var(--card)}
+  .do b.t{color:#0F8A4F}.dont b.t{color:#C0392B}
+  .dark{background:#121212;color:#F5F5F5;border-color:#262626}
+  .light{background:#FFFFFF;color:#0E0E0E}
+  .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+  .stage>div{border-radius:0;padding:34px;display:grid;place-items:center;border:1px solid var(--line)}
+  .stage svg{width:min(240px,100%)}
+  .dots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  @media(max-width:700px){.dots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .dots>div{background:#fff;color:#0E0E0E;border:1px solid var(--line);border-radius:0;padding:16px;display:grid;justify-items:center;gap:6px;font-size:13px}
+  .dots svg{width:110px}
+  .iconset svg{width:44px;height:44px}
+  .icons{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}
+  .icons>div{display:grid;justify-items:center;gap:6px;font-size:13px}
+  .sizes{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+  .sizes>div{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--mute)}
+  .sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px}
+  .swp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+  .chip .c2{display:grid;grid-template-columns:1fr 1fr}.chip .c2>div{height:92px;display:flex;align-items:flex-end;padding:10px 12px;font-weight:700;font-size:14px}
+  .chip{border-radius:0;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+  .chip .c{height:92px;display:flex;align-items:flex-end;padding:10px 12px;font-weight:700;font-size:14px}
+  .chip .i{padding:10px 12px;font-size:13px}
+  .chip .i b{display:block;font-size:15px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:0;overflow:hidden;font-size:15px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:13px;color:var(--mute);font-weight:700}
+  tr:last-child td{border-bottom:0}
+  .ok{color:#0F8A4F;font-weight:700}.warn{color:#B9770E;font-weight:700}
+  .tscale>div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+  .tscale .l{font-size:13px;color:var(--mute)}
+  .x{position:relative}
+  .x::after{content:'';position:absolute;inset:10px;background:linear-gradient(to top right,transparent calc(50% - 2px),#C0392B calc(50% - 2px),#C0392B calc(50% + 2px),transparent calc(50% + 2px));opacity:.85;pointer-events:none}
+  .ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+  .ba div{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .ba .h{font-size:13px;color:var(--mute);font-weight:700}
+  .ba .no{color:var(--mute);text-decoration:line-through;text-decoration-color:#C0392B}
+  .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+  .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+  .chat{background:#fff;color:#0E0E0E;border-radius:0;padding:16px;border:1px solid var(--line);display:grid;gap:10px;max-width:520px}
+  .bub{border-radius:0;padding:10px 14px;max-width:85%;font-size:15px}
+  .bub.me{justify-self:end;background:#F3F3F3}
+  .bub.j{border-left:5px solid #2346D6;background:#fff;padding-left:12px;border-radius:0;box-shadow:0 0 0 1px #E4E4E4}
+  .masc{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}
+  @media(max-width:760px){.masc{grid-template-columns:minmax(0,1fr)}}
+  .masc .hero svg{width:230px;height:230px;display:block;margin:0 auto}
+  .ex{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .ex div{display:grid;justify-items:center;font-size:12px;color:var(--mute)}
+  .ex svg{width:92px;height:92px}
+  .lvl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+  .lvl .card p{margin:6px 0 0;font-size:15px}
+  .meter{display:flex;gap:4px;margin:6px 0}.meter i{flex:1;height:6px;border-radius:0;background:var(--line)}.meter i.on{background:#0F8A4F}
+  .check{counter-reset:c;display:grid;gap:10px}
+  .check div{background:var(--card);border:1px solid var(--line);border-radius:0;padding:12px 16px 12px 52px;position:relative}
+  .check div::before{counter-increment:c;content:counter(c);position:absolute;left:14px;top:11px;width:26px;height:26px;border-radius:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:13px}
+  .note{border-left:5px solid #B9770E;background:var(--card);border-radius:0;padding:12px 16px;margin:14px 0;font-size:15px}
+  .uline{display:inline-block;height:6px;border-radius:0}
+</style>
+</head>
+<body>
+<main>
+<header class="cover">
+  <div class="kicker">Brand book · versione 1.0 · dicembre 2026</div>
+  <div id="coverwm"></div>
+  <div class="claim">Own the way you live.</div>
+  <p class="sub" style="font-size:16px;max-width:640px">Live è un ecosistema di app personali: LivePlayer, LiveBot, LiveFitness e quelle che verranno. Qui ci sono tutte le regole per farle sembrare della stessa famiglia. La versione testuale, per Claude Code, è <code>brand/BRAND.md</code> nel repo di LivePlayer.</p>
+  <nav class="toc">
+    <a href="#strategia">1 · Strategia</a><a href="#architettura">2 · Architettura</a><a href="#logo">3 · Logo</a><a href="#icone">4 · Icone</a><a href="#colore">5 · Colore</a><a href="#tipo">6 · Tipografia</a><a href="#tratto">7 · Forma e barra</a><a href="#voce">8 · Tono di voce</a><a href="#bruno">9 · Bruno</a><a href="#check">10 · È Live?</a>
+  </nav>
+</header>
+
+<section id="strategia">
+  <h2><small>1</small>Strategia</h2><span class="ul"></span>
+  <div class="big">Per chi vuole vivere come vuole e non come decide una piattaforma, Live è un ecosistema di strumenti personali fatti con cura, che lavorano per te e non per un'azienda.<span>Ogni prodotto Live ti restituisce un pezzo di vita (tempo, musica, costanza) e te lo lascia vivere al tuo ritmo.</span></div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>Pronuncia</h3><p style="margin:0"><b>“liv”</b>, il verbo vivere. Mai “laiv”, la diretta. Il claim la impone: in <i>Own the way you live</i> “live” può essere solo il verbo.</p></div>
+    <div class="card"><h3>La regola del mix</h3><p style="margin:0"><b>Autonomia</b> decide <i>cosa</i> diciamo: ogni app ti restituisce qualcosa che oggi è in mano a una piattaforma. <b>Presenza</b> decide <i>come</i>: cura, ritmo, materia. Dosaggio 65/35.</p></div>
+    <div class="card"><h3>Lingua</h3><p style="margin:0">Brand in inglese: nome, claim, nomi delle app. App localizzate in italiano e inglese. Gli agenti parlano la lingua dell'utente.</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Valori</h3><ul class="clean">
+      <li><b>Tuo.</b> Dati, scelte e regole restano tuoi.</li>
+      <li><b>Fatto con cura.</b> Come un disco stampato, non come un feed.</li>
+      <li><b>Al tuo ritmo.</b> Accelera dove ti serve tempo, rallenta dove ti serve presenza.</li></ul>
+      <h3>Personalità</h3><ul class="clean"><li>Sicura, ma non arrogante</li><li>Diretta, ma calda</li><li>Curata, ma non preziosa</li><li>Competente, ma mai tecnica</li></ul></div>
+    <div class="card"><h3>Cosa Live non è</h3><ul class="clean">
+      <li>Una piattaforma che ti trattiene</li>
+      <li>Streaming o diretta: niente pallino rosso che pulsa</li>
+      <li>Hype da AI: niente “magia”, niente scintille</li>
+      <li>Un coach che fa leva sul corpo</li>
+      <li>Una crociata contro Big Tech</li>
+      <li>Una startup tutta emoji</li>
+      <li>Nostalgia retrò: il vinile è un'idea, non un costume. Niente legno finto, niente texture anni '70.</li></ul></div>
+  </div>
+</section>
+
+<section id="architettura">
+  <h2><small>2</small>Architettura</h2><span class="ul"></span>
+  <p>Live è il marchio ombrello. Sotto ci sono app separate, ognuna con il suo nome, il suo colore e la sua icona. I personaggi (assistenti, agenti, mascotte) vivono <b>dentro</b> le app e non sono app.</p>
+  <table>
+    <tr><th>Livello</th><th>Chi</th><th>Regola</th></tr>
+    <tr><td>Masterbrand</td><td><b>Live</b></td><td>Solo il logo “live” e il claim. Compare in portfolio, siti, schermate di presentazione. Mai dentro un'app al posto del nome dell'app.</td></tr>
+    <tr><td>Prodotti</td><td><b>LivePlayer</b> · <b>LiveBot</b> · <b>LiveFitness</b></td><td>Live + una parola inglese, attaccate, entrambe maiuscole. Mai “Live Player”, “Livebot”, “LIVEFITNESS” nei testi.</td></tr>
+    <tr><td>Personaggi</td><td><b>Jarvis</b>, la crew (<b>Mira</b>, <b>Otto</b>, <b>Vera</b>), <b>Bruno</b></td><td>Nomi umani di due sillabe, iniziali diverse, niente nomi famosi. Jarvis è l'eccezione storica: se Live diventa pubblico, va rinominato.</td></tr>
+  </table>
+  <div class="grid g4" style="margin-top:16px" id="cast"></div>
+</section>
+
+<section id="logo">
+  <h2><small>3</small>Logo</h2><span class="ul"></span>
+  <p>Il logo è la parola <b>live</b>, minuscola, disegnata con un tratto spesso e <b>netto</b>: estremità tagliate dritte, la <i>v</i> chiusa in piano sulla linea di base. L'unica parte tonda è il <b>puntino della i</b>, che cambia colore a seconda del prodotto.</p>
+  <div class="stage"><div class="light" id="wmL"></div><div class="dark" id="wmD"></div></div>
+  <h3>Il puntino è il colore del prodotto</h3>
+  <p>Nel masterbrand il puntino è dello stesso colore della scritta. Dentro un'app prende il colore dell'app: è così che il logo compare in alto nelle schermate e nelle pagine di presentazione di un prodotto.</p>
+  <div class="dots" id="wmDots"></div>
+  <h3>Misure</h3>
+  <div class="grid g3">
+    <div class="card"><b>Costruzione</b><p class="sub" style="margin:4px 0 0">Riquadro 200 × 100. Tratto 13, estremità dritte, <i>v</i> piena con il fondo piatto. Puntino tondo, raggio 8,5. Usa sempre il file SVG, non riscriverlo con un font.</p></div>
+    <div class="card"><b>Spazio libero</b><p class="sub" style="margin:4px 0 0">Attorno al logo, almeno l'altezza della <i>e</i> (metà dell'altezza del logo) su ogni lato.</p></div>
+    <div class="card"><b>Dimensione minima</b><p class="sub" style="margin:4px 0 0">16 px di altezza su schermo, 6 mm in stampa. Sotto, il tratto si impasta: usa l'icona dell'app.</p></div>
+  </div>
+  <h3>Da non fare</h3>
+  <div class="grid g4" id="wmNo"></div>
+</section>
+
+<section id="icone">
+  <h2><small>4</small>Icone</h2><span class="ul"></span>
+  <p>Tutte le icone delle app seguono lo stesso modello: <b>fondo nero</b>, glifo a <b>tratto spesso</b> nella versione chiara del colore del prodotto. Sulla schermata Home si riconoscono come famiglia; il colore dice quale app è.</p>
+  <div class="card" style="border-radius:0;background:linear-gradient(170deg,#cfd8e3,#9fb0c4);border:0"><div class="icons" id="appIcons"></div></div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Costruzione</h3><ul class="clean">
+      <li>Riquadro 120 × 120, angoli 26,8 (lo stesso arrotondamento di iOS).</li>
+      <li>Fondo: sfumatura verticale da <code>#262626</code> a <code>#121212</code>.</li>
+      <li>Glifo: tratto 6 su 120, nella versione chiara del colore del prodotto. Il riquadro è l'unica forma arrotondata imposta da fuori: la maschera è di iOS.</li>
+      <li>Colore: la versione chiara del prodotto (<code>#D0574F</code>, <code>#6E8BFF</code>, <code>#34D67F</code>).</li></ul></div>
+    <div class="card"><h3>LivePlayer in piccolo</h3><p style="margin:0 0 10px">Il giradischi con il braccio vero ha dettagli fini. Sotto i 60 px si usa la versione semplificata: tratto 9, niente contrappeso, niente testina.</p><div class="sizes" id="lpSizes"></div></div>
+  </div>
+  <h3>Icone dentro le app: come LivePlayer</h3>
+  <p>Il modello è quello di LivePlayer (<code>lp_icons.dart</code>). Ogni icona è costruita sull'<b>oggetto dell'app</b>, è <b>piena</b> e ha <b>un solo dettaglio nel colore del prodotto</b>, al centro, come l'etichetta del disco. Linee sottili da 1,8 per i dettagli, parti ritagliate al posto dei contorni, griglia 24 × 24. Inattive: tutta l'icona in grigio.</p>
+  <div class="grid" id="iconSets"></div>
+  <p class="sub">Per le azioni di servizio (chiudi, aggiorna, menu, freccia) si usano le icone Material <i>outlined</i>, in colore neutro, in tutte le app.</p>
+</section>
+
+<section id="colore">
+  <h2><small>5</small>Colore</h2><span class="ul"></span>
+  <p>Bianco e nero netti, e un colore per prodotto. Ogni colore ha due versioni: <b>pieno</b>, per bottoni e superfici sulle app chiare, e <b>chiaro</b>, per i glifi delle icone e i dettagli su fondo scuro. LiveBot e LiveFitness hanno l'interfaccia chiara, LivePlayer quella scura.</p>
+  <h3>Neutri</h3><div class="sw" id="swN"></div>
+  <h3>Prodotti</h3><div class="swp" id="swP"></div>
+  <h3>Contrasti verificati</h3>
+  <table id="contrast"></table>
+  <div class="note" style="border-left-color:#0C7A45"><b>Smeraldo scuro <code>#0C7A45</code>.</b> Il bianco sul Verde Smeraldo arriva a 4,4:1, appena sotto la soglia di 4,5 per il testo normale. Per questo i bottoni di LiveFitness con testo sotto i 19 px e il testo verde su bianco usano lo Smeraldo scuro (5,4:1). Il <code>#0F8A4F</code> resta per superfici, icone e titoli grandi.</div>
+  <h3>Regole</h3>
+  <div class="grid g2">
+    <div class="do"><b class="t">Sì</b><ul class="clean"><li>Un solo colore di prodotto per schermata, il resto in neutri.</li><li>Il colore segna cosa è attivo, cosa puoi premere, cosa hai fatto.</li><li>Il verde di stato <code>#4CAF50</code> di LivePlayer resta per “completato”, non per decorare.</li></ul></div>
+    <div class="dont"><b class="t">No</b><ul class="clean"><li>Mescolare i colori di due prodotti nella stessa app.</li><li>Sfumature tra colori di prodotto, arcobaleni, neon.</li><li>Il rosso di LivePlayer su un pallino che pulsa: è il segnale della diretta.</li></ul></div>
+  </div>
+</section>
+
+<section id="tipo">
+  <h2><small>6</small>Tipografia</h2><span class="ul"></span>
+  <p><b>Manrope</b> è il font di tutto il sistema: titoli, testi, bottoni, in tutte le app. Pesi usati: 500, 700, 800. Numeri sempre in cifre.</p>
+  <div class="card tscale" id="tscale"></div>
+  <h3>L'eccezione: LivePlayer</h3>
+  <p>LivePlayer tiene i suoi tre font in più, perché fanno parte della sua identità da disco: restano solo lì.</p>
+  <div class="grid g3">
+    <div class="card dark"><div style="font-family:Syne;font-weight:700;font-size:32px;letter-spacing:-.02em;line-height:1.1">Kind of Blue</div><p class="sub" style="color:#AAAAAA;margin:6px 0 0">Syne 700 · titoli di album e schermate</p></div>
+    <div class="card dark"><div style="font-family:'Space Mono';font-size:15px;letter-spacing:.06em">LATO A · 33⅓ RPM</div><p class="sub" style="color:#AAAAAA;margin:6px 0 0">Space Mono · etichette e dati tecnici</p></div>
+    <div class="card dark"><div style="font-family:Anton;font-size:34px;line-height:1">LIVEPLAYER NOTES 2026</div><p class="sub" style="color:#AAAAAA;margin:6px 0 0">Anton · solo poster di Notes e copertine</p></div>
+  </div>
+</section>
+
+<section id="tratto">
+  <h2><small>7</small>Forma e barra</h2><span class="ul"></span>
+  <div class="big">Netto. Tondo solo dove l'oggetto è tondo.<span>Come in LivePlayer: card, bottoni, campi, fogli e bolle della chat hanno gli angoli vivi, raggio 0, e nessuna pillola. Sono tondi solo il disco, la piastra, il puntino del logo, gli avatar e Bruno, perché lo sono davvero.</span></div>
+  <h3>La barra</h3>
+  <p>L'elemento che si ripete in tutte le app è il tratto del logo: una <b>barra piena con le estremità dritte</b>. Da sola è un dettaglio comune; insieme al logo e alle icone diventa riconoscibile.</p>
+  <div class="grid g4" id="trattoUses"></div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><b>Spessore</b><p class="sub" style="margin:4px 0 0">6 px per sottolineature e righe attive, 8 px per le barre di avanzamento. Estremità dritte, nessun raggio.</p></div>
+    <div class="card"><b>Lunghezza</b><p class="sub" style="margin:4px 0 0">Sotto i titoli: 48 px fissi, allineati a sinistra. Non sottolinea mai tutta la larghezza.</p></div>
+    <div class="card"><b>Colore</b><p class="sub" style="margin:4px 0 0">Nero (o bianco su scuro) nel masterbrand; il colore del prodotto dentro le app.</p></div>
+  </div>
+</section>
+
+<section id="voce">
+  <h2><small>8</small>Tono di voce</h2><span class="ul"></span>
+  <div class="big">La personalità sta nei personaggi, non nelle app.<span>Le app sono asciutte e neutre. Jarvis, la crew e Bruno hanno ciascuno la propria voce.</span></div>
+
+  <h3>Le app: asciutte e neutre</h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))" id="appRules"></div>
+  <h3 style="margin-top:20px">Prima e dopo, da LivePlayer</h3>
+  <div class="card" style="padding:0;overflow:hidden"><div class="ba" id="ba"></div></div>
+  <p class="sub">Eccezione: <b>Notes</b>, il racconto annuale di LivePlayer. È contenuto editoriale, non interfaccia: lì il tono può essere caldo. Si scrive sempre con l'anno, “Notes 2026”.</p>
+
+  <h3>Jarvis: il maggiordomo</h3>
+  <p>Vive solo dentro LiveBot. Impeccabile, un po' formale, ironico per understatement.</p>
+  <div class="grid g2">
+    <div class="card"><ul class="clean">
+      <li>Dà del <b>Lei</b>. “Signore” al massimo una volta per conversazione, di solito nel saluto.</li>
+      <li>Una formula di cortesia per frase, non di più.</li>
+      <li>Propone, non chiede a vuoto: “Propongo domani alle 11. Procedo?”</li>
+      <li>Si scusa una volta sola, e insieme alla soluzione.</li>
+      <li>Conferme brevissime: “Provvedo.” “Fatto.” “Inviata.”</li>
+      <li>Mai esclamativi, mai emoji.</li></ul></div>
+    <div class="chat">
+      <div class="bub me">Spostami la call con Marco a domani</div>
+      <div class="bub j">Fatto: domani alle 11, Marco ha confermato. La riunione delle 9 è stata spostata per la terza volta. Mi permetto di segnarla come indicativa.</div>
+      <div class="sub" style="color:#6E6E6E">I messaggi di Jarvis sono segnati dalla barra, nel blu di LiveBot.</div>
+    </div>
+  </div>
+
+  <h3>La crew: leggibile in tre righe</h3>
+  <p>Gli agenti parlano tra loro e con te in <b>italiano</b>. Codice, commit e titoli delle PR in <b>inglese</b>.</p>
+  <div class="people">
+    <div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="av" style="background:#2346D6">M</div><b>Mira · PM</b></div><span class="sub">Concisa, decide. Parla per priorità e scadenze. Chiude sempre i giri.</span></div>
+    <div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="av" style="background:#0E0E0E">O</div><b>Otto · Engineer</b></div><span class="sub">Preciso, poche parole, molti numeri. Dice cosa ha fatto, non cosa pensa di fare.</span></div>
+    <div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="av" style="background:#0F8A4F">V</div><b>Vera · Reviewer</b></div><span class="sub">Diretta e onesta, mai cattiva. Cita la riga esatta, dice cosa cambiare e quando approva.</span></div>
+  </div>
+</section>
+
+<section id="bruno">
+  <h2><small>9</small>Bruno, la mascotte di LiveFitness</h2><span class="ul"></span>
+  <div class="card masc"><div class="hero" id="brunoHero"></div><div>
+    <p style="margin-top:0">Un kettlebell con la faccia, nel Verde Smeraldo. È l'unico personaggio di Live con un corpo e l'unico che può usare il <b>punto esclamativo</b>. Le emoji restano a zero anche per lui. Come i personaggi dei giochi per telefono, ha due facce: festeggia quando ti alleni, fa il dramma quando salti.</p>
+    <p class="sub">Stile: volumi pieni, luce e ombra, niente contorni neri, occhi grandi con i riflessi, braccine e piedi. L'emozione la porta tutto il corpo.</p>
+    <div class="ex" id="brunoPoses"></div></div></div>
+  <h3>Quattro livelli: si parte da Duolingo vero</h3>
+  <p>Bruno parte al massimo, come Duo. Chi lo trova troppo lo abbassa con un tocco dalla notifica, fino a Secco, dove parla solo l'app.</p>
+  <div class="lvl" id="levels"></div>
+  <h3>Limiti</h3>
+  <div class="grid g2">
+    <div class="dont"><b class="t">A ogni livello</b><ul class="clean"><li><b>Mai sul corpo</b>: niente peso, aspetto, calorie, “ti stai lasciando andare”.</li><li><b>Si abbassa con un tocco</b>, dalla notifica stessa.</li></ul></div>
+    <div class="card"><b>Fino a Passivo-aggressivo, in più</b><ul class="clean"><li>Prende in giro l'abitudine e sé stesso, non te.</li><li>Al massimo una notifica al giorno.</li><li>Dopo 14 giorni di silenzio smette e manda un solo messaggio gentile.</li></ul></div>
+  </div>
+</section>
+
+<section id="check">
+  <h2><small>10</small>È Live?</h2><span class="ul"></span>
+  <p>Prima di pubblicare una schermata, un testo o una nuova app.</p>
+  <div class="check">
+    <div>Restituisce all'utente qualcosa che oggi è in mano a una piattaforma?</div>
+    <div>Si capisce di che app è dal colore, senza leggere il nome?</div>
+    <div>C'è un solo colore di prodotto, e il resto è bianco, nero e grigio?</div>
+    <div>Font: solo Manrope? (LivePlayer: più Syne, Space Mono, Anton.)</div>
+    <div>Angoli vivi ovunque, e tondo solo dove l'oggetto è tondo?</div>
+    <div>Le icone sono piene, costruite sull'oggetto dell'app, con un solo dettaglio nel colore del prodotto?</div>
+    <div>Il testo dice prima il fatto, poi l'azione, senza “io”, esclamativi ed emoji?</div>
+    <div>Se parla un personaggio, si riconosce chi è in tre righe?</div>
+    <div>Niente pallino rosso che pulsa, niente “LIVE” in maiuscolo, niente scintille da AI?</div>
+  </div>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const P={player:['LivePlayer','Rosso Ossido','#821D1D','#D0574F'],bot:['LiveBot','Blu Cobalto','#2346D6','#6E8BFF'],fit:['LiveFitness','Verde Smeraldo','#0F8A4F','#34D67F']};
+const wm=(ink,dot)=>`<svg class="wm" viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"><path d="M18 5.5 V92.5"/><path d="M48 35.5 V92.5"/><path d="M128.5 64 H181 A23 23 0 1 0 174 81"/></g><path d="M62.3 35.5 H76.8 L94 69.9 L111.2 35.5 H125.7 L97.2 92.5 H90.8 Z" fill="${ink}"/><circle cx="48" cy="17" r="8.5" fill="${dot||ink}"/></svg>`;
+
+$('coverwm').innerHTML=`<div style="width:min(420px,70vw)">${wm('currentColor')}</div>`;
+$('wmL').innerHTML=wm('#0E0E0E');$('wmD').innerHTML=wm('#F5F5F5');
+$('wmDots').innerHTML=[['#0E0E0E','Live, masterbrand'],[P.player[3],'in LivePlayer'],[P.bot[2],'in LiveBot'],[P.fit[2],'in LiveFitness']].map(([c,l],i)=>`<div style="${i===1?'background:#121212;color:#F5F5F5;border-color:#262626':''}">${wm(i===1?'#F5F5F5':'#0E0E0E',c)}${l}</div>`).join('');
+const no=[
+ [`<svg viewBox="0 0 260 100"><text x="8" y="80" font-family="Manrope" font-weight="800" font-size="84" fill="#0E0E0E">LIVE</text></svg>`,'Mai in maiuscolo: “LIVE” è il cartello della diretta.'],
+ [`<svg viewBox="0 0 200 100"><text x="10" y="78" font-family="Georgia,serif" font-style="italic" font-size="80" fill="#0E0E0E">live</text></svg>`,'Mai riscritto con un font. Si usa il file del logo.'],
+ [`<div style="transform:scaleX(1.5)">${wm('#0E0E0E')}</div>`,'Mai stirato, inclinato, con ombre o con le estremità arrotondate.'],
+ [wm('#0E0E0E','#D0574F')+`<div style="position:absolute;left:21%;top:4%;width:12%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 8px rgba(208,87,79,.35)"></div>`,'Il puntino non pulsa e non lampeggia mai.'],
+];
+$('wmNo').innerHTML=no.map(([s,t])=>`<div class="dont"><div class="x" style="position:relative;background:#fff;border-radius:0;padding:18px;display:grid;place-items:center;height:120px;overflow:hidden"><div style="width:150px;position:relative">${s}</div></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`).join('');
+let uid=0;const R=26.8;
+const tile=()=>{const id='tg'+(uid++);return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#121212"/></linearGradient></defs><rect width="120" height="120" rx="${R}" fill="url(#${id})"/>`};
+const G={
+  player:c=>`<circle cx="50" cy="66" r="28" fill="none" stroke="${c}" stroke-width="6"/><circle cx="50" cy="66" r="5" fill="${c}"/><rect x="86" y="13" width="12" height="9" rx="3" fill="${c}"/><circle cx="92" cy="30" r="7" fill="${c}"/><path d="M92 30 V58 L77 73" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="70" width="13" height="9" rx="2.5" transform="rotate(-45 76.5 74.5)" fill="${c}"/>`,
+  playerS:c=>`<circle cx="50" cy="66" r="28" fill="none" stroke="${c}" stroke-width="9"/><circle cx="50" cy="66" r="7" fill="${c}"/><circle cx="91" cy="29" r="10" fill="${c}"/><path d="M91 29 V58 L76 73" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  bot:c=>`<rect x="30" y="40" width="60" height="48" rx="17" fill="none" stroke="${c}" stroke-width="6"/><circle cx="48" cy="63" r="5.5" fill="${c}"/><circle cx="72" cy="63" r="5.5" fill="${c}"/><path d="M60 40 V28" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="25" r="5" fill="${c}"/>`,
+  fit:c=>`<rect x="38" y="57" width="44" height="6" rx="2" fill="${c}"/><rect x="28" y="40" width="11" height="40" rx="4" fill="${c}"/><rect x="81" y="40" width="11" height="40" rx="4" fill="${c}"/><rect x="19" y="49" width="8" height="22" rx="3" fill="${c}"/><rect x="93" y="49" width="8" height="22" rx="3" fill="${c}"/>`
+};
+const icon=(k,c,s)=>`<svg viewBox="0 0 120 120" width="${s}" height="${s}">${tile()}${G[k](c)}</svg>`;
+$('appIcons').innerHTML=[['player','player'],['bot','bot'],['fit','fit']].map(([k,p])=>`<div style="color:#0E0E0E;font-weight:700">${icon(k,P[p][3],120)}${P[p][0]}</div>`).join('');
+$('lpSizes').innerHTML=[[60,'player'],[40,'playerS'],[29,'playerS']].map(([s,k])=>`<div>${icon(k,P.player[3],s)}${s} px</div>`).join('');
+const S=(inner)=>`<svg viewBox="0 0 24 24">${inner}</svg>`;
+function lp(ink,red,bg){
+  const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, G=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".5"/>`, L=(d,w)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let teeth='';for(let i=0;i<8;i++)teeth+=`<rect x="-1.9" y="-11" width="3.8" height="5" fill="${ink}" transform="translate(12 12) rotate(${45*i})"/>`;
+  return [
+   ['Home',C(11,13,8.5,ink)+G(11,13,6)+C(11,13,3,red)+C(11,13,.8,bg)+L('M20.5 3.5 L20.5 10.5 L16.5 15')],
+   ['Libreria',[[6,5.5],[9.5,4],[13,5],[16.5,6.5]].map(([x,t])=>L(`M${x} 12 V${t}`)).join('')+`<rect x="3" y="11" width="18" height="9.5" rx="1.5" fill="${ink}"/>`+C(12,15.7,2.2,red)],
+   ['Cerca',C(10,10,7,ink)+G(10,10,4.8)+C(10,10,2.5,red)+L('M15 15 L20.5 20.5',2.2)],
+   ['Play',C(12,12,10.5,ink)+G(12,12,8.6)+C(12,12,6,red)+`<path d="M10.6 9.2 V14.8 L15.2 12 Z" fill="#F7F7F7"/>`],
+   ['Impostazioni',teeth+C(12,12,8.4,ink)+G(12,12,5.9)+C(12,12,3.3,red)+C(12,12,.9,bg)]];
+}
+function fit(ink,g,bg){
+  const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, G=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${bg}" stroke-opacity=".45" stroke-width=".6"/>`, L=(d,w)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let teeth='';for(let i=0;i<8;i++)teeth+=`<rect x="-1.9" y="-11" width="3.8" height="5" fill="${ink}" transform="translate(12 12) rotate(${45*i})"/>`;
+  return [
+   ['Oggi',`<path d="M6.3 12 L5.6 6.2 Q5.4 2.6 9 2.6 H15 Q18.6 2.6 18.4 6.2 L17.7 12" fill="none" stroke="${ink}" stroke-width="2.6"/>`+`<path d="M4.2 14.6 A7.8 7.8 0 0 1 19.8 14.6 Q19.8 18.6 17.6 21.2 H6.4 Q4.2 18.6 4.2 14.6 Z" fill="${ink}"/>`+C(12,15.2,2.4,g)+C(12,15.2,.7,bg)],
+   ['Schede',`<rect x="1.5" y="11.1" width="21" height="1.8" fill="${ink}"/><rect x="4" y="4" width="2.6" height="16" fill="${ink}"/><rect x="7.2" y="6.5" width="2.2" height="11" fill="${ink}"/><rect x="17.4" y="4" width="2.6" height="16" fill="${ink}"/><rect x="14.6" y="6.5" width="2.2" height="11" fill="${ink}"/><rect x="10.6" y="10.2" width="2.8" height="3.6" fill="${g}"/>`],
+   ['Progressi',`<rect x="3.5" y="13" width="4.5" height="8" fill="${ink}"/><rect x="9.75" y="8.5" width="4.5" height="12.5" fill="${ink}"/><rect x="16" y="3.5" width="4.5" height="17.5" fill="${g}"/>`],
+   ['Inizia',C(12,12,10.5,ink)+G(12,12,8.4)+C(12,12,6,g)+`<path d="M10.6 9.2 V14.8 L15.2 12 Z" fill="#fff"/>`],
+   ['Impostazioni',teeth+C(12,12,8.4,ink)+G(12,12,5.9)+C(12,12,3.3,g)+C(12,12,.9,bg)]];
+}
+function bot(ink,b,bg){
+  const L=(d,w)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w||1.8}" stroke-linecap="butt"/>`;
+  return [
+   ['Chat',`<path d="M2.5 3.5 H21.5 V17 H10 L5 21 V17 H2.5 Z" fill="${ink}"/><circle cx="12" cy="10.2" r="2.4" fill="${b}"/>`],
+   ['Agenti',`<rect x="2.5" y="4" width="10" height="10" fill="${ink}"/><rect x="10" y="9.5" width="12" height="12" fill="${bg}"/><rect x="11.5" y="11" width="10" height="10" fill="${ink}"/><circle cx="16.5" cy="16" r="2" fill="${b}"/>`],
+   ['Attività',`<rect x="3" y="4" width="4" height="4" fill="${b}"/><rect x="3" y="10" width="4" height="4" fill="${ink}"/><rect x="3" y="16" width="4" height="4" fill="${ink}"/>`+L('M9.5 6 H21',2.2)+L('M9.5 12 H21',2.2)+L('M9.5 18 H17',2.2)],
+   ['Invia',`<path d="M2.5 3.5 H21.5 V17 H10 L5 21 V17 H2.5 Z" fill="${ink}"/><path d="M8 11 H15.5 M12.5 7.8 L15.7 11 L12.5 14.2" fill="none" stroke="${b}" stroke-width="2.2" stroke-linecap="butt" stroke-linejoin="miter"/>`],
+   ['Impostazioni',`<rect x="10" y="1.8" width="4" height="20.4" fill="${ink}"/><rect x="1.8" y="10" width="20.4" height="4" fill="${ink}"/><rect x="5" y="5" width="14" height="14" fill="${ink}"/><rect x="9.6" y="9.6" width="4.8" height="4.8" fill="${b}"/>`]];
+}
+const set=(name,obj,dark,arr)=>`<div class="card iconset" style="${dark?'background:#121212;color:#F5F5F5;border-color:#262626':'background:#fff;color:#0E0E0E'}"><h3>${name}</h3><div class="sub" style="${dark?'color:#AAAAAA':'color:#6E6E6E'}">${obj}</div><div class="icons" style="margin-top:12px">${arr.map(([l,s])=>`<div>${S(s)}${l}</div>`).join('')}</div></div>`;
+$('iconSets').innerHTML=set('LivePlayer','Il disco, con l’etichetta rossa al centro.',1,lp('#F5F5F5','#D0574F','#121212'))
+ +set('LiveFitness','La piastra del bilanciere e il kettlebell, con il mozzo verde. Le barre dei progressi sono nette.',0,fit('#0E0E0E','#0F8A4F','#FFFFFF'))
+ +set('LiveBot','Il fumetto quadrato, con il puntino blu. Da rifinire: Agenti e Impostazioni.',0,bot('#0E0E0E','#2346D6','#FFFFFF'));
+const chip=(bg,fg,name,hex,use,border)=>`<div class="chip"><div class="c" style="background:${bg};color:${fg};${border?'box-shadow:inset 0 -1px 0 #E4E4E4':''}">${hex}</div><div class="i"><b>${name}</b>${use}</div></div>`;
+$('swN').innerHTML=[['#FFFFFF','#0E0E0E','Bianco','#FFFFFF','Fondo delle app chiare.',1],['#F3F3F3','#0E0E0E','Carta','#F3F3F3','Card, campi, bolle dell’utente.'],['#6E6E6E','#FFFFFF','Grigio','#6E6E6E','Testo secondario, icone inattive.'],['#0E0E0E','#FFFFFF','Nero','#0E0E0E','Testo, logo, bottoni neutri.'],['#121212','#F5F5F5','Notte','#121212','Fondo di LivePlayer e delle icone.']].map(a=>chip(...a)).join('');
+$('swP').innerHTML=Object.values(P).map(([n,c,a,b])=>`<div class="chip"><div class="c2"><div style="background:${a};color:#fff">${a}</div><div style="background:#121212;color:${b}">${b}</div></div><div class="i"><b>${c} · ${n}</b>Pieno: bottoni, superfici, tab attiva. Chiaro: glifo dell’icona e dettagli su scuro.</div></div>`).join('');
+const CT=[['Bianco su Blu Cobalto','#FFFFFF','#2346D6','7,2:1','ok'],['Bianco su Rosso Ossido','#FFFFFF','#821D1D','9,8:1','ok'],['Bianco su Verde Smeraldo','#FFFFFF','#0F8A4F','4,4:1','warn'],['Bianco su Smeraldo scuro','#FFFFFF','#0C7A45','5,4:1','ok'],['Rosso chiaro su Notte','#D0574F','#121212','4,6:1','ok'],['Grigio su Bianco','#6E6E6E','#FFFFFF','5,1:1','ok'],['Grigio su Carta','#6E6E6E','#F3F3F3','4,6:1','ok']];
+$('contrast').innerHTML=`<tr><th>Coppia</th><th>Esempio</th><th>Rapporto</th><th>Uso</th></tr>`+CT.map(([n,f,b,r,s])=>`<tr><td>${n}</td><td><span style="background:${b};color:${f};padding:4px 10px;border-radius:0;font-weight:700;font-size:14px;${b==='#FFFFFF'?'box-shadow:0 0 0 1px #E4E4E4':''}">Riprova</span></td><td class="mono">${r}</td><td class="${s}">${s==='ok'?'Testo di ogni misura':'Solo testo grande o grassetto da 19 px'}</td></tr>`).join('');
+const TS=[['Titolo grande · 34 / 800','Oggi tocca alle gambe',34,800,'-.02em'],['Titolo · 28 / 800','Tre giorni di fila',28,800,'-.02em'],['Sottotitolo · 22 / 700','La settimana',22,700,'-.01em'],['Testo · 17 / 500','Squat, 4 serie da 8. Recupero 90 secondi.',17,500,'0'],['Secondario · 15 / 500','LiveFitness · terza settimana',15,500,'0'],['Nota · 13 / 700','AGGIORNATO 5 MIN FA',13,700,'.04em']];
+$('tscale').innerHTML=TS.map(([l,t,s,w,ls])=>`<div><span class="l">${l}</span><span style="font-size:${s}px;font-weight:${w};letter-spacing:${ls};line-height:1.2">${t}</span></div>`).join('')+`<p class="sub" style="margin:12px 0 0">Misure in punti iOS. Interlinea 1,2 nei titoli, 1,5 nei testi. Il maiuscolo solo per le note brevi, mai per i titoli.</p>`;
+const g=P.fit[2];
+$('trattoUses').innerHTML=[
+ ['Sotto i titoli',`<div style="font-weight:800;font-size:20px">La settimana</div><span class="uline" style="width:48px;background:${g};margin-top:6px"></span>`],
+ ['Tab attiva',`<div style="display:flex;gap:18px;font-size:14px;font-weight:700"><div>Oggi<span class="uline" style="display:block;width:100%;background:${g};margin-top:6px"></span></div><div style="color:#6E6E6E">Schede</div><div style="color:#6E6E6E">Storico</div></div>`],
+ ['Avanzamento',`<div style="font-size:13px;color:#6E6E6E;margin-bottom:6px">3 di 5 esercizi</div><div style="height:8px;border-radius:0;background:#F3F3F3"><div style="width:60%;height:8px;border-radius:0;background:${g}"></div></div>`],
+ ['Messaggi di Jarvis',`<div style="border-left:5px solid #2346D6;padding:4px 0 4px 10px;font-size:14px">Provvedo. Le confermo entro le 17.</div>`]
+].map(([t,h])=>`<div class="card light"><div class="sub" style="margin-bottom:12px;color:#6E6E6E">${t}</div>${h}</div>`).join('');
+$('appRules').innerHTML=[['Il fatto, poi l’azione','Prima cosa è successo, poi cosa puoi fare.'],['Niente “io”','“Nuovo tentativo tra poco”, non “riprovo tra poco”. L’io è dei personaggi.'],['Bottoni con un verbo','“Riprova”, “Crea scheda”, “Importa”. Mai “OK” se si può dire cosa succede.'],['Niente esclamativi né emoji','Il tono lo dà la chiarezza. Unica eccezione per gli esclamativi: Bruno.'],['Numeri in cifre','“3 brani”, “45 min”. Si leggono prima.'],['Una parola per ogni cosa','Se è “coda”, è sempre “alla coda”.']].map(([t,d])=>`<div class="card"><b>${t}</b><p class="sub" style="margin:4px 0 0">${d}</p></div>`).join('');
+const BA=[['La tua libreria è silenziosa.','Nessun brano in libreria.'],['Aggiungi musica…','Importa file audio o cerca online.'],['Questa playlist aspetta i suoi brani.','Playlist vuota. Aggiungi brani dalla libreria.'],['Musica non raggiungibile.','Server non raggiungibile. Controlla la connessione.'],['YouTube ha rallentato il server: riprovo tra poco.','Troppe richieste a YouTube. Nuovo tentativo tra poco.'],['Cerco i brani su YouTube…','Ricerca su YouTube…'],['LIVEPLAYER WRAPPED','LIVEPLAYER NOTES 2026']];
+$('ba').innerHTML=`<div class="h">Prima</div><div class="h">Dopo</div>`+BA.map(([a,b])=>`<div class="no">${a}</div><div>${b}</div>`).join('');
+let UID=0;
+const DK='#0E3B24';
+function star(x,y,r){return `<path d="M${x} ${y-r} Q${x+r*.18} ${y-r*.18} ${x+r} ${y} Q${x+r*.18} ${y+r*.18} ${x} ${y+r} Q${x-r*.18} ${y+r*.18} ${x-r} ${y} Q${x-r*.18} ${y-r*.18} ${x} ${y-r} Z" fill="#FFD23F"/>`;}
+function arm(x1,y1,cx,cy,x2,y2,g){return `<path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="#1CA95C" stroke-width="17" stroke-linecap="round"/><path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="#3ED98A" stroke-width="6" stroke-linecap="round" opacity=".55" transform="translate(-2 -3)"/><circle cx="${x2}" cy="${y2}" r="11.5" fill="url(#h${g})"/><circle cx="${x2-3.5}" cy="${y2-4}" r="3.5" fill="#fff" opacity=".45"/>`;}
+function kettle(e){
+  const u=++UID, cx=100, ey=110, my=147, dx=25;
+  let defs=`<defs><radialGradient id="b${u}" cx="36%" cy="28%" r="78%"><stop offset="0" stop-color="#9BF7C6"/><stop offset=".42" stop-color="#34D67F"/><stop offset="1" stop-color="#118048"/></radialGradient><linearGradient id="k${u}" x1="0" y1="26" x2="0" y2="104" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3ED98A"/><stop offset="1" stop-color="#0F7A42"/></linearGradient><radialGradient id="h${u}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#7EF0B0"/><stop offset="1" stop-color="#18A158"/></radialGradient><radialGradient id="e${u}" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#DCEBE3"/></radialGradient>`;
+  for(const sd of [-1,1])defs+=`<clipPath id="c${u}${sd<0?'l':'r'}"><ellipse cx="${cx+sd*dx}" cy="${ey}" rx="18" ry="22"/></clipPath>`;
+  defs+=`</defs>`;
+  let back='',front='';
+  if(e==='esulta'){back=arm(52,116,30,98,30,62,u)+arm(148,116,170,98,170,62,u);front=star(20,34,9)+star(182,36,8)+star(156,14,5)+star(46,16,5);}
+  else if(e==='felice'){back=arm(46,132,30,142,32,160,u)+arm(154,120,176,112,180,86,u);}
+  else if(e==='deluso'){back=arm(46,134,38,152,44,172,u)+arm(154,134,162,152,156,172,u);}
+  else{front=arm(42,140,80,170,128,160,u)+arm(158,140,120,170,72,160,u);}
+  let s=defs+`<ellipse cx="100" cy="191" rx="52" ry="6" fill="#000" opacity=".13"/>`;
+  s+=`<path d="M64 100 C52 20 148 20 136 100" fill="none" stroke="url(#k${u})" stroke-width="21" stroke-linecap="round"/><path d="M70 74 C66 44 86 34 104 34" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".35"/>`;
+  s+=back;
+  s+=`<ellipse cx="78" cy="183" rx="17" ry="9" fill="#14904F"/><ellipse cx="122" cy="183" rx="17" ry="9" fill="#14904F"/>`;
+  s+=`<circle cx="100" cy="124" r="62" fill="url(#b${u})"/><ellipse cx="70" cy="86" rx="17" ry="9" transform="rotate(-35 70 86)" fill="#fff" opacity=".5"/><circle cx="90" cy="74" r="3.5" fill="#fff" opacity=".6"/>`;
+  s+=`<ellipse cx="62" cy="139" rx="10" ry="6" fill="#FF7E95" opacity=".45"/><ellipse cx="138" cy="139" rx="10" ry="6" fill="#FF7E95" opacity=".45"/>`;
+  for(const sd of [-1,1]){
+    const x=cx+sd*dx, cid=`c${u}${sd<0?'l':'r'}`;
+    const p={felice:[0,3],esulta:[0,-3],deluso:[-sd*2,8],offeso:[7,5]}[e];
+    s+=`<ellipse cx="${x}" cy="${ey}" rx="18" ry="22" fill="url(#e${u})"/>`;
+    s+=`<g clip-path="url(#${cid})"><circle cx="${x+p[0]}" cy="${ey+p[1]}" r="10" fill="#13261C"/><circle cx="${x+p[0]+3.5}" cy="${ey+p[1]-4}" r="3.6" fill="#fff"/><circle cx="${x+p[0]-3}" cy="${ey+p[1]+3.5}" r="1.6" fill="#fff"/>`;
+    if(e==='deluso'){const a=ey-24,i=ey-15,o=ey-3;s+=sd<0?`<path d="M${x-22} ${a} H${x+22} V${i} L${x-22} ${o} Z" fill="#1EB466"/>`:`<path d="M${x-22} ${a} H${x+22} V${o} L${x-22} ${i} Z" fill="#1EB466"/>`;}
+    if(e==='offeso')s+=`<rect x="${x-22}" y="${ey-26}" width="44" height="24" fill="#1EB466"/>`;
+    s+=`</g>`;
+    const bw={felice:[`M${x-12} ${ey-31} Q${x} ${ey-39} ${x+12} ${ey-31}`],esulta:[`M${x-12} ${ey-37} Q${x} ${ey-47} ${x+12} ${ey-37}`],
+      deluso:[sd<0?`M${x-12} ${ey-27} L${x+11} ${ey-36}`:`M${x-11} ${ey-36} L${x+12} ${ey-27}`],
+      offeso:[sd<0?`M${x-12} ${ey-31} L${x+11} ${ey-26}`:`M${x-11} ${ey-26} L${x+12} ${ey-31}`]}[e][0];
+    s+=`<path d="${bw}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  }
+  if(e==='esulta')s+=`<path d="M${cx-21} ${my-8} Q${cx} ${my+28} ${cx+21} ${my-8} Z" fill="#5A1F2B"/><path d="M${cx-11} ${my+9} Q${cx} ${my+1} ${cx+11} ${my+9} Q${cx} ${my+17} ${cx-11} ${my+9} Z" fill="#FF7A8A"/><path d="M${cx-15} ${my-7} H${cx+15} V${my-3} Q${cx} ${my} ${cx-15} ${my-3} Z" fill="#fff" opacity=".9"/>`;
+  else if(e==='felice')s+=`<path d="M${cx-14} ${my-5} Q${cx} ${my+9} ${cx+14} ${my-5}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  else if(e==='deluso')s+=`<path d="M${cx-12} ${my+5} Q${cx} ${my-5} ${cx+12} ${my+5}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  else s+=`<path d="M${cx-3} ${my-2} Q${cx+6} ${my-5} ${cx+14} ${my-3}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  return s+front;
+}
+$('brunoHero').innerHTML=`<svg viewBox="0 0 200 200">${kettle('esulta')}</svg>`;
+$('brunoPoses').innerHTML=['esulta','felice','deluso','offeso'].map(x=>`<div><svg viewBox="0 0 200 200">${kettle(x)}</svg>${x}</div>`).join('');
+const LV=[['Gentile',1,'Caldo e rispettoso, festeggia poco.','Tre giorni di fila. Stai trovando il ritmo.'],['Secco',2,'La voce dell’app, senza Bruno. Solo fatti.','Serie: 3 giorni.'],['Passivo-aggressivo',3,'Ironico, punzecchia, prende in giro sé stesso.','Tre giorni. Il manubrio ha chiesto di te.'],['Duolingo vero · default',4,'Il livello di partenza per tutti. Montagne russe: festa esagerata quando ti alleni, dramma quando salti.','TRE GIORNI DI FILA! Sono fierissimo di te!']];
+$('levels').innerHTML=LV.map(([t,l,d,e])=>`<div class="card"><b>${t}</b><div class="meter">${[1,2,3,4].map(k=>`<i class="${k<=l?'on':''}"></i>`).join('')}</div><span class="sub">${d}</span><p>“${e}”</p></div>`).join('');
+const cast=[['Jarvis','LiveBot','Assistente. Il maggiordomo.','#2346D6','J'],['Mira · Otto · Vera','LiveBot','La crew di sviluppo di LivePlayer.','#0E0E0E','M'],['Bruno','LiveFitness','Mascotte. Il kettlebell.','#0F8A4F','B'],['Nessuno','LivePlayer','LivePlayer non ha un personaggio: parla l’app, asciutta.','#821D1D','·']];
+$('cast').innerHTML=cast.map(([n,a,d,c,i])=>`<div class="card"><div style="display:flex;gap:10px;align-items:center"><div class="av" style="background:${c}">${i}</div><div><b>${n}</b><div class="sub">dentro ${a}</div></div></div><p class="sub" style="margin:8px 0 0">${d}</p></div>`).join('');
+}
+</script>
+</body>
+</html>

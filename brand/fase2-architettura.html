@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live — Fase 2 · Architettura</title>
+<meta name="claude:search" content="Pagina di architettura di brand per l'ecosistema di app Live: tre modelli a confronto con icone iOS su una home simulata, uno schema della gerarchia tra prodotti e agenti, un tester interattivo per i nomi delle app future e tre proposte per i nomi degli agenti AI.">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--ink:light-dark(#141414,#efece6);--mute:light-dark(#6b6862,#a39f97);--line:light-dark(#d9d5cd,#2e2d2a);--card:light-dark(#fff,#1c1c1b);--soft:light-dark(#faf9f6,#232322)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+  main{max-width:1080px;margin:0 auto;padding:48px 20px 96px}
+  .kicker{font-size:14px;color:var(--mute)}
+  h1{font-size:44px;line-height:1.05;margin:6px 0 12px;letter-spacing:-.02em}
+  h2{font-size:28px;line-height:1.15;margin:60px 0 12px;letter-spacing:-.01em}
+  h3{margin:0 0 6px;font-size:18px}
+  p{max-width:760px}
+  .lead{font-size:19px}
+  .sub{color:var(--mute);font-size:14px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .flag{display:inline-block;font-size:12px;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 7px;margin-bottom:8px}
+  button{font:inherit;color:inherit}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+  .tab{border:1px solid var(--ink);background:transparent;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:44px}
+  .tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+  .tab:focus-visible,input:focus-visible{outline:2px solid #3a5bd9;outline-offset:2px}
+  .model{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+  @media(max-width:820px){.model{grid-template-columns:minmax(0,1fr)}}
+  .big{font-size:30px;font-weight:650;letter-spacing:-.02em;line-height:1.1;margin:4px 0 10px}
+  dl{margin:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px}
+  dt{font-size:13px;color:var(--mute);padding-top:2px}
+  dd{margin:0}
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;font-size:14px}
+  .pc div{border-radius:10px;padding:10px 12px;background:var(--soft);border:1px solid var(--line)}
+  /* phone */
+  .phone{background:linear-gradient(160deg,#3d3a36,#1d1c1b);border-radius:36px;padding:28px 18px 30px;max-width:360px;width:100%;justify-self:center}
+  .home{display:grid;grid-template-columns:repeat(4,60px);justify-content:space-between;row-gap:18px}
+  .app{display:flex;flex-direction:column;align-items:center;gap:5px;width:60px}
+  .app svg{width:60px;height:60px;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+  .app span{font-size:13px;color:#fff;white-space:nowrap;letter-spacing:-.02em}
+  .ghost{width:60px;height:60px;border-radius:13.4px;background:rgba(255,255,255,.14)}
+  .hint{color:#cfcac2;font-size:13px;text-align:center;margin:18px 0 0}
+  /* tree */
+  .tree{display:grid;gap:14px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .node{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:center}
+  .node b{display:block}
+  .node.master{background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:20px;padding:12px 28px}
+  .node.agent{border-radius:999px;padding:8px 14px;font-size:14px}
+  .node.future{border-style:dashed;color:var(--mute)}
+  .lvl{font-size:13px;color:var(--mute);text-align:center}
+  .crew{border:1px dashed var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
+  /* tester */
+  .tester{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;align-items:center}
+  @media(max-width:700px){.tester{grid-template-columns:minmax(0,1fr)}}
+  .field{display:flex;align-items:center;border:1px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--card);max-width:420px}
+  .field span{padding:0 4px 0 14px;font-weight:650;font-size:22px}
+  .field input{border:0;background:transparent;font-family:inherit;font-weight:650;font-size:22px;line-height:1;color:inherit;padding:12px 14px 12px 0;width:100%;outline:0}
+  .checks{list-style:none;padding:0;margin:14px 0 0}
+  .checks li{padding:4px 0 4px 28px;position:relative}
+  .checks li::before{position:absolute;left:0;font-weight:700}
+  .checks li.ok::before{content:"✓";color:#2f8f5b}
+  .checks li.ko::before{content:"✕";color:#b5452b}
+  .checks li.man::before{content:"?";color:var(--mute)}
+  .preview{display:grid;justify-items:center;gap:8px}
+  .preview svg{width:120px;height:120px}
+  .preview .n{font-size:20px;font-weight:650}
+  .examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .ex{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 12px;cursor:pointer;font-size:14px;min-height:40px}
+  /* agents */
+  .agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+  .ag{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .av{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff}
+  .ag b{display:block}
+  .verdict{margin-top:14px;font-size:15px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .rules{padding-left:20px}.rules li{margin:6px 0}
+  .rec{background:var(--ink);color:var(--bg);border-radius:16px;padding:28px}
+  .rec p{max-width:none}
+  .q{border:1px dashed var(--ink);border-radius:14px;padding:18px 20px;background:var(--card)}
+  .q ol{margin:8px 0 0;padding-left:20px}.q li{margin:6px 0}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Live · Fase 2 di 5 · Architettura del brand</div>
+  <h1>Come stanno insieme le app Live</h1>
+  <p class="lead">Tante app, tutte con “Live” nel nome, ognuna per il suo pubblico. Il vero tema non è <i>se</i> legarle al masterbrand (il nome lo fa già), ma <b>quanta libertà ha ciascuna</b>. Tre modelli, provati su una home di iPhone a grandezza reale.</p>
+  <p class="sub">Icone, colori e glifi sono schizzi segnaposto: servono a valutare la struttura. Il disegno vero arriva in fase 3.</p>
+
+  <h2>Tre cose da sistemare prima</h2>
+  <div class="grid g3">
+    <div class="card"><span class="flag">Coerenza</span><h3>Livebot o LiveBot?</h3><p>LivePlayer e LiveFitness hanno la maiuscola, Livebot no. Non tocco il nome, solo la grafia: <b>LiveBot</b>. Una sola regola per tutti: Live + Parola, tutto attaccato.</p></div>
+    <div class="card"><span class="flag">Pronuncia</span><h3>“LivePlayer” si leggerà “laiv”</h3><p>Accanto a “Player”, chiunque legge l'aggettivo. Siccome i nomi restano, lo accettiamo: il masterbrand si legge “liv” grazie al claim, i prodotti come vengono. È un compromesso, ma non va nascosto.</p></div>
+    <div class="card"><span class="flag">Rischio</span><h3>Jarvis resta, segnato</h3><p>Va bene, non si tocca. Lo tratto come <b>eccezione storica</b>: è l'unico agente che non segue le regole dei nomi qui sotto. Se un giorno arriva il lancio pubblico, è il primo nome da rivedere.</p></div>
+  </div>
+
+  <h2>Tre modelli</h2>
+  <div class="tabs" role="tablist" id="mtabs"></div>
+  <section class="card model" id="model"></section>
+
+  <h2>La gerarchia</h2>
+  <p>LiveBot è un prodotto, e gli agenti sono i suoi personaggi. Jarvis è l'agente che parla con te; il team di sviluppo è una <b>crew</b> di agenti che lavora su un prodotto. Le crew portano il nome di quello su cui lavorano.</p>
+  <div class="card tree">
+    <div class="lvl">Masterbrand</div>
+    <div class="row"><div class="node master">Live</div></div>
+    <div class="lvl">Prodotti · un'app ciascuno</div>
+    <div class="row">
+      <div class="node"><b>LivePlayer</b><span class="sub">musica</span></div>
+      <div class="node"><b>LiveBot</b><span class="sub">agenti</span></div>
+      <div class="node"><b>LiveFitness</b><span class="sub">palestra · in arrivo</span></div>
+      <div class="node future"><b>Live…</b><span class="sub">i prossimi</span></div>
+    </div>
+    <div class="lvl">Dentro LiveBot · personaggi</div>
+    <div class="grid g2">
+      <div class="crew"><div class="sub">Il tuo assistente</div><div class="row"><div class="node agent"><b>Jarvis</b>calendario, mail, voce</div></div></div>
+      <div class="crew"><div class="sub">LivePlayer crew</div><div class="row" id="crewrow"></div></div>
+    </div>
+  </div>
+
+  <h2>Le regole per i nomi delle app future</h2>
+  <p>Scrivi un'idea di app e verifica se supera le regole. L'icona si genera nel modello che ti consiglio (B).</p>
+  <div class="card tester">
+    <div>
+      <label class="field" for="nm"><span>Live</span><input id="nm" value="Notes" autocomplete="off" spellcheck="false" aria-label="Seconda parola del nome"></label>
+      <ul class="checks" id="checks"></ul>
+      <div class="examples" id="exs"></div>
+    </div>
+    <div class="preview" id="preview"></div>
+  </div>
+
+  <h2>I nomi degli agenti</h2>
+  <p>Hai detto personaggi, quindi la vera domanda è quale <i>famiglia</i> di nomi. Tre opzioni, applicate alla stessa crew.</p>
+  <div class="tabs" role="tablist" id="atabs"></div>
+  <div class="agents" id="agents"></div>
+  <div class="verdict" id="averdict"></div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Regole proposte per gli agenti (opzione 1)</h3>
+    <ol class="rules">
+      <li><b>Nome proprio corto</b>, due sillabe, che si legga uguale in italiano e in inglese. Li chiamerai a voce: deve funzionare con entrambe le pronunce.</li>
+      <li><b>Iniziali tutte diverse</b>, così nei log e nelle chat li riconosci da una lettera.</li>
+      <li><b>Nessuna persona famosa e nessuna AI famosa</b>. Jarvis è l'eccezione storica.</li>
+      <li><b>Il nome suggerisce il carattere, non il ruolo.</b> Vera fa la reviewer perché “vera” vuol dire verità, non perché si chiama Reviewer.</li>
+      <li><b>Il ruolo si scrive accanto</b>, mai dentro al nome: “Vera · Reviewer”.</li>
+    </ol>
+  </div>
+
+  <h2>La mia raccomandazione</h2>
+  <div class="rec">
+    <p style="font-size:22px;font-weight:650;margin-top:0">Modello B, “Famiglia”. Nomi LiveParola. Agenti con nomi umani.</p>
+    <p><b>Perché B.</b> Hai detto che il pubblico “dipende dal prodotto”: LiveFitness deve parlare a chi va in palestra, LiveBot a chi delega. Il modello A le appiattisce tutte, il C le rende estranee. B dà a ogni app il suo colore e il suo carattere, ma un elemento comune (il disco) le fa riconoscere come Live a colpo d'occhio sulla home. In più risponde in anticipo alla tua domanda di fase 3: sì, il vinile può diventare il motivo dell'intero sistema.</p>
+    <p><b>Perché i nomi umani.</b> Sono gli unici coerenti con Jarvis e con l'idea di colleghi. I nomi musicali si esauriscono presto e scivolano nel carino; i nomi-ruolo sono funzioni, non personaggi.</p>
+  </div>
+
+  <h2>Su cosa reagire</h2>
+  <div class="q"><ol>
+    <li>Modello A, B o C?</li>
+    <li>Grafia <b>LiveBot</b> con la B maiuscola: ok?</li>
+    <li>Nomi degli agenti: opzione 1, 2 o 3? E Mira, Otto e Vera ti piacciono come prima crew, o li cambiamo?</li>
+  </ol></div>
+</main>
+
+<script>
+{
+const R=22.37;
+const sq=(bg,inner,extra='')=>`<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="${R}" fill="${bg}"/>${extra}${inner}</svg>`;
+const G={
+  player:c=>`<circle cx="50" cy="50" r="13" fill="none" stroke="${c}" stroke-width="5"/><circle cx="50" cy="50" r="3.5" fill="${c}"/>`,
+  bot:c=>`<circle cx="42" cy="48" r="5" fill="${c}"/><circle cx="58" cy="48" r="5" fill="${c}"/><path d="M41 60q9 6 18 0" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  fit:c=>`<rect x="30" y="44" width="40" height="12" rx="3" fill="${c}" opacity=".0"/><rect x="34" y="40" width="6" height="20" rx="2" fill="${c}"/><rect x="60" y="40" width="6" height="20" rx="2" fill="${c}"/><rect x="40" y="47.5" width="20" height="5" fill="${c}"/>`,
+  letter:(c,l)=>`<text x="50" y="58" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="24" fill="${c}">${l}</text>`
+};
+const disc=(ring)=>`<circle cx="50" cy="50" r="34" fill="none" stroke="${ring}" stroke-width="2"/><circle cx="50" cy="50" r="27" fill="none" stroke="${ring}" stroke-width="1" opacity=".6"/>`;
+const PAL={player:'#d9662b',bot:'#3a5bd9',fit:'#2f8f5b'};
+const icon={
+  a:(k,l)=>sq('#161616',(G[k]||G.letter)('#fff',l),`<text x="50" y="88" text-anchor="middle" font-family="system-ui" font-size="9" font-weight="700" fill="#888">live</text>`),
+  b:(k,l,col)=>sq(col||PAL[k],(G[k]||G.letter)('#fff',l),disc('rgba(255,255,255,.55)')),
+  c:(k,l)=>({
+    player:`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="cv"><stop offset=".25" stop-color="#e9d8b0"/><stop offset=".27" stop-color="#111"/><stop offset="1" stop-color="#2a2a2a"/></radialGradient></defs><rect width="100" height="100" rx="${R}" fill="#0b0b0b"/><circle cx="50" cy="50" r="40" fill="url(#cv)"/><circle cx="50" cy="50" r="2.5" fill="#111"/></svg>`,
+    bot:sq('#ffd23f',`<rect x="28" y="32" width="44" height="36" rx="10" fill="#1d1d1d"/><circle cx="41" cy="50" r="5" fill="#ffd23f"/><circle cx="59" cy="50" r="5" fill="#ffd23f"/>`),
+    fit:`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#c2185b"/></linearGradient></defs><rect width="100" height="100" rx="${R}" fill="url(#cf)"/><text x="50" y="66" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="46" fill="#fff">F</text></svg>`
+  })[k]||sq('#888',G.letter('#fff',l))
+};
+const M=[
+  {id:'a',tab:'A · Suite',name:'Suite uniforme',idea:'Tutte le app sono uguali: stesso fondo scuro, glifo bianco, la firma “live” in basso. Come una suite da ufficio.',scale:'Ottima: una nuova app è solo un glifo nuovo.',fit:'Male LiveFitness, che deve accendere voglia di muoversi e qui sembra un’utility.',pro:'Massima riconoscibilità, zero sforzo per crescere.',con:'Le app perdono personalità. Il vinile di LivePlayer diventa un’icona come le altre. E la firma a 60px non si legge.'},
+  {id:'b',tab:'B · Famiglia',rec:1,name:'Famiglia',idea:'Ogni app ha il suo colore e il suo glifo, ma tutte stanno dentro lo stesso disco. Il disco è la firma Live.',scale:'Buona: per una nuova app basta un colore e un glifo, il disco resta.',fit:'Ogni app può parlare al suo pubblico senza perdere la famiglia.',pro:'Coerenti ma vive. Il vinile diventa il motivo del sistema.',con:'Il disco va disegnato bene, altrimenti tutte le app sembrano app musicali. Il lavoro vero è in fase 3.'},
+  {id:'c',tab:'C · Indipendenti',name:'Indipendenti',idea:'Ogni app ha un’identità tutta sua. Il legame con Live è solo nel nome e in un “by Live” nello splash e sull’App Store.',scale:'Costosa: ogni app è un brand da progettare da zero.',fit:'Massima libertà per ogni pubblico.',pro:'Ogni app può essere la migliore della sua categoria.',con:'Sulla home non sembrano parenti. Il masterbrand non cresce mai, e i nomi con “Live” suonano come una coincidenza.'}
+];
+const HOME=[['player','LivePlayer'],['bot','LiveBot'],['fit','LiveFitness']];
+function homeFor(id){
+  let h=HOME.map(([k,n])=>`<div class="app">${icon[id](k)}<span>${n.replace('Live','Live')}</span></div>`).join('');
+  h+=`<div class="app">${icon[id]('x','N',id==='b'?'#7a4fb5':null)}<span>LiveNotes</span></div>`;
+  h+=Array.from({length:8},()=>'<div class="app"><div class="ghost"></div><span>&nbsp;</span></div>').join('');
+  return `<div class="phone"><div class="home">${h}</div><p class="hint">60px, come sulla home vera. LiveNotes è un’app futura immaginaria.</p></div>`;
+}
+const mt=document.getElementById('mtabs'),mb=document.getElementById('model');
+mt.innerHTML=M.map(m=>`<button class="tab" role="tab" data-m="${m.id}">${m.tab}${m.rec?' · consigliato':''}</button>`).join('');
+function showM(id){
+  const m=M.find(x=>x.id===id);
+  mt.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.m===id));
+  mb.innerHTML=`<div><div class="big">${m.name}</div><dl><dt>Idea</dt><dd>${m.idea}</dd><dt>Crescita</dt><dd>${m.scale}</dd><dt>Pubblici diversi</dt><dd>${m.fit}</dd></dl><div class="pc"><div><b>Pro</b><br>${m.pro}</div><div><b>Contro</b><br>${m.con}</div></div></div>${homeFor(id)}`;
+}
+mt.onclick=e=>{const t=e.target.closest('.tab');if(t)showM(t.dataset.m)};
+showM('b');
+
+/* tester */
+const USED=['Player','Bot','Fitness'];
+const BAN=['ai','app','pro','plus','hub','go','gpt','max','one','x'];
+const nm=document.getElementById('nm'),ck=document.getElementById('checks'),pv=document.getElementById('preview');
+const hue=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%360;
+function test(){
+  const raw=nm.value.trim();
+  const w=raw?raw[0].toUpperCase()+raw.slice(1):'';
+  const r=[
+    [/^[A-Za-z]+$/.test(raw),'Una parola sola, solo lettere'],
+    [w.length>0&&w.length<=8,'Al massimo 8 lettere (deve stare sotto l’icona a 60px)'],
+    [raw&&!BAN.includes(raw.toLowerCase()),'Niente AI, App, Pro, Plus, Hub, Go, One…'],
+    [raw&&!USED.map(s=>s.toLowerCase()).includes(raw.toLowerCase()),'Non è già usato da un’altra app Live'],
+    [null,'È un sostantivo inglese che dice il dominio, non una promessa (Fitness sì, Strong no)'],
+    [null,'Supera il test di fase 1: ti restituisce qualcosa che oggi è in mano a una piattaforma?']
+  ];
+  ck.innerHTML=r.map(([ok,t])=>`<li class="${ok===null?'man':ok?'ok':'ko'}">${t}</li>`).join('');
+  const safe=w.replace(/[^A-Za-z]/g,'');
+  const col=`hsl(${hue(safe.toLowerCase()||'x')} 45% 42%)`;
+  pv.innerHTML=`${icon.b('x',(safe[0]||'?'),col)}<div class="n">Live${safe||'…'}</div><div class="sub">nome a 60px: ${(('Live'+safe).length<=12)?'ci sta':'troppo lungo'}</div>`;
+}
+nm.oninput=test;
+const EX=['Notes','Money','Sleep','Home','AI','Productivity'];
+document.getElementById('exs').innerHTML='<span class="sub" style="align-self:center">Prova:</span>'+EX.map(e=>`<button class="ex" data-e="${e}">${e}</button>`).join('');
+document.getElementById('exs').onclick=e=>{const b=e.target.closest('.ex');if(b){nm.value=b.dataset.e;test()}};
+test();
+
+/* agents */
+const A=[
+  {tab:'1 · Nomi umani',rec:1,list:[['Jarvis','Assistente','#141414','eccezione storica'],['Mira','PM','#3a5bd9','mira all’obiettivo, tiene la rotta'],['Otto','Engineer','#d9662b','costruisce, preciso come un orologio'],['Vera','Reviewer','#2f8f5b','dice la verità sul codice']],
+   v:'<b>Consigliata.</b> Sono colleghi, non strumenti. Si chiamano a voce senza ambiguità, crescono all’infinito e Jarvis ci sta dentro senza stonare.'},
+  {tab:'2 · Nomi musicali',list:[['Jarvis','Assistente','#141414','stona: unico nome non musicale'],['Tempo','PM','#3a5bd9','scandisce il ritmo'],['Groove','Engineer','#d9662b','fa girare le cose'],['Needle','Reviewer','#2f8f5b','trova il punto preciso']],
+   v:'Coerente con il vinile, ma diventa presto carino e a tema. Dopo una decina di agenti le parole finiscono, e quelli di LiveFitness non c’entrano con la musica.'},
+  {tab:'3 · Nomi-ruolo',list:[['Jarvis','Assistente','#141414','stona: unico personaggio'],['Planner','PM','#3a5bd9',''],['Builder','Engineer','#d9662b',''],['Critic','Reviewer','#2f8f5b','']],
+   v:'Chiarissimi ma freddi: sono funzioni, non personaggi. Contraddice la tua risposta, e “Builder, rivedi il codice di Critic” suona come un manuale.'}
+];
+const at=document.getElementById('atabs'),ag=document.getElementById('agents'),av=document.getElementById('averdict'),cr=document.getElementById('crewrow');
+at.innerHTML=A.map((a,i)=>`<button class="tab" role="tab" data-a="${i}">${a.tab}${a.rec?' · consigliata':''}</button>`).join('');
+function showA(i){
+  at.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.a==i));
+  ag.innerHTML=A[i].list.map(([n,r,c,d])=>`<div class="ag"><div class="av" style="background:${c}">${n[0]}</div><div><b>${n} · ${r}</b><span class="sub">${d||'&nbsp;'}</span></div></div>`).join('');
+  av.innerHTML=A[i].v;
+  cr.innerHTML=A[i].list.slice(1).map(([n,r])=>`<div class="node agent"><b>${n}</b>${r}</div>`).join('');
+}
+at.onclick=e=>{const t=e.target.closest('.tab');if(t)showA(+t.dataset.a)};
+showA(0);
+}
+</script>
+</body>
+</html>

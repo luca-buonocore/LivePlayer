@@ -1,0 +1,214 @@
+# Live — Brand book (versione testuale)
+
+Fonte di verità per chi scrive codice o testi per le app Live. Versione visiva: `brand/fase5-brand-book.html`.
+Se una regola qui è in conflitto con un'abitudine del codice esistente, vale questa. Eccezioni solo dove scritto.
+
+## 1. Strategia
+
+- **Live** è un ecosistema di app personali: LivePlayer (musica, vinile), LiveBot (agenti AI, Jarvis), LiveFitness (allenamento), e quelle che verranno.
+- **Posizionamento:** per chi vuole vivere come vuole e non come decide una piattaforma, Live è un ecosistema di strumenti personali fatti con cura, che lavorano per te e non per un'azienda.
+- **Claim:** `Own the way you live.`
+- **Pronuncia:** "liv" (il verbo vivere), mai "laiv" (la diretta).
+- **Regola del mix:** l'*Autonomia* decide cosa diciamo (ogni app ti restituisce qualcosa che oggi è in mano a una piattaforma); la *Presenza* decide come lo diciamo (cura, ritmo, materia). Dosaggio 65/35.
+- **Valori:** Tuo · Fatto con cura · Al tuo ritmo.
+- **Personalità:** sicura ma non arrogante; diretta ma calda; curata ma non preziosa; competente ma mai tecnica.
+- **Cosa Live non è:**
+  - una piattaforma che ti trattiene;
+  - streaming o diretta;
+  - hype da AI: niente "magia", niente scintille;
+  - un coach che fa leva sul corpo;
+  - una crociata anti Big Tech;
+  - una startup tutta emoji;
+  - nostalgia retrò: niente legno finto, niente texture anni '70.
+- **Lingua:** brand in inglese (nomi, claim); app localizzate in italiano e inglese.
+
+## 2. Architettura e nomi
+
+| Livello | Nomi | Regola |
+|---|---|---|
+| Masterbrand | Live | Solo il logo e il claim. Portfolio, siti, presentazioni. Mai al posto del nome di un'app. |
+| Prodotti | LivePlayer, LiveBot, LiveFitness | `Live` + una parola inglese, attaccate, iniziali maiuscole. Mai "Live Player", "Livebot", "LIVEFITNESS" nei testi. |
+| Personaggi | Jarvis, Mira, Otto, Vera, Bruno | Vivono dentro le app, non sono app. Nomi umani, 2 sillabe, iniziali diverse, niente nomi famosi. Jarvis è un'eccezione storica, da rinominare se Live diventa pubblico. |
+
+I personaggi app per app:
+- **LiveBot:** Jarvis (assistente) e la crew di sviluppo Mira (PM), Otto (engineer), Vera (reviewer).
+- **LiveFitness:** Bruno (mascotte).
+- **LivePlayer:** nessun personaggio.
+
+## 3. Logo
+
+- Il logo è la parola `live`, minuscola, disegnata a tratto spesso e **netto**: estremità tagliate dritte, `v` piena con il fondo piatto sulla linea di base. L'unica parte tonda è il puntino della i.
+- SVG (riquadro 200×100):
+  ```svg
+  <svg viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="INK" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"><path d="M18 5.5 V92.5"/><path d="M48 35.5 V92.5"/><path d="M128.5 64 H181 A23 23 0 1 0 174 81"/></g><path d="M62.3 35.5 H76.8 L94 69.9 L111.2 35.5 H125.7 L97.2 92.5 H90.8 Z" fill="INK"/><circle cx="48" cy="17" r="8.5" fill="DOT"/></svg>
+  ```
+- `INK` = `#0E0E0E` su chiaro, `#F5F5F5` su scuro.
+- `DOT` = uguale a INK nel masterbrand. Dentro un'app è il colore del prodotto: LivePlayer `#D0574F`, LiveBot `#2346D6`, LiveFitness `#0F8A4F`.
+- Spazio libero attorno al logo: metà della sua altezza su ogni lato.
+- Dimensione minima: 16 px di altezza su schermo, 6 mm in stampa.
+- **Mai:**
+  - in maiuscolo ("LIVE");
+  - riscritto con un font;
+  - stirato, inclinato, con ombre o contorni;
+  - con le estremità arrotondate (è la versione vecchia);
+  - con il puntino che pulsa o lampeggia.
+
+## 4. Icone
+
+### Icone delle app
+- Riquadro 120×120, raggio 26.8.
+- Fondo: sfumatura verticale da `#262626` a `#121212`.
+- Glifo a tratto 6/120, estremità arrotondate, nella versione *chiara* del colore del prodotto.
+- Glifo per app:
+  - **LivePlayer:** giradischi con il braccio vero (piatto, perno con contrappeso, braccio, testina). Sotto i 60 px si usa la versione semplificata: tratto 9, senza contrappeso né testina.
+  - **LiveBot:** testa di robot con antenna.
+  - **LiveFitness:** manubrio.
+
+Glifi, nel riquadro 120×120 (`c` = colore chiaro del prodotto):
+```svg
+<!-- LivePlayer, da 60 px in su -->
+<circle cx="50" cy="66" r="28" fill="none" stroke="c" stroke-width="6"/><circle cx="50" cy="66" r="5" fill="c"/><rect x="86" y="13" width="12" height="9" rx="3" fill="c"/><circle cx="92" cy="30" r="7" fill="c"/><path d="M92 30 V58 L77 73" stroke="c" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="70" width="13" height="9" rx="2.5" transform="rotate(-45 76.5 74.5)" fill="c"/>
+<!-- LivePlayer, sotto i 60 px -->
+<circle cx="50" cy="66" r="28" fill="none" stroke="c" stroke-width="9"/><circle cx="50" cy="66" r="7" fill="c"/><circle cx="91" cy="29" r="10" fill="c"/><path d="M91 29 V58 L76 73" stroke="c" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- LiveBot -->
+<rect x="30" y="40" width="60" height="48" rx="17" fill="none" stroke="c" stroke-width="6"/><circle cx="48" cy="63" r="5.5" fill="c"/><circle cx="72" cy="63" r="5.5" fill="c"/><path d="M60 40 V28" stroke="c" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="25" r="5" fill="c"/>
+<!-- LiveFitness -->
+<rect x="38" y="57" width="44" height="6" rx="2" fill="c"/><rect x="28" y="40" width="11" height="40" rx="4" fill="c"/><rect x="81" y="40" width="11" height="40" rx="4" fill="c"/><rect x="19" y="49" width="8" height="22" rx="3" fill="c"/><rect x="93" y="49" width="8" height="22" rx="3" fill="c"/>
+```
+
+### Icone dentro le app: il modello di LivePlayer
+Il riferimento è `app/lib/widgets/lp_icons.dart`. Ogni icona:
+- è costruita sull'**oggetto dell'app**:
+  - LivePlayer: il disco;
+  - LiveFitness: la piastra del bilanciere e il kettlebell;
+  - LiveBot: il fumetto quadrato;
+- è **piena**, con parti ritagliate al posto dei contorni e linee sottili da 1.8 solo per i dettagli;
+- ha **un solo dettaglio nel colore del prodotto**, al centro, come l'etichetta rossa del disco: mozzo verde per LiveFitness, puntino blu per LiveBot;
+- sta su una griglia 24×24;
+- quando è inattiva è tutta in grigio.
+
+Le icone Material *outlined* si usano solo per le azioni di servizio (chiudi, aggiorna, menu, freccia), in colore neutro, in tutte le app. In LivePlayer le icone principali (navigazione, player, like, download) sono le `LpIcon`: non vanno sostituite né ricolorate.
+
+## 5. Colore
+
+| Nome | Hex | Uso |
+|---|---|---|
+| Bianco | `#FFFFFF` | Fondo app chiare |
+| Carta | `#F3F3F3` | Card, campi, bolle dell'utente |
+| Grigio | `#6E6E6E` | Testo secondario, icone inattive |
+| Nero | `#0E0E0E` | Testo, logo, bottoni neutri |
+| Notte | `#121212` | Fondo LivePlayer e icone |
+| Rosso Ossido pieno / chiaro | `#821D1D` / `#D0574F` | LivePlayer |
+| Blu Cobalto pieno / chiaro | `#2346D6` / `#6E8BFF` | LiveBot |
+| Verde Smeraldo pieno / chiaro | `#0F8A4F` / `#34D67F` | LiveFitness |
+| Smeraldo scuro | `#0C7A45` | Testo verde e bottoni LiveFitness con testo sotto i 19 px |
+
+- Interfaccia: **LiveBot e LiveFitness chiare, LivePlayer scura.**
+- Il colore *pieno* serve per bottoni, superfici e tab attiva su chiaro. Il colore *chiaro* serve per i glifi delle icone e i dettagli su scuro.
+- Un solo colore di prodotto per schermata; il resto in neutri. Mai mescolare i colori di due prodotti, mai sfumature tra loro.
+- Il verde di stato `#4CAF50` di LivePlayer resta solo per "completato".
+- Contrasti:
+
+  | Coppia | Rapporto | Esito |
+  |---|---|---|
+  | bianco su `#2346D6` | 7.2 | ok |
+  | bianco su `#821D1D` | 9.8 | ok |
+  | bianco su `#0F8A4F` | 4.4 | solo testo ≥ 19 px in grassetto |
+  | bianco su `#0C7A45` | 5.4 | ok |
+  | `#D0574F` su `#121212` | 4.6 | ok |
+  | `#6E6E6E` su bianco | 5.1 | ok |
+  | `#6E6E6E` su `#F3F3F3` | 4.6 | ok |
+
+## 6. Tipografia
+
+- **Manrope** per tutto: pesi 500, 700, 800.
+- Scala (punti iOS):
+  - Titolo grande 34/800
+  - Titolo 28/800
+  - Sottotitolo 22/700
+  - Testo 17/500
+  - Secondario 15/500
+  - Nota 13/700
+- Interlinea 1.2 nei titoli, 1.5 nei testi. Il maiuscolo solo per note brevi, mai nei titoli. Numeri sempre in cifre.
+- **Eccezione LivePlayer:** tiene Syne 700 (titoli), Space Mono (etichette e dati tecnici) e Anton (solo poster di Notes e copertine). Questi tre font non si usano in nessun'altra app.
+
+## 7. Forma e barra
+
+**Netto. Tondo solo dove l'oggetto è tondo.** Come in LivePlayer (`RoundedRectangleBorder()` senza raggio), card, bottoni, campi, fogli, bolle della chat e tab hanno raggio 0. Niente pillole.
+
+Sono tondi solo il disco, la piastra, il puntino del logo, gli avatar e Bruno. Il riquadro dell'icona dell'app è l'unica forma arrotondata imposta da fuori: la maschera è di iOS.
+
+L'elemento comune a tutte le app è **la barra**: una linea piena con le estremità dritte, senza raggio. Si usa così:
+- sotto i titoli: 48 px × 6 px, allineato a sinistra, mai a tutta larghezza;
+- tab o riga attiva: 6 px;
+- barre di avanzamento: 8 px;
+- messaggi di Jarvis: bordo sinistro di 5 px in `#2346D6`.
+
+Colore: nero (o bianco su scuro) nel masterbrand, il colore del prodotto dentro le app.
+
+## 8. Tono di voce
+
+**Regola madre: la personalità sta nei personaggi, non nelle app.**
+
+### Le app: asciutte e neutre
+- Prima il fatto, poi l'azione.
+- Mai "io": "Nuovo tentativo tra poco", non "riprovo tra poco".
+- Bottoni con un verbo: "Riprova", "Importa", "Crea scheda". Mai "OK" se si può dire cosa succede.
+- Niente esclamativi né emoji. L'unica eccezione per gli esclamativi è Bruno.
+- Numeri in cifre: "3 brani", "45 min".
+- Una parola per ogni cosa: se è "coda", è sempre "alla coda".
+- I puntini di sospensione solo per gli stati in corso ("Sincronizzo…"), mai nelle frasi che chiedono di fare qualcosa.
+
+Esempi da LivePlayer:
+- "La tua libreria è silenziosa." diventa "Nessun brano in libreria."
+- "Aggiungi musica…" diventa "Importa file audio o cerca online."
+- "YouTube ha rallentato il server: riprovo tra poco." diventa "Troppe richieste a YouTube. Nuovo tentativo tra poco."
+
+Eccezione: **Notes** (prima "Wrapped"), il racconto annuale di LivePlayer. È contenuto editoriale: lì il tono può essere caldo. Si scrive sempre con l'anno: "Notes 2026", "LIVEPLAYER NOTES 2026".
+
+### Jarvis (solo dentro LiveBot): il maggiordomo
+- Dà del Lei. "Signore" al massimo una volta per conversazione.
+- Una formula di cortesia per frase.
+- Propone, non chiede a vuoto: "Propongo domani alle 11. Procedo?"
+- Si scusa una volta sola, insieme alla soluzione.
+- Conferme brevissime: "Provvedo." "Fatto." "Inviata."
+- Ironia per understatement: "La riunione delle 9 è stata spostata per la terza volta. Mi permetto di segnarla come indicativa."
+- Mai esclamativi, mai emoji.
+
+### La crew (agenti di sviluppo)
+- Tra loro e con l'utente parlano in italiano. Codice, commit e titoli delle PR in inglese (es. `fix(queue): keep shuffle order stable across skips`).
+- **Mira (PM):** concisa, decide, parla per priorità e scadenze, chiude i giri.
+- **Otto (engineer):** preciso, poche parole, molti numeri. Dice cosa ha fatto, non cosa farà.
+- **Vera (reviewer):** diretta e onesta, mai cattiva. Cita la riga, dice cosa cambiare e quando approva.
+
+## 9. Bruno, la mascotte di LiveFitness
+
+- È un kettlebell con la faccia, nel Verde Smeraldo.
+- Stile volumetrico:
+  - corpo pieno con sfumature (radiale `#9BF7C6` → `#34D67F` → `#118048`), riflesso e ombra a terra;
+  - nessun contorno nero;
+  - occhi grandi con i riflessi;
+  - braccine e piedi.
+- Pose: esulta (braccia in alto, stelline `#FFD23F`), felice (saluta), deluso (braccia giù), offeso (braccia conserte, palpebre a metà).
+- È l'unico personaggio che può usare il **punto esclamativo**. Emoji: zero anche per lui.
+- Ha due facce: festeggia quando l'utente si allena, fa il dramma quando salta.
+- **Livelli**: si parte da Duolingo vero; l'utente lo abbassa con un tocco, fino a Secco.
+  1. **Gentile** (firma Bruno): caldo, festeggia poco. Es.: "Tre giorni di fila. Stai trovando il ritmo."
+  2. **Secco** (firma l'app, senza Bruno): solo fatti. Es.: "Serie: 3 giorni."
+  3. **Passivo-aggressivo** (firma Bruno): ironico, prende in giro sé stesso. Es.: "Tre giorni. Il manubrio ha chiesto di te."
+  4. **Duolingo vero** (default per tutti; firma Bruno): montagne russe, festa esagerata quando ti alleni e dramma quando salti. Es.: "TRE GIORNI DI FILA! Sono fierissimo di te!"
+- **Limiti:**
+  - A ogni livello: **mai sul corpo** (peso, aspetto, calorie, "ti stai lasciando andare"); l'intensità si abbassa con un tocco dalla notifica.
+  - Fino a Passivo-aggressivo, in più: prende in giro l'abitudine e sé stesso, non l'utente; al massimo una notifica al giorno; dopo 14 giorni di silenzio smette e manda un solo messaggio gentile.
+
+## 10. Checklist "È Live?"
+
+1. Restituisce all'utente qualcosa che oggi è in mano a una piattaforma?
+2. Si capisce di che app è dal colore, senza leggere il nome?
+3. C'è un solo colore di prodotto, e il resto è neutro?
+4. Font solo Manrope (LivePlayer: più Syne, Space Mono, Anton)?
+5. Angoli vivi ovunque, e tondo solo dove l'oggetto è tondo?
+6. Icone piene, costruite sull'oggetto dell'app, con un solo dettaglio nel colore del prodotto?
+7. Testi: prima il fatto, poi l'azione, senza "io", esclamativi ed emoji?
+8. Se parla un personaggio, si riconosce in tre righe?
+9. Niente pallino rosso che pulsa, niente "LIVE" in maiuscolo, niente scintille da AI?

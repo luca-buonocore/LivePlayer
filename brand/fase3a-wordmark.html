@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live — Fase 3a · Logo e font</title>
+<meta name="claude:search" content="Tre direzioni per il logo (wordmark) e i caratteri tipografici del masterbrand Live, un ecosistema di app personali. Ogni direzione si vede su nero e su bianco, in una pagina di portfolio con le icone delle app, in una schermata chiara e in una scura. Include un esempio di cosa evitare: LIVE maiuscolo con pallino rosso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Syne:wght@600;700;800&family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--ink:light-dark(#141414,#efece6);--mute:light-dark(#6b6862,#a39f97);--line:light-dark(#d9d5cd,#2e2d2a);--card:light-dark(#fff,#1c1c1b);--soft:light-dark(#faf9f6,#232322)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+  main{max-width:1120px;margin:0 auto;padding:44px 20px 96px}
+  .kicker{font-size:14px;color:var(--mute)}
+  h1{font-size:42px;line-height:1.05;margin:6px 0 12px;letter-spacing:-.02em}
+  h2{font-size:26px;line-height:1.15;margin:52px 0 12px}
+  h3{margin:0 0 6px;font-size:18px}
+  p{max-width:760px}
+  .sub{color:var(--mute);font-size:14px}
+  button{font:inherit;color:inherit}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .flag{display:inline-block;font-size:12px;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 7px;margin-bottom:8px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 14px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:3}
+  .tab{border:1px solid var(--ink);background:transparent;border-radius:999px;padding:10px 18px;cursor:pointer;min-height:44px}
+  .tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+  .tab:focus-visible{outline:2px solid #5B7CFF;outline-offset:2px}
+  .stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+  @media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}}
+  .stage>div{min-height:260px;display:grid;place-items:center;padding:30px}
+  .stage .dk{background:#121212;color:#F5F5F5}
+  .stage .lt{background:#F7F5F0;color:#141414}
+  .wm{display:block;height:96px;width:auto;max-width:100%}
+  .desc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-top:16px}
+  @media(max-width:760px){.desc{grid-template-columns:minmax(0,1fr)}}
+  dl{margin:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px}
+  dt{font-size:13px;color:var(--mute);padding-top:2px}
+  dd{margin:0}
+  .risk{background:#f7efe9;color:#3a2a20;border:1px solid #ebd6c6;border-radius:10px;padding:12px 14px;font-size:14px;margin-top:12px}
+  .specimen{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .specimen .h{font-size:30px;line-height:1.1;margin-bottom:8px}
+  .specimen .b{font-size:15px}
+  .specimen .l{font-size:13px;color:var(--mute);margin-top:10px}
+  /* contexts */
+  .ctx{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+  @media(max-width:900px){.ctx{grid-template-columns:minmax(0,1fr)}}
+  .folio{background:#fff;color:#141414;border-radius:16px;padding:28px;border:1px solid var(--line)}
+  .folio .eyeb{font:500 13px/1 Manrope,sans-serif;color:#777;margin-bottom:14px}
+  .folio .wm{height:54px}
+  .folio .t{font:400 16px/1.5 Manrope,sans-serif;margin:14px 0 18px;color:#333}
+  .apps{display:flex;gap:18px;flex-wrap:wrap}
+  .apps div{display:grid;justify-items:center;gap:6px;font:600 13px Manrope,sans-serif}
+  .apps svg{width:60px;height:60px}
+  .screen{border-radius:28px;border:7px solid #0d0d0d;padding:20px 16px;min-height:330px;display:flex;flex-direction:column;gap:10px}
+  .screen.light{background:#F7F5F0;color:#141414}
+  .screen.dark{background:#121212;color:#F5F5F5}
+  .screen .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.7}
+  .screen .title{font-size:28px;line-height:1.05;margin-top:12px}
+  .screen .item{border-radius:12px;padding:12px;font-size:15px}
+  .screen.light .item{background:#fff;border:1px solid #e6e2d9}
+  .screen.dark .item{background:#1D1D1D}
+  .screen .lab{font-size:12px;letter-spacing:.06em;opacity:.7}
+  .pill{align-self:flex-start;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;color:#fff}
+  .dont{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+  .dont .card{display:grid;place-items:center;gap:12px;min-height:180px;text-align:center}
+  .rec{background:var(--ink);color:var(--bg);border-radius:16px;padding:28px}
+  .rec p{max-width:none}
+  .q{border:1px dashed var(--ink);border-radius:14px;padding:18px 20px;background:var(--card)}
+  .q ol{margin:8px 0 0;padding-left:20px}.q li{margin:6px 0}
+  .dots{display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:center}
+  .dots div{display:grid;justify-items:center;gap:6px;font-size:13px}
+  .dots .wm{height:52px}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Live · Fase 3 di 5 · Identità visiva, primo blocco: logo e font</div>
+  <h1>Il nome Live, scritto</h1>
+  <p>La fase 3 è grande, quindi la divido in tre blocchi: <b>logo e font</b> (questo), poi palette e icone definitive, poi gli elementi grafici. Qui ci sono tre direzioni per la scritta “Live”, ognuna con i font che si porta dietro, provate nel tuo portfolio e dentro le app.</p>
+
+  <h2>Prima, tre cose</h2>
+  <div class="grid g3">
+    <div class="card"><span class="flag">Correzione</span><h3>LivePlayer è rosso</h3><p>Hai ragione, e mi scuso: nel codice è “Rosso Ossido” <code>#821D1D</code>, con <code>#D0574F</code> come tinta chiara. Da qui in poi l'icona di LivePlayer usa quel rosso al posto dell'arancio. La nuova icona col braccio sostituirà quella attuale (il vinile con la spirale).</p></div>
+    <div class="card"><span class="flag">La domanda 1, spiegata</span><h3>Le altre app usano i font di LivePlayer?</h3><p>LivePlayer ha già i suoi font: Syne per i titoli, Manrope per i testi. La domanda era se Live, LiveBot e LiveFitness debbano usare <i>quelli</i> o font nuovi. Invece di chiedertelo di nuovo te lo faccio vedere: ogni direzione qui sotto dà una risposta diversa.</p></div>
+    <div class="card"><span class="flag">Regola</span><h3>Mai “LIVE” in maiuscolo</h3><p>Scritto tutto maiuscolo, accanto a un punto rosso, è il cartello della diretta TV. È proprio il codice da cui ci siamo voluti distinguere in fase 1, e col rosso di LivePlayer il rischio è concreto. Live si scrive sempre <b>live</b> o <b>Live</b>. Esempi più sotto.</p></div>
+  </div>
+
+  <h2>Tre direzioni</h2>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="stage" id="stage"></div>
+  <div class="desc" id="desc"></div>
+
+  <h3 style="margin-top:28px">In contesto</h3>
+  <div class="ctx" id="ctx"></div>
+
+  <h2>Da evitare</h2>
+  <div class="dont">
+    <div class="card"><div style="display:flex;align-items:center;gap:10px;background:#D0574F;color:#fff;padding:8px 14px;border-radius:6px;font:800 26px/1 Manrope,sans-serif;letter-spacing:.06em"><span style="width:12px;height:12px;border-radius:50%;background:#fff"></span>LIVE</div><span class="sub">✕ Il cartello della diretta. Mai maiuscolo, mai con un pallino rosso accanto.</span></div>
+    <div class="card"><div style="font:800 40px/1 Manrope,sans-serif;letter-spacing:.2em">L I V E</div><span class="sub">✕ Spaziato e maiuscolo: diventa un marchio di moda o un festival.</span></div>
+    <div class="card"><div style="font:700 40px/1 Manrope,sans-serif;background:linear-gradient(90deg,#5B7CFF,#D0574F,#2FD07A);-webkit-background-clip:text;background-clip:text;color:transparent">Live</div><span class="sub">✕ Con i colori dei prodotti mescolati. Il masterbrand resta neutro: nero o crema.</span></div>
+  </div>
+
+  <h2>La mia raccomandazione</h2>
+  <div class="rec">
+    <p style="font-size:22px;font-weight:650;margin-top:0">Direzione 1, “Tratto”, con Manrope come font di sistema.</p>
+    <p><b>Perché.</b> Le icone che hai scelto sono disegnate con un tratto spesso e arrotondato. Se il logo è fatto <i>dello stesso tratto</i>, Live e le sue app parlano la stessa lingua senza bisogno di spiegazioni. Il puntino della i prende il colore del contesto: è la regola “un solo dettaglio a colore” del sistema, applicata al nome.</p>
+    <p><b>Perché Manrope.</b> È già in LivePlayer, quindi non c'è niente da rifare, ed è chiaro e leggibile sia sul chiaro (LiveBot, LiveFitness) sia sullo scuro. Syne, Space Mono e Anton restano a LivePlayer: sono la sua voce da negozio di dischi, e vanno bene lì, non nel masterbrand.</p>
+    <p><b>Perché non la 2.</b> Se Live usa Syne, sembra che il genitore sia LivePlayer e non il contrario. <b>Perché non la 3.</b> È la più bella su un portfolio, ma accanto a icone a tratto spesso sembra un altro marchio.</p>
+  </div>
+
+  <h2>Su cosa reagire</h2>
+  <div class="q"><ol>
+    <li>Quale direzione per la scritta Live?</li>
+    <li>Il puntino della i che cambia colore a seconda del prodotto: ti piace o lo vuoi sempre neutro?</li>
+  </ol></div>
+</main>
+
+<script>
+{
+const RED='#D0574F',BLUE='#5B7CFF',GREEN='#2FD07A';
+/* ---- wordmarks ---- */
+const tratto=(ink,dot)=>`<svg class="wm" viewBox="0 0 200 100" aria-label="live"><g fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12 V86"/><path d="M48 42 V86"/><path d="M72 42 L94 86 L116 42"/><path d="M135 64 H181 A23 23 0 1 0 174 81"/></g><circle cx="48" cy="17" r="8.5" fill="${dot||ink}"/></svg>`;
+const syne=(ink,dot)=>`<svg class="wm" viewBox="0 0 270 100" aria-label="Live"><text x="4" y="80" font-family="Syne, sans-serif" font-weight="700" font-size="90" letter-spacing="-3" textLength="258" lengthAdjust="spacingAndGlyphs" fill="${ink}">Live</text>${dot?`<rect x="212" y="70" width="13" height="13" fill="${dot}"/>`:''}</svg>`;
+const firma=(ink,dot)=>`<svg class="wm" viewBox="0 0 190 100" aria-label="live"><text x="6" y="80" font-family="'Instrument Serif', serif" font-style="italic" font-size="108" letter-spacing="-2" fill="${ink}">live</text>${dot?`<circle cx="178" cy="76" r="6" fill="${dot}"/>`:''}</svg>`;
+
+/* ---- icone A1 ---- */
+let uid=0;const R=26.8;
+const tile=()=>{const id='g'+(uid++);return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#121212"/></linearGradient></defs><rect width="120" height="120" rx="${R}" fill="url(#${id})"/>`};
+const G={
+  player:c=>`<circle cx="50" cy="66" r="28" fill="none" stroke="${c}" stroke-width="6"/><circle cx="50" cy="66" r="5" fill="${c}"/><rect x="86" y="13" width="12" height="9" rx="3" fill="${c}"/><circle cx="92" cy="30" r="7" fill="${c}"/><path d="M92 30 V58 L77 73" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="70" width="13" height="9" rx="2.5" transform="rotate(-45 76.5 74.5)" fill="${c}"/>`,
+  bot:c=>`<rect x="30" y="40" width="60" height="48" rx="17" fill="none" stroke="${c}" stroke-width="6"/><circle cx="48" cy="63" r="5.5" fill="${c}"/><circle cx="72" cy="63" r="5.5" fill="${c}"/><path d="M60 40 V28" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="25" r="5" fill="${c}"/>`,
+  fit:c=>`<rect x="38" y="57" width="44" height="6" rx="2" fill="${c}"/><rect x="28" y="40" width="11" height="40" rx="4" fill="${c}"/><rect x="81" y="40" width="11" height="40" rx="4" fill="${c}"/><rect x="19" y="49" width="8" height="22" rx="3" fill="${c}"/><rect x="93" y="49" width="8" height="22" rx="3" fill="${c}"/>`
+};
+const icon=k=>`<svg viewBox="0 0 120 120">${tile()}${G[k]({player:RED,bot:BLUE,fit:GREEN}[k])}</svg>`;
+
+const D=[
+  {t:'1 · Tratto',rec:1,wm:tratto,
+   idea:'La scritta “live” è disegnata con lo stesso tratto spesso e arrotondato delle icone. Il puntino della i è l’unico dettaglio a colore: neutro nel masterbrand, rosso dentro LivePlayer, blu in LiveBot, verde in LiveFitness.',
+   fonts:'<b>Manrope</b> per tutto il sistema (titoli e testi). LivePlayer tiene in più i suoi Syne, Space Mono e Anton.',
+   tone:'Amichevole, da strumento ben fatto. Coerente al millimetro con le icone.',
+   risk:'Un logo disegnato a tratto rischia di sembrare un’icona del sistema operativo. Va curato nelle proporzioni, non basta una linea.',
+   h:'Manrope',hw:800,b:'Manrope'},
+  {t:'2 · Syne, da LivePlayer',wm:syne,
+   idea:'Il masterbrand eredita il font dei titoli di LivePlayer, Syne, in nero pieno. LivePlayer diventa il fondatore del sistema: tutte le app parlano come lui.',
+   fonts:'<b>Syne</b> per i titoli, <b>Manrope</b> per i testi, in tutte le app. Space Mono e Anton restano a LivePlayer.',
+   tone:'Editoriale, d’autore, un po’ eccentrico. Molto riconoscibile.',
+   risk:'Syne è un font con un carattere fortissimo e molto “musicale”: in LiveFitness o in un’app per le finanze può stonare. E Live sembra figlio di LivePlayer, non il contrario.',
+   h:'Syne',hw:700,b:'Manrope'},
+  {t:'3 · Firma',wm:firma,
+   idea:'Live scritto in corsivo graziato, come una firma. Il lato C della strategia portato al massimo: caldo, umano, personale.',
+   fonts:'<b>Instrument Serif</b> per i titoli importanti, <b>Manrope</b> per tutto il resto.',
+   tone:'Caldo, elegante, intimo. Il più bello su un portfolio.',
+   risk:'Accanto alle icone a tratto spesso sembra un altro marchio. E il corsivo graziato è ormai la scelta di mezzo mondo per brand “premium”.',
+   h:'Instrument Serif',hw:400,hi:1,b:'Manrope'}
+];
+
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=D.map((d,i)=>`<button class="tab" role="tab" data-i="${i}">${d.t}${d.rec?' · consigliata':''}</button>`).join('');
+function show(i){
+  const d=D[i];
+  tabs.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.i==i));
+  document.getElementById('stage').innerHTML=`<div class="dk">${d.wm('#F5F5F5')}</div><div class="lt">${d.wm('#141414')}</div>`;
+  const hs=`font-family:'${d.h}',sans-serif;font-weight:${d.hw};${d.hi?'font-style:italic;':''}letter-spacing:${d.hi?'0':'-.02em'}`;
+  document.getElementById('desc').innerHTML=`<div><dl><dt>Idea</dt><dd>${d.idea}</dd><dt>Font</dt><dd>${d.fonts}</dd><dt>Carattere</dt><dd>${d.tone}</dd></dl><div class="risk"><b>Rischio:</b> ${d.risk}</div></div>
+    <div class="specimen"><div class="h" style="${hs}">Own the way you live.</div><div class="b" style="font-family:Manrope,sans-serif">Ho spostato a domani la call delle 15. Il pomeriggio è tuo: goditelo.</div><div class="l">Titoli: ${d.h} · Testi: Manrope</div>
+    ${i===0?`<div class="dots" style="margin-top:14px"><div>${d.wm('#141414')}Live</div><div>${d.wm('#141414',RED)}in LivePlayer</div><div>${d.wm('#141414',BLUE)}in LiveBot</div><div>${d.wm('#141414',GREEN)}in LiveFitness</div></div>`:''}</div>`;
+  const fit=i===0?GREEN:null, bot=i===0?BLUE:null, red=i===0?RED:null;
+  document.getElementById('ctx').innerHTML=`
+    <div class="folio"><div class="eyeb">Portfolio · Progetti</div>${d.wm('#141414')}<div class="t">Un ecosistema di app personali per vivere come vuoi, non come decide una piattaforma.</div>
+      <div class="apps"><div>${icon('player')}LivePlayer</div><div>${icon('bot')}LiveBot</div><div>${icon('fit')}LiveFitness</div></div></div>
+    <div class="screen light" style="font-family:Manrope,sans-serif"><div class="top"><span>9:41</span><span style="display:inline-block;width:56px">${d.wm('#141414',fit)}</span></div>
+      <div class="title" style="${hs}">Oggi tocca alle gambe</div><div class="sub" style="color:#666">LiveFitness · terza settimana di fila</div>
+      <div class="item">Squat · 4 × 8</div><div class="item">Affondi · 3 × 10</div><div class="pill" style="background:#159A52">Inizia</div></div>
+    <div class="screen dark"><div class="top" style="font-family:Manrope,sans-serif"><span>9:41</span><span style="display:inline-block;width:56px">${d.wm('#F5F5F5',red)}</span></div>
+      <div class="lab" style="font-family:'Space Mono',monospace">LATO A</div><div class="title" style="font-family:Syne,sans-serif;font-weight:700;letter-spacing:-.02em">Kind of Blue</div><div style="font-family:Manrope,sans-serif;opacity:.7;font-size:14px">LivePlayer tiene i suoi font in tutte e tre le direzioni</div>
+      <div class="item" style="font-family:Manrope,sans-serif">So What</div><div class="pill" style="background:#821D1D;font-family:Manrope,sans-serif">Play</div></div>`;
+}
+tabs.onclick=e=>{const t=e.target.closest('.tab');if(t)show(+t.dataset.i)};
+show(0);
+}
+</script>
+</body>
+</html>

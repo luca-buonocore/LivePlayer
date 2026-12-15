@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live — Fase 1 · Sintesi A + C</title>
+<meta name="claude:search" content="Sintesi della strategia di brand per Live: regola del mix tra autonomia e presenza, un selettore a tre posizioni che cambia le notifiche su un iPhone simulato e tre claim a confronto. Include posizionamento, valori, personalità e cosa il brand non deve essere.">
+<style>
+  :root{--bg:#f4f2ee;--ink:#141414;--mute:#6b6862;--line:#d9d5cd;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1080px;margin:0 auto;padding:48px 24px 96px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  h1{font-size:44px;line-height:1.05;margin:8px 0 12px;letter-spacing:-.02em}
+  h2{font-size:26px;margin:56px 0 12px;letter-spacing:-.01em}
+  h3{margin:0 0 6px;font-size:18px}
+  p.lead{font-size:19px;max-width:760px;color:#2b2a27}
+  .note{font-size:13px;color:var(--mute);border-left:2px solid var(--line);padding-left:10px;margin-top:16px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .big{font-size:30px;font-weight:650;letter-spacing:-.02em;line-height:1.1;margin:6px 0}
+  .split .card:first-child{border-top:4px solid var(--ink)}
+  .split .card:last-child{border-top:4px solid #a0714f}
+  /* dial */
+  .dial{display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start}
+  @media (max-width:820px){.dial{grid-template-columns:1fr}}
+  .stops{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .stop{border:1px solid var(--ink);background:transparent;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer}
+  .stop[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .stop small{opacity:.7;margin-left:4px}
+  .meter{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 14px}
+  .meter .a{background:var(--ink);transition:width .35s}
+  .meter .c{background:#a0714f;flex:1}
+  .ml{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+  .phone{background:#1b1b1d;border-radius:34px;padding:16px 12px 22px;color:#fff;width:100%}
+  .phone .time{text-align:center;font-size:44px;font-weight:300;margin:10px 0 2px}
+  .phone .date{text-align:center;font-size:13px;opacity:.7;margin-bottom:16px}
+  .notif{background:rgba(255,255,255,.12);border-radius:16px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.35;transition:opacity .2s}
+  .notif b{display:flex;justify-content:space-between;font-size:12px;opacity:.75;font-weight:600;margin-bottom:2px}
+  .notif b span{font-weight:400}
+  .notif .icon{display:inline-block;width:16px;height:16px;border-radius:4px;background:#888;vertical-align:-3px;margin-right:6px}
+  .verdict{margin-top:12px;font-size:14px;background:#faf9f6;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  /* claims */
+  .claims .card{cursor:pointer;transition:transform .15s}
+  .claims .card:hover{transform:translateY(-2px)}
+  .claims .card.pick{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .claims .card.pick .sub{color:#cfcac2}
+  .sub{color:var(--mute);font-size:14px}
+  .badge{display:inline-block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;border-radius:4px;padding:1px 6px;margin-bottom:6px}
+  .no li{margin:6px 0}.no li::marker{content:"✕  ";color:#b5452b}
+  .yes li{margin:6px 0}.yes li::marker{content:"→  "}
+  .new{font-size:11px;background:#a0714f;color:#fff;border-radius:3px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+  .rec-box{background:var(--ink);color:#fff;border-radius:16px;padding:28px}
+  .pos{font-size:20px;line-height:1.45;font-family:ui-serif,Georgia,serif;color:#eeebe5}
+  .q{background:#fff;border:1px dashed var(--ink);border-radius:14px;padding:18px 20px}
+  .q ol{margin:8px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Live · Brand · Fase 1 di 5 — Sintesi</div>
+  <h1>A + C, senza fare il minestrone</h1>
+  <p class="lead">I mix falliscono quando si mescola tutto al 50%. Qui serve una regola netta su chi decide cosa.</p>
+
+  <h2>La regola del mix</h2>
+  <div class="grid g2 split">
+    <div class="card">
+      <div class="eyebrow">A · Autonomia</div>
+      <div class="big">Decide <i>cosa</i> diciamo.</div>
+      <p>Promessa, posizionamento, scelte di prodotto. Ogni app Live deve restituirti qualcosa che oggi è in mano a una piattaforma. Se un prodotto non supera questo test, non è Live.</p>
+    </div>
+    <div class="card">
+      <div class="eyebrow">C · Presenza</div>
+      <div class="big">Decide <i>come</i> lo diciamo.</div>
+      <p>Tono, ritmo, materia, cura. Il vinile diventa la grammatica sensoriale: calore, gesto, lentezza quando serve. È ciò che impedisce ad A di sembrare un manifesto contro Big Tech.</p>
+    </div>
+  </div>
+
+  <h2>Quanto C?</h2>
+  <div class="card dial">
+    <div>
+      <p>Il mix si gioca sul dosaggio. Prova le tre posizioni e guarda come cambiano le stesse notifiche.</p>
+      <div class="stops" id="stops">
+        <button class="stop" data-s="0">80 / 20<small>più A</small></button>
+        <button class="stop" data-s="1">65 / 35<small>consigliato</small></button>
+        <button class="stop" data-s="2">50 / 50<small>più C</small></button>
+      </div>
+      <div class="ml"><span>A · Autonomia</span><span>C · Presenza</span></div>
+      <div class="meter"><div class="a" id="ma"></div><div class="c"></div></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="phone">
+      <div class="time">9:41</div><div class="date">martedì 15 dicembre</div>
+      <div class="notif"><b><span><i class="icon"></i>LivePlayer</span><span>ora</span></b><span id="n0"></span></div>
+      <div class="notif"><b><span><i class="icon"></i>Jarvis</span><span>5 min fa</span></b><span id="n1"></span></div>
+      <div class="notif"><b><span><i class="icon"></i>Live Fitness</span><span>1 h fa</span></b><span id="n2"></span></div>
+    </div>
+  </div>
+
+  <h2>Il claim</h2>
+  <p>Devo correggermi: <b>“Live your way.” è debole</b>. È una frase fatta, già usata da hotel, banche e automobili, e non dice niente di nostro. La tengo solo come termine di paragone. Clicca per confrontare.</p>
+  <div class="grid g3 claims" id="claims">
+    <div class="card" data-k="0"><span class="badge">scartato</span><div class="big">Live your way.</div><div class="sub">Generico. Lo potrebbe firmare chiunque.</div></div>
+    <div class="card pick" data-k="1"><span class="badge">consigliato</span><div class="big">Own the way you live.</div><div class="sub">A puro: possesso. Costringe la pronuncia “liv”, perché lì “live” è per forza il verbo.</div></div>
+    <div class="card" data-k="2"><span class="badge">alternativa C</span><div class="big">Life, at your speed.</div><div class="sub">Più caldo, sa di giri al minuto. Perde però l'idea del possesso.</div></div>
+  </div>
+
+  <h2>Strategia aggiornata</h2>
+  <div class="rec-box">
+    <div class="eyebrow" style="color:#bbb">Posizionamento</div>
+    <p class="pos">Per chi vuole vivere come vuole e non come decide una piattaforma, Live è un ecosistema di strumenti personali fatti con cura, che lavorano per te e non per un'azienda. Ogni prodotto Live ti restituisce un pezzo di vita (tempo, musica, costanza) e te lo lascia vivere al tuo ritmo.</p>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>Valori</h3>
+      <ul class="yes" style="padding-left:18px;margin:6px 0 0">
+        <li><b>Tuo.</b> Dati, scelte e regole restano tuoi. <span class="sub">(A)</span></li>
+        <li><b>Fatto con cura.</b> Come un disco stampato, non come un feed. <span class="sub">(C)</span></li>
+        <li><b>Al tuo ritmo.</b> Live accelera dove ti serve tempo e rallenta dove ti serve presenza. <span class="sub">(A+C)</span></li>
+      </ul>
+    </div>
+    <div class="card"><h3>Personalità</h3>
+      <ul class="yes" style="padding-left:18px;margin:6px 0 0">
+        <li>Sicura, ma non arrogante</li>
+        <li>Diretta, ma calda</li>
+        <li>Curata, ma non preziosa</li>
+        <li>Competente, ma mai tecnica</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Cosa NON è</h3>
+      <ul class="no" style="padding-left:18px;margin:6px 0 0">
+        <li>Una piattaforma che ti trattiene</li>
+        <li>Streaming o broadcast (niente pallino rosso)</li>
+        <li>Hype da AI (niente “magia”, niente ✨)</li>
+        <li>Un coach che ti fa sentire in colpa</li>
+        <li>Una crociata contro Big Tech</li>
+        <li>Startup tutta emoji</li>
+        <li>Nostalgia retrò <span class="new">nuovo</span><br><span class="sub">Il vinile è un'idea, non un costume: niente legno finto, niente texture anni '70.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Per chiudere la fase 1</h2>
+  <div class="q">
+    <ol>
+      <li>Claim: <b>“Own the way you live.”</b> va bene come claim di lavoro?</li>
+      <li>Lingua: ti propongo <b>brand in inglese</b> (claim e nomi) e app localizzate (italiano e inglese). Gli agenti parlano la tua lingua.</li>
+    </ol>
+  </div>
+</main>
+
+<script>
+  const S = [
+    {a:80, n:["Tutta la tua musica, offline e senza abbonamento. È tua.","Ho spostato a domani la call delle 15. Il pomeriggio è libero.","Oggi tocca alle gambe. A che ora lo decidi tu."],
+     v:"Chiaro e solido, ma un po' asciutto. Rischia di suonare come un'app di utilità."},
+    {a:65, n:["La tua musica, sul tuo giradischi. Niente abbonamento, solo dischi.","Ho spostato a domani la call delle 15. Il pomeriggio è tuo: goditelo.","Oggi tocca alle gambe. Terza settimana di fila: il ritmo è tuo."],
+     v:"<b>Il punto giusto.</b> La promessa di possesso resta in primo piano e il calore arriva nella seconda metà della frase. Regola pratica: prima il fatto, poi il respiro."},
+    {a:50, n:["Metti su un disco. È tuo, per sempre.","Pomeriggio libero: ho spostato la call a domani. Respira.","Terza settimana di fila. Il tuo ritmo, i tuoi tempi."],
+     v:"Bello da leggere, ma Jarvis diventa un insegnante di yoga e l'informazione si perde. Troppo C."}
+  ];
+  function set(i){
+    document.querySelectorAll('.stop').forEach(b=>b.setAttribute('aria-pressed', b.dataset.s==i));
+    document.getElementById('ma').style.width=S[i].a+'%';
+    S[i].n.forEach((t,k)=>document.getElementById('n'+k).textContent=t);
+    document.getElementById('verdict').innerHTML=S[i].v;
+  }
+  document.querySelectorAll('.stop').forEach(b=>b.onclick=()=>set(+b.dataset.s));
+  set(1);
+  document.querySelectorAll('#claims .card').forEach(c=>c.onclick=()=>{
+    document.querySelectorAll('#claims .card').forEach(x=>x.classList.remove('pick'));c.classList.add('pick');
+  });
+</script>
+</body>
+</html>

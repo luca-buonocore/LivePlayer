@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live — Fase 2 · Suite a colori</title>
+<meta name="claude:search" content="Quattro varianti a colori di un sistema di icone iOS a suite uniforme per tre app (LivePlayer, LiveBot, LiveFitness): originale nera, glifo colorato, fondo colorato, un solo dettaglio a colore. Si cambiano con le schede e si vedono a più dimensioni, su una home di iPhone chiara e scura e nelle modalità scura e tinta di iOS.">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--ink:light-dark(#141414,#efece6);--mute:light-dark(#6b6862,#a39f97);--line:light-dark(#d9d5cd,#2e2d2a);--card:light-dark(#fff,#1c1c1b);--soft:light-dark(#faf9f6,#232322)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+  main{max-width:1120px;margin:0 auto;padding:44px 20px 96px}
+  .kicker{font-size:14px;color:var(--mute)}
+  h1{font-size:42px;line-height:1.05;margin:6px 0 12px;letter-spacing:-.02em}
+  h2{font-size:26px;line-height:1.15;margin:52px 0 12px}
+  p{max-width:760px}
+  .sub{color:var(--mute);font-size:14px}
+  button{font:inherit;color:inherit}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+  .tab{border:1px solid var(--ink);background:transparent;border-radius:999px;padding:10px 18px;cursor:pointer;min-height:44px}
+  .tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+  .tab:focus-visible{outline:2px solid #3b5bdb;outline-offset:2px}
+  .hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}}
+  .ic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 16px;display:grid;justify-items:center;gap:12px}
+  .ic svg.big{width:180px;height:180px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.22))}
+  .ic b{font-size:18px}
+  .sizes{display:flex;align-items:flex-end;gap:14px}
+  .sizes svg{display:block}
+  .sizes div{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute)}
+  .why{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px}
+  .why p{margin:6px 0;max-width:none}
+  .homes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  @media(max-width:760px){.homes{grid-template-columns:minmax(0,1fr)}}
+  .phone{border-radius:40px;padding:34px 20px 28px;max-width:380px;width:100%;justify-self:center;border:8px solid #0d0d0d}
+  .phone.light{background:linear-gradient(170deg,#e9e4da,#c9d6e0)}
+  .phone.dark{background:linear-gradient(170deg,#23262d,#0b0c0f)}
+  .grid4{display:grid;grid-template-columns:repeat(4,60px);justify-content:space-between;row-gap:16px}
+  .app{display:grid;justify-items:center;gap:5px;width:60px}
+  .app svg{width:60px;height:60px;display:block}
+  .app span{font-size:13px;white-space:nowrap;letter-spacing:-.03em}
+  .light .app span{color:#1a1a1a}.dark .app span{color:#fff}
+  .dock{margin-top:26px;border-radius:28px;padding:12px 14px;display:grid;grid-template-columns:repeat(4,60px);justify-content:space-between}
+  .light .dock{background:rgba(255,255,255,.45)}.dark .dock{background:rgba(255,255,255,.12)}
+  .cap{text-align:center;font-size:14px;color:var(--mute);margin-top:10px}
+  .anat{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+  @media(max-width:700px){.anat{grid-template-columns:minmax(0,1fr)}}
+  .anat ol{margin:0;padding-left:20px}.anat li{margin:6px 0}
+  .q{border:1px dashed var(--ink);border-radius:14px;padding:18px 20px;background:var(--card)}
+
+  .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:700px){.modes{grid-template-columns:minmax(0,1fr)}}
+  .mode{border-radius:18px;padding:20px;display:grid;justify-items:center;gap:10px}
+  .mode .row{display:flex;gap:14px}
+  .mode .row svg{width:60px;height:60px}
+  .mode span{font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Live · Fase 2 · Modello A, con più colore</div>
+  <h1>La Suite, ma viva</h1>
+  <p>Sì, i colori si possono cambiare, e anzi vanno cambiati. Nella versione originale il colore mancava del tutto, ed era proprio per questo che sulla home le tre app si confondevano. Qui trovi quattro modi di colorarla, dal più sobrio al più acceso. La struttura resta la stessa: quadrato, glifo a tratto spesso, stessa griglia.</p>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="hero" id="hero"></div>
+  <div class="why" id="why"></div>
+
+  <h2>Sulla home, a 60px</h2>
+  <div class="homes" id="homes"></div>
+  <p class="cap">Le icone grigie e colorate attorno simulano app qualsiasi.</p>
+
+  <h2>Modalità scura e tinta di iOS</h2>
+  <p>Da iOS 18 l'utente può chiedere icone scure o tinte di un solo colore. Il modello A ci si adatta da solo, perché è già fatto di un glifo su un fondo: è un vantaggio concreto rispetto a B e C.</p>
+  <div class="modes">
+    <div class="mode" style="background:#f0ede6"><div class="row" id="m-def"></div><span style="color:#333">Standard</span></div>
+    <div class="mode" style="background:#000"><div class="row" id="m-dark"></div><span style="color:#ccc">Scura</span></div>
+    <div class="mode" style="background:linear-gradient(160deg,#2a2440,#120f1c)"><div class="row" id="m-tint"></div><span style="color:#ccc">Tinta</span></div>
+  </div>
+
+  <h2>La mia scelta tra queste</h2>
+  <div class="why">
+    <p><b>A3, un solo dettaglio a colore.</b> Tiene quello che ti è piaciuto (il nero, la sobrietà, l'aria da suite) e aggiunge una regola che diventa sistema: <i>ogni app ha un solo elemento nel suo colore</i>. L'etichetta del disco, gli occhi del bot, i dischi del manubrio. Sulla home lo riconosci, e la regola vale per qualsiasi app futura.</p>
+    <p><b>A1</b> (tutto il glifo colorato) è la variante più leggibile, ed è la mia seconda scelta. <b>A2</b> (fondo colorato) è la più allegra, ma diventa un set di icone come tanti e perde l'eleganza che ti aveva convinto.</p>
+    <p><b>Cosa perdiamo scegliendo A:</b> il disco non è più la firma di tutte le app, resta solo nell'icona di LivePlayer. La firma di Live diventa il <i>linguaggio</i> del segno (tratto spesso crema su nero, un accento di colore) invece di un oggetto. È una scelta più sottile, ma regge.</p>
+  </div>
+
+  <h2>Su cosa reagire</h2>
+  <div class="q">Quale variante: A1, A2 o A3? E i tre colori (arancio per LivePlayer, blu per LiveBot, verde per LiveFitness) vanno bene come direzione? Le tonalità esatte le fissiamo in fase 3.</div>
+</main>
+
+<script>
+{
+let uid=0;
+const R=26.8, CR='#F2EEE6';
+const C={player:'#FF7A3D',bot:'#5B7CFF',fit:'#2FD07A'};
+const D={player:'#C9521F',bot:'#3049C9',fit:'#159A52'};
+const NAMES={player:'LivePlayer',bot:'LiveBot',fit:'LiveFitness'};
+
+const glyph=(k,w,a)=>({
+  player:`<circle cx="54" cy="64" r="28" fill="none" stroke="${w}" stroke-width="6"/><circle cx="54" cy="64" r="10" fill="${a}"/><circle cx="54" cy="64" r="3" fill="${a===w?'transparent':'#151515'}"/><circle cx="54" cy="64" r="5" fill="${a===w?w:'transparent'}"/><path d="M90 24 L78 60" stroke="${w}" stroke-width="6" stroke-linecap="round"/><circle cx="90" cy="24" r="6" fill="${w}"/>`,
+  bot:`<rect x="30" y="40" width="60" height="48" rx="17" fill="none" stroke="${w}" stroke-width="6"/><circle cx="48" cy="63" r="${a===w?5.5:7}" fill="${a}"/><circle cx="72" cy="63" r="${a===w?5.5:7}" fill="${a}"/><path d="M60 40 V28" stroke="${w}" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="25" r="5" fill="${w}"/>`,
+  fit:`<rect x="38" y="57" width="44" height="6" rx="2" fill="${w}"/><rect x="28" y="40" width="11" height="40" rx="4" fill="${a}"/><rect x="81" y="40" width="11" height="40" rx="4" fill="${a}"/><rect x="19" y="49" width="8" height="22" rx="3" fill="${w}"/><rect x="93" y="49" width="8" height="22" rx="3" fill="${w}"/>`
+})[k];
+const tile=(top,bot)=>{const id='g'+(uid++);return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs><rect width="120" height="120" rx="${R}" fill="url(#${id})"/>`};
+const V={
+  a0:{t:'A0 · Originale',d:'Quella che hai scelto: nero e crema. Elegante, ma senza colore le tre app si somigliano troppo.',f:k=>tile('#262626','#121212')+glyph(k,CR,CR)},
+  a1:{t:'A1 · Glifo colorato',d:'Fondo nero, tutto il glifo nel colore del prodotto. Leggibilissima, il colore brilla sul nero.',f:k=>tile('#262626','#121212')+glyph(k,C[k],C[k])},
+  a2:{t:'A2 · Fondo colorato',d:'Fondo nel colore del prodotto, glifo crema. La più allegra, ma la meno distintiva: icone così ce ne sono tante.',f:k=>tile(C[k],D[k])+glyph(k,CR,CR)},
+  a3:{t:'A3 · Un dettaglio a colore',rec:1,d:'Fondo nero, glifo crema, un solo elemento nel colore del prodotto. Sobria come l’originale, ma riconoscibile.',f:k=>tile('#262626','#121212')+glyph(k,CR,C[k])}
+};
+const svg=(v,k,cls='',s)=>`<svg class="${cls}" viewBox="0 0 120 120" ${s?`width="${s}" height="${s}"`:''} aria-label="${NAMES[k]}">${V[v].f(k)}</svg>`;
+const FAKE=[['#fff','#34C759'],['#34C759','#fff'],['#0A84FF','#fff'],['#fff','#FF9F0A'],['#FF3B30','#fff'],['#5E5CE6','#fff'],['#1C1C1E','#fff'],['#fff','#0A84FF'],['#FFCC00','#fff'],['#30B0C7','#fff'],['#fff','#AF52DE'],['#8E8E93','#fff']];
+const fake=i=>{const [bg,fg]=FAKE[i%FAKE.length];return `<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="${R}" fill="${bg}"/><rect x="38" y="38" width="44" height="44" rx="${i%3?22:10}" fill="${fg}" opacity=".9"/></svg>`};
+const FN=['Messaggi','Foto','Mail','Note','Calendario','Meteo','Orologio','Safari','Promemoria','Mappe','Podcast','Impost.'];
+function home(v,theme){
+  const ours={1:'player',6:'bot',11:'fit'};let f=0,c='';
+  for(let i=0;i<16;i++){ if(ours[i]){const k=ours[i];c+=`<div class="app">${svg(v,k)}<span>${NAMES[k]}</span></div>`} else {c+=`<div class="app">${fake(f)}<span>${FN[f%FN.length]}</span></div>`;f++} }
+  return `<div class="phone ${theme}"><div class="grid4">${c}</div><div class="dock">${[0,2,7,3].map(i=>`<div class="app">${fake(i)}</div>`).join('')}</div></div>`;
+}
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=Object.entries(V).map(([k,v])=>`<button class="tab" role="tab" data-v="${k}">${v.t}${v.rec?' · consigliata':''}</button>`).join('');
+function show(v){
+  tabs.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
+  document.getElementById('hero').innerHTML=['player','bot','fit'].map(k=>`<div class="ic">${svg(v,k,'big')}<b>${NAMES[k]}</b><div class="sizes">${[120,60,40,29].map(s=>`<div>${svg(v,k,'',s)}${s}px</div>`).join('')}</div></div>`).join('');
+  document.getElementById('why').innerHTML=`<p><b>${V[v].t}.</b> ${V[v].d}</p>`;
+  document.getElementById('homes').innerHTML=home(v,'light')+home(v,'dark');
+}
+tabs.onclick=e=>{const t=e.target.closest('.tab');if(t)show(t.dataset.v)};
+show('a3');
+const ks=['player','bot','fit'];
+document.getElementById('m-def').innerHTML=ks.map(k=>svg('a3',k)).join('');
+document.getElementById('m-dark').innerHTML=ks.map(k=>`<svg viewBox="0 0 120 120">${tile('#1a1a1a','#0d0d0d')+glyph(k,'#bdb8ae',C[k])}</svg>`).join('');
+document.getElementById('m-tint').innerHTML=ks.map(k=>`<svg viewBox="0 0 120 120">${tile('#2b2440','#1a1528')+glyph(k,'#c9b8ff','#c9b8ff')}</svg>`).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live — Fase 3c · Elementi grafici</title>
+<meta name="claude:search" content="Tre direzioni per l'elemento grafico ricorrente dell'ecosistema di app Live: il puntino colorato, il tratto spesso arrotondato, il riquadro nero delle icone. Ognuna è applicata a tre schermate (allenamento, chat con l'assistente Jarvis, lettore musicale) e a notifiche e widget, con la palette a pigmenti puri.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Syne:wght@600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--ink:light-dark(#141414,#efece6);--mute:light-dark(#6b6862,#a39f97);--line:light-dark(#d9d5cd,#2e2d2a);--card:light-dark(#fff,#1c1c1b)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+  main{max-width:1120px;margin:0 auto;padding:44px 20px 96px}
+  .kicker{font-size:14px;color:var(--mute)}
+  h1{font-size:42px;line-height:1.05;margin:6px 0 12px;letter-spacing:-.02em;font-weight:800}
+  h2{font-size:26px;line-height:1.15;margin:52px 0 12px;font-weight:800}
+  h3{margin:0 0 6px;font-size:18px}
+  p{max-width:760px}
+  .sub{color:var(--mute);font-size:14px}
+  button{font:inherit;color:inherit}
+  .grid{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .flag{display:inline-block;font-size:12px;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 7px;margin-bottom:8px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 14px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:3}
+  .tab{border:1px solid var(--ink);background:transparent;border-radius:999px;padding:10px 18px;cursor:pointer;min-height:44px}
+  .tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+  .tab:focus-visible{outline:2px solid #2346D6;outline-offset:2px}
+  .idea{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+  @media(max-width:760px){.idea{grid-template-columns:minmax(0,1fr)}}
+  .risk{background:#f7efe9;color:#3a2a20;border:1px solid #ebd6c6;border-radius:10px;padding:12px 14px;font-size:14px}
+  .screens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+  @media(max-width:900px){.screens{grid-template-columns:minmax(0,1fr)}}
+  .scr{border-radius:30px;border:7px solid #0d0d0d;padding:18px 16px 12px;min-height:520px;display:flex;flex-direction:column;gap:10px;max-width:340px;width:100%;justify-self:center;overflow:hidden}
+  .bar{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.8}
+  .bar svg{height:26px;width:auto}
+  .t{font-size:26px;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin-top:8px}
+  .it{border-radius:12px;padding:12px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .bub{border-radius:16px;padding:10px 12px;font-size:14px;max-width:86%}
+  .tabbar{margin-top:auto;display:flex;justify-content:space-around;padding-top:10px}
+  .tabbar div{display:grid;justify-items:center;gap:4px;font-size:11px;width:56px}
+  .tabbar svg{width:24px;height:24px}
+  .extras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+  @media(max-width:900px){.extras{grid-template-columns:minmax(0,1fr)}}
+  .notif{background:rgba(245,245,245,.85);border-radius:18px;padding:12px 14px;font-size:14px;color:#111;display:flex;gap:10px;align-items:flex-start}
+  .notif svg{width:38px;height:38px;flex:none}
+  .wall{background:linear-gradient(170deg,#cfd8e3,#9fb0c4);border-radius:20px;padding:16px;display:grid;gap:10px}
+  .widget{border-radius:22px;padding:16px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between}
+  .rec{background:var(--ink);color:var(--bg);border-radius:16px;padding:28px}
+  .rec p{max-width:none}
+  .q{border:1px dashed var(--ink);border-radius:14px;padding:18px 20px;background:var(--card)}
+  .q ol{margin:8px 0 0;padding-left:20px}.q li{margin:6px 0}
+  .ui{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}
+  .ui div{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute)}
+  .ui svg{width:32px;height:32px}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Live · Fase 3 · Terzo e ultimo blocco: elementi grafici</div>
+  <h1>Cosa rende Live riconoscibile, oltre al logo</h1>
+  <p>Un elemento grafico ricorrente è quello che ti fa dire “questa è un'app Live” anche senza vedere il nome. Ti propongo tre direzioni, tutte con la palette che hai scelto, applicate alle stesse schermate, a una notifica e a un widget.</p>
+
+  <h2>Due cose prima</h2>
+  <div class="grid g3">
+    <div class="card"><span class="flag">Palette</span><h3>Pigmenti puri, con una riserva</h3><p>Applicata: bianco e nero netti, Blu Cobalto <code>#2346D6</code>, Verde Smeraldo <code>#0F8A4F</code>. Guarda LivePlayer nelle schermate sotto. Se il Rosso Ossido ti sembra fuori famiglia, la soluzione è portarlo verso un rosso più puro, ma vuol dire toccare il tema dell'app. Per ora non lo tocco.</p></div>
+    <div class="card"><span class="flag">Regola fissa</span><h3>Icone nelle app: stesso tratto del logo</h3><p>In tutte e tre le direzioni le icone dentro le app (tab, bottoni) sono a linea singola, arrotondate, con lo spessore in proporzione al logo. Non è una scelta da fare: è la conseguenza del logo “Tratto”.</p>
+      <div class="ui" id="uiicons"></div></div>
+  </div>
+
+  <h2>Tre direzioni</h2>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="idea" id="idea"></div>
+  <div class="screens" id="screens"></div>
+  <div class="extras" id="extras"></div>
+
+  <h2>La mia raccomandazione</h2>
+  <div class="rec">
+    <p style="font-size:22px;font-weight:800;margin-top:0">Direzione 1, “Il puntino”, con il tratto per linee e progressi.</p>
+    <p><b>Perché.</b> Il puntino è già nel logo, ed è l'unico elemento che nessun altro “Live” possiede. Diventa un linguaggio: indica dove sei (la tab attiva), cosa è nuovo, cosa hai fatto. In LiveFitness la settimana diventa una fila di puntini pieni o vuoti: la costanza si vede senza grafici e senza sensi di colpa.</p>
+    <p><b>Una regola obbligatoria.</b> In LivePlayer il puntino è rosso: <b>non deve mai pulsare e mai stare da solo accanto alla parola Live</b>. Un puntino rosso che lampeggia è il segnale della diretta, il codice da cui ci siamo distinti in fase 1.</p>
+    <p><b>Perché non la 3.</b> Il riquadro nero è bellissimo sulle icone, ma dentro app chiare diventa pesante e oscura i contenuti.</p>
+  </div>
+
+  <h2>Su cosa reagire</h2>
+  <div class="q"><ol>
+    <li>Quale direzione?</li>
+    <li>Rimane aperta la domanda di prima: la versione semplificata dell'icona di LivePlayer per le dimensioni piccole va bene?</li>
+  </ol></div>
+</main>
+
+<script>
+{
+const W={bg:'#FFFFFF',card:'#F3F3F3',line:'#E4E4E4',ink:'#0E0E0E',mute:'#6E6E6E'};
+const BOT=['#2346D6','#6E8BFF'],FIT=['#0F8A4F','#34D67F'],LP=['#821D1D','#D0574F'];
+const wm=(ink,dot)=>`<svg viewBox="0 0 200 100" aria-label="live"><g fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12 V86"/><path d="M48 42 V86"/><path d="M72 42 L94 86 L116 42"/><path d="M135 64 H181 A23 23 0 1 0 174 81"/></g><circle cx="48" cy="17" r="8.5" fill="${dot}"/></svg>`;
+/* ui icons, 24 grid, 2.2 stroke */
+const U={
+  home:c=>`<path d="M4 11 L12 4 L20 11 V20 H4 Z" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"/>`,
+  list:c=>`<path d="M5 7 H19 M5 12 H19 M5 17 H13" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
+  chart:c=>`<path d="M5 19 V13 M12 19 V6 M19 19 V10" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
+  user:c=>`<circle cx="12" cy="8.5" r="3.8" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M5 20 C6 15 18 15 19 20" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
+  chat:c=>`<path d="M4 6 H20 V16 H10 L5 20 V16 H4 Z" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"/>`,
+  cal:c=>`<rect x="4" y="6" width="16" height="14" rx="3" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M8 3 V7 M16 3 V7" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
+  disc:c=>`<circle cx="12" cy="12" r="8" fill="none" stroke="${c}" stroke-width="2.2"/><circle cx="12" cy="12" r="2" fill="${c}"/>`,
+  search:c=>`<circle cx="11" cy="11" r="6" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M16 16 L20 20" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`
+};
+const ui=(k,c)=>`<svg viewBox="0 0 24 24">${U[k](c)}</svg>`;
+document.getElementById('uiicons').innerHTML=['home','list','chart','chat','cal','disc','search','user'].map(k=>`<div>${ui(k,'currentColor')}</div>`).join('');
+/* app icons */
+let uid=0;const R=26.8;
+const tile=()=>{const id='g'+(uid++);return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#121212"/></linearGradient></defs><rect width="120" height="120" rx="${R}" fill="url(#${id})"/>`};
+const AI={
+  player:c=>`<circle cx="50" cy="66" r="28" fill="none" stroke="${c}" stroke-width="9"/><circle cx="50" cy="66" r="7" fill="${c}"/><circle cx="91" cy="29" r="10" fill="${c}"/><path d="M91 29 V58 L76 73" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  bot:c=>`<rect x="30" y="40" width="60" height="48" rx="17" fill="none" stroke="${c}" stroke-width="7"/><circle cx="48" cy="63" r="6" fill="${c}"/><circle cx="72" cy="63" r="6" fill="${c}"/><path d="M60 40 V28" stroke="${c}" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="25" r="5.5" fill="${c}"/>`,
+  fit:c=>`<rect x="38" y="56" width="44" height="8" rx="2" fill="${c}"/><rect x="28" y="40" width="11" height="40" rx="4" fill="${c}"/><rect x="81" y="40" width="11" height="40" rx="4" fill="${c}"/><rect x="19" y="49" width="8" height="22" rx="3" fill="${c}"/><rect x="93" y="49" width="8" height="22" rx="3" fill="${c}"/>`
+};
+const appicon=(k,c)=>`<svg viewBox="0 0 120 120">${tile()}${AI[k](c)}</svg>`;
+
+/* ---- builders per direction ---- */
+const dot=(c,s=10,fill=true)=>`<span style="display:inline-block;width:${s}px;height:${s}px;border-radius:50%;${fill?`background:${c}`:`border:2px solid ${c}`};flex:none"></span>`;
+const week=(c,done,style)=>{const d=['L','M','M','G','V','S','D'];
+  if(style==='dot') return `<div style="display:flex;justify-content:space-between;margin:6px 2px">${d.map((x,i)=>`<div style="display:grid;justify-items:center;gap:6px;font-size:12px;color:${W.mute}">${i<done?dot(c,22):i===done?dot(c,22,false):dot('#D6D6D6',22)}${x}</div>`).join('')}</div>`;
+  if(style==='line') return `<div style="margin:6px 0"><div style="height:12px;border-radius:6px;background:${W.line};overflow:hidden"><div style="width:${done/7*100}%;height:100%;background:${c};border-radius:6px"></div></div><div style="font-size:13px;color:${W.mute};margin-top:6px">${done} giorni su 7</div></div>`;
+  return `<div style="background:#141414;color:#fff;border-radius:22px;padding:14px;display:flex;align-items:center;gap:12px"><div style="font-size:34px;font-weight:800;color:${FIT[1]}">${done}</div><div style="font-size:14px;line-height:1.3">giorni di fila<br><span style="opacity:.6">questa settimana</span></div></div>`;
+};
+const tabbar=(icons,c,ink,mute,style,active=0)=>`<div class="tabbar">${icons.map((k,i)=>`<div style="color:${i===active?ink:mute}">${ui(k,i===active?(style==='box'?ink:ink):mute)}${i===active?(style==='dot'?dot(c,6):style==='line'?`<span style="display:block;width:18px;height:4px;border-radius:2px;background:${c}"></span>`:`<span style="display:block;width:6px;height:6px"></span>`):`<span style="display:block;height:6px"></span>`}</div>`).join('')}</div>`;
+
+function screens(s){
+  const fitTitle=s==='line'?`<div class="t">Oggi tocca<br>alle gambe</div><span style="display:block;width:44px;height:6px;border-radius:3px;background:${FIT[0]}"></span>`:`<div class="t">Oggi tocca<br>alle gambe</div>`;
+  const ex=['Squat · 4 × 8','Affondi · 3 × 10','Stacchi rumeni · 3 × 8'];
+  const exRows=s==='box'
+    ? `<div style="background:#141414;color:#fff;border-radius:22px;padding:14px;display:grid;gap:8px">${ex.map(e=>`<div style="display:flex;justify-content:space-between"><span>${e.split(' · ')[0]}</span><span style="color:${FIT[1]}">${e.split(' · ')[1]}</span></div>`).join('')}</div>`
+    : ex.map((e,i)=>`<div class="it" style="background:${W.card}"><span style="display:flex;align-items:center;gap:10px">${s==='dot'?(i===0?dot(FIT[0]):dot('#CFCFCF')):`<span style="width:4px;height:20px;border-radius:2px;background:${i===0?FIT[0]:'#D6D6D6'}"></span>`}${e.split(' · ')[0]}</span><span style="color:${W.mute}">${e.split(' · ')[1]}</span></div>`).join('');
+  const fit=`<div class="scr" style="background:${W.bg};color:${W.ink}"><div class="bar"><span>9:41</span>${wm(W.ink,FIT[0])}</div>${fitTitle}<div style="font-size:14px;color:${W.mute}">Questa settimana</div>${week(FIT[0],3,s)}${exRows}${tabbar(['home','list','chart','user'],FIT[0],W.ink,'#A3A3A3',s)}</div>`;
+
+  const typing=s==='dot'?`<div class="bub" style="background:${W.card};display:flex;gap:6px;align-items:center;width:max-content">${dot(BOT[0],8)}${dot(BOT[0],8)}${dot(BOT[0],8)}</div>`:'';
+  const jmsg=(t)=> s==='line'?`<div style="border-left:4px solid ${BOT[0]};padding:4px 0 4px 12px;font-size:14px;border-radius:2px">${t}</div>`:s==='box'?`<div class="bub" style="background:#141414;color:#fff">${t}</div>`:`<div class="bub" style="background:${W.card}">${t}</div>`;
+  const summary=s==='box'?`<div style="background:#141414;color:#fff;border-radius:22px;padding:14px;font-size:14px"><div style="color:${BOT[1]};font-weight:800;margin-bottom:4px">Oggi Jarvis ha fatto</div>3 mail risposte · 1 call spostata</div>`
+    : s==='dot'?`<div style="display:flex;gap:8px;align-items:center;font-size:14px;color:${W.mute}">${dot(BOT[0],8)} 3 mail risposte ${dot(BOT[0],8)} 1 call spostata</div>`
+    : `<div style="font-size:14px;color:${W.mute}">3 mail risposte · 1 call spostata</div><div style="height:4px;border-radius:2px;background:${BOT[0]};width:60%"></div>`;
+  const bot=`<div class="scr" style="background:${W.bg};color:${W.ink}"><div class="bar"><span>9:41</span>${wm(W.ink,BOT[0])}</div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div style="width:36px;height:36px;border-radius:50%;background:${W.ink};color:#fff;display:grid;place-items:center;font-weight:800">J</div><div><b>Jarvis</b>${s==='dot'?`<div style="font-size:13px;color:${W.mute};display:flex;align-items:center;gap:6px">${dot(BOT[0],7)} al lavoro</div>`:`<div style="font-size:13px;color:${W.mute}">al lavoro</div>`}</div></div>
+    ${summary}${jmsg('Ho spostato a domani la call delle 15. Il pomeriggio è tuo: goditelo.')}
+    <div class="bub" style="background:${BOT[0]};color:#fff;align-self:flex-end">Ricordami di chiamare Marco alle 18.</div>${typing}
+    ${tabbar(['chat','cal','list','user'],BOT[0],W.ink,'#A3A3A3',s)}</div>`;
+
+  const tracks=['So What','Freddie Freeloader','Blue in Green','All Blues'];
+  const lp=`<div class="scr" style="background:#121212;color:#F5F5F5"><div class="bar"><span>9:41</span>${wm('#F5F5F5',LP[1])}</div>
+    <div style="font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.06em;opacity:.7;margin-top:8px">LATO A</div>
+    <div style="font-family:Syne,sans-serif;font-weight:700;font-size:26px;line-height:1.05;letter-spacing:-.02em">Kind of Blue</div>
+    ${s==='line'?`<span style="display:block;width:44px;height:6px;border-radius:3px;background:${LP[1]}"></span>`:''}
+    ${tracks.map((t,i)=>`<div class="it" style="background:${s==='box'&&i===1?'#262626':'#1D1D1D'};${s==='box'&&i===1?`outline:2px solid ${LP[1]};`:''}"><span style="display:flex;align-items:center;gap:10px">${s==='dot'?(i===1?dot(LP[1],9):`<span style="width:9px"></span>`):s==='line'?`<span style="width:4px;height:20px;border-radius:2px;background:${i===1?LP[1]:'#333'}"></span>`:''}${t}</span><span style="opacity:.5;font-family:'Space Mono',monospace;font-size:12px">${['9:22','9:46','5:37','11:33'][i]}</span></div>`).join('')}
+    <div style="font-size:13px;opacity:.6">${s==='dot'?'Il puntino rosso segna il brano in ascolto: fermo, mai lampeggiante.':s==='line'?'La linea segna il brano in ascolto.':'Il riquadro evidenziato segna il brano in ascolto.'}</div>
+    ${tabbar(['disc','search','list','user'],LP[1],'#F5F5F5','#777',s)}</div>`;
+  return fit+bot+lp;
+}
+function extras(s){
+  const notif=`<div class="wall"><div class="notif">${appicon('fit',FIT[1])}<div><b>LiveFitness</b><br>Oggi tocca alle gambe. ${s==='dot'?'●●●○○○○':s==='line'?'3 giorni su 7.':'Terzo giorno di fila.'}</div></div><div class="notif">${appicon('bot',BOT[1])}<div><b>Jarvis</b><br>Ho spostato a domani la call delle 15.</div></div></div>`;
+  const wFit=s==='box'
+   ?`<div class="widget" style="background:#141414;color:#fff"><div style="display:flex;justify-content:space-between"><b>LiveFitness</b><span style="width:22px;height:22px;display:inline-block">${ui('chart',FIT[1])}</span></div><div><div style="font-size:40px;font-weight:800;color:${FIT[1]};line-height:1">3</div>giorni di fila</div></div>`
+   :`<div class="widget" style="background:#fff;color:${W.ink}"><div style="display:flex;justify-content:space-between;align-items:center"><b>LiveFitness</b><span style="height:18px;display:inline-block;width:36px">${wm(W.ink,FIT[0])}</span></div>${week(FIT[0],3,s==='dot'?'dot':'line')}</div>`;
+  const wLP=`<div class="widget" style="background:#121212;color:#F5F5F5;${s==='box'?`outline:2px solid ${LP[1]};`:''}"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Space Mono',monospace;font-size:12px;opacity:.7">LATO B · 1</span></div><div><div style="font-family:Syne,sans-serif;font-weight:700;font-size:20px;display:flex;align-items:center;gap:8px">${s==='dot'?dot(LP[1],9):''}Blue in Green</div><div style="opacity:.6;font-size:14px">Miles Davis</div>${s==='line'?`<div style="height:5px;border-radius:3px;background:#333;margin-top:10px"><div style="width:35%;height:100%;border-radius:3px;background:${LP[1]}"></div></div>`:''}</div></div>`;
+  return `<div><h3>Notifiche</h3>${notif}</div><div><h3>Widget LiveFitness</h3><div class="wall">${wFit}</div></div><div><h3>Widget LivePlayer</h3><div class="wall">${wLP}</div></div>`;
+}
+const D=[
+ {k:'dot',t:'1 · Il puntino',rec:1,idea:`Il puntino della i diventa il segno del sistema: indica la tab attiva, il brano in ascolto, i giorni fatti, Jarvis “al lavoro”. Piccolo, sempre nel colore del prodotto.`,risk:`In LivePlayer è rosso: se pulsa o sta da solo accanto a “Live” diventa il segnale della diretta. Serve una regola rigida.`},
+ {k:'line',t:'2 · Il tratto',idea:`Il tratto spesso e arrotondato del logo diventa l'elemento ricorrente: sottolinea i titoli, segna i progressi, evidenzia le righe attive e i messaggi di Jarvis.`,risk:`È elegante ma generico: barre e sottolineature arrotondate le usano tutti. Riconoscibile solo se accompagnato dal logo.`},
+ {k:'box',t:'3 · Il riquadro',idea:`Il riquadro nero delle icone entra nelle app: i contenuti chiave (riepiloghi, numeri, widget) stanno in blocchi neri col colore del prodotto, anche nelle app chiare.`,risk:`Molto forte e coerente con le icone, ma nelle app chiare pesa: i blocchi neri tolgono luce e attenzione ai contenuti.`}
+];
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=D.map((d,i)=>`<button class="tab" role="tab" data-i="${i}">${d.t}${d.rec?' · consigliata':''}</button>`).join('');
+function show(i){const d=D[i];
+  tabs.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.i==i));
+  document.getElementById('idea').innerHTML=`<div class="card"><h3>${d.t}</h3><p style="margin:0">${d.idea}</p></div><div class="risk"><b>Rischio:</b> ${d.risk}</div>`;
+  document.getElementById('screens').innerHTML=screens(d.k);
+  document.getElementById('extras').innerHTML=extras(d.k);
+}
+tabs.onclick=e=>{const t=e.target.closest('.tab');if(t)show(+t.dataset.i)};
+show(0);
+}
+</script>
+</body>
+</html>
