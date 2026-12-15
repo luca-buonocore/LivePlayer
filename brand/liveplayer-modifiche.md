@@ -46,9 +46,9 @@ Regola Live: le app non dicono mai "io", non usano emoji e non fanno poesia; la 
   - `album_check_screen.dart:114`: `'Preparo il controllo…'` diventa `'Preparazione del controllo…'`.
   - `download_flow.dart:95`, `release_prompt.dart:71`, `remote_album_screen.dart:209`: `'Cerco …'` diventa `'Ricerca di …'`.
 
-## 4. Il tratto (facoltativo, priorità bassa)
+## 4. La barra (facoltativo, priorità bassa)
 
-L'elemento grafico comune a tutta la famiglia Live è una linea spessa e arrotondata. In LivePlayer potrebbe diventare l'indicatore della tab attiva e la barra di avanzamento dei download, nel colore #D0574F. Va fatto solo se non stona con il resto: LivePlayer ha già un linguaggio suo.
+L'elemento grafico comune a tutta la famiglia Live è una barra piena con le estremità dritte, nello stile netto di LivePlayer. In LivePlayer potrebbe diventare l'indicatore della tab attiva e la barra di avanzamento dei download, nel colore #D0574F. Va fatto solo se non stona con il resto: LivePlayer ha già un linguaggio suo.
 
 ## Riferimento
 

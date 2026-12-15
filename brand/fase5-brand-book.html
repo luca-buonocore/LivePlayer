@@ -18,12 +18,12 @@
   .cover .claim{font-size:clamp(30px,5vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
   .kicker{font-size:14px;color:var(--mute)}
   nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-  nav.toc a{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;background:var(--card)}
+  nav.toc a{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:0;padding:7px 14px;font-size:14px;background:var(--card)}
   nav.toc a:hover{border-color:var(--ink)}
   section{padding-top:28px}
   h2{font-size:34px;line-height:1.1;margin:56px 0 8px;font-weight:800;letter-spacing:-.02em}
   h2 small{display:block;font-size:14px;font-weight:700;color:var(--mute);letter-spacing:0;margin-bottom:4px}
-  h2+.ul{display:block;width:48px;height:6px;border-radius:3px;background:var(--ink);margin-bottom:18px}
+  h2+.ul{display:block;width:48px;height:6px;border-radius:0;background:var(--ink);margin-bottom:18px}
   h3{margin:28px 0 8px;font-size:19px}
   p{max-width:760px}
   .sub{color:var(--mute);font-size:14px}
@@ -32,22 +32,23 @@
   .g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
   .g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
   .g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:0;padding:20px}
   .card h3{margin-top:0}
-  .big{background:var(--ink);color:var(--bg);border-radius:16px;padding:26px 28px;font-size:22px;font-weight:800;line-height:1.3}
+  .big{background:var(--ink);color:var(--bg);border-radius:0;padding:26px 28px;font-size:22px;font-weight:800;line-height:1.3}
   .big span{display:block;font-size:16px;font-weight:500;opacity:.8;margin-top:8px}
   ul.clean{margin:0;padding-left:18px}ul.clean li{margin:4px 0}
-  .do,.dont{border-radius:14px;padding:16px 18px;border:1px solid var(--line);background:var(--card)}
+  .do,.dont{border-radius:0;padding:16px 18px;border:1px solid var(--line);background:var(--card)}
   .do b.t{color:#0F8A4F}.dont b.t{color:#C0392B}
   .dark{background:#121212;color:#F5F5F5;border-color:#262626}
   .light{background:#FFFFFF;color:#0E0E0E}
   .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-  .stage>div{border-radius:14px;padding:34px;display:grid;place-items:center;border:1px solid var(--line)}
+  .stage>div{border-radius:0;padding:34px;display:grid;place-items:center;border:1px solid var(--line)}
   .stage svg{width:min(240px,100%)}
   .dots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
   @media(max-width:700px){.dots{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .dots>div{background:#fff;color:#0E0E0E;border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;justify-items:center;gap:6px;font-size:13px}
+  .dots>div{background:#fff;color:#0E0E0E;border:1px solid var(--line);border-radius:0;padding:16px;display:grid;justify-items:center;gap:6px;font-size:13px}
   .dots svg{width:110px}
+  .iconset svg{width:44px;height:44px}
   .icons{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}
   .icons>div{display:grid;justify-items:center;gap:6px;font-size:13px}
   .sizes{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
@@ -55,11 +56,11 @@
   .sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px}
   .swp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
   .chip .c2{display:grid;grid-template-columns:1fr 1fr}.chip .c2>div{height:92px;display:flex;align-items:flex-end;padding:10px 12px;font-weight:700;font-size:14px}
-  .chip{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+  .chip{border-radius:0;overflow:hidden;border:1px solid var(--line);background:var(--card)}
   .chip .c{height:92px;display:flex;align-items:flex-end;padding:10px 12px;font-weight:700;font-size:14px}
   .chip .i{padding:10px 12px;font-size:13px}
   .chip .i b{display:block;font-size:15px}
-  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:0;overflow:hidden;font-size:15px}
   th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
   th{font-size:13px;color:var(--mute);font-weight:700}
   tr:last-child td{border-bottom:0}
@@ -74,10 +75,10 @@
   .ba .no{color:var(--mute);text-decoration:line-through;text-decoration-color:#C0392B}
   .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
   .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
-  .chat{background:#fff;color:#0E0E0E;border-radius:16px;padding:16px;border:1px solid var(--line);display:grid;gap:10px;max-width:520px}
-  .bub{border-radius:14px;padding:10px 14px;max-width:85%;font-size:15px}
+  .chat{background:#fff;color:#0E0E0E;border-radius:0;padding:16px;border:1px solid var(--line);display:grid;gap:10px;max-width:520px}
+  .bub{border-radius:0;padding:10px 14px;max-width:85%;font-size:15px}
   .bub.me{justify-self:end;background:#F3F3F3}
-  .bub.j{border-left:5px solid #2346D6;background:#fff;padding-left:12px;border-radius:4px 14px 14px 4px;box-shadow:0 0 0 1px #E4E4E4}
+  .bub.j{border-left:5px solid #2346D6;background:#fff;padding-left:12px;border-radius:0;box-shadow:0 0 0 1px #E4E4E4}
   .masc{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}
   @media(max-width:760px){.masc{grid-template-columns:minmax(0,1fr)}}
   .masc .hero svg{width:230px;height:230px;display:block;margin:0 auto}
@@ -86,12 +87,12 @@
   .ex svg{width:92px;height:92px}
   .lvl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
   .lvl .card p{margin:6px 0 0;font-size:15px}
-  .meter{display:flex;gap:4px;margin:6px 0}.meter i{flex:1;height:6px;border-radius:3px;background:var(--line)}.meter i.on{background:#0F8A4F}
+  .meter{display:flex;gap:4px;margin:6px 0}.meter i{flex:1;height:6px;border-radius:0;background:var(--line)}.meter i.on{background:#0F8A4F}
   .check{counter-reset:c;display:grid;gap:10px}
-  .check div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px 12px 52px;position:relative}
-  .check div::before{counter-increment:c;content:counter(c);position:absolute;left:14px;top:11px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:13px}
-  .note{border-left:5px solid #B9770E;background:var(--card);border-radius:4px 12px 12px 4px;padding:12px 16px;margin:14px 0;font-size:15px}
-  .uline{display:inline-block;height:6px;border-radius:3px}
+  .check div{background:var(--card);border:1px solid var(--line);border-radius:0;padding:12px 16px 12px 52px;position:relative}
+  .check div::before{counter-increment:c;content:counter(c);position:absolute;left:14px;top:11px;width:26px;height:26px;border-radius:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:13px}
+  .note{border-left:5px solid #B9770E;background:var(--card);border-radius:0;padding:12px 16px;margin:14px 0;font-size:15px}
+  .uline{display:inline-block;height:6px;border-radius:0}
 </style>
 </head>
 <body>
@@ -102,7 +103,7 @@
   <div class="claim">Own the way you live.</div>
   <p class="sub" style="font-size:16px;max-width:640px">Live è un ecosistema di app personali: LivePlayer, LiveBot, LiveFitness e quelle che verranno. Qui ci sono tutte le regole per farle sembrare della stessa famiglia. La versione testuale, per Claude Code, è <code>brand/BRAND.md</code> nel repo di LivePlayer.</p>
   <nav class="toc">
-    <a href="#strategia">1 · Strategia</a><a href="#architettura">2 · Architettura</a><a href="#logo">3 · Logo</a><a href="#icone">4 · Icone</a><a href="#colore">5 · Colore</a><a href="#tipo">6 · Tipografia</a><a href="#tratto">7 · Il tratto</a><a href="#voce">8 · Tono di voce</a><a href="#bruno">9 · Bruno</a><a href="#check">10 · È Live?</a>
+    <a href="#strategia">1 · Strategia</a><a href="#architettura">2 · Architettura</a><a href="#logo">3 · Logo</a><a href="#icone">4 · Icone</a><a href="#colore">5 · Colore</a><a href="#tipo">6 · Tipografia</a><a href="#tratto">7 · Forma e barra</a><a href="#voce">8 · Tono di voce</a><a href="#bruno">9 · Bruno</a><a href="#check">10 · È Live?</a>
   </nav>
 </header>
 
@@ -145,14 +146,14 @@
 
 <section id="logo">
   <h2><small>3</small>Logo</h2><span class="ul"></span>
-  <p>Il logo è la parola <b>live</b>, minuscola, disegnata con un tratto spesso e arrotondato: lo stesso tratto delle icone. L'unico dettaglio che cambia è il <b>puntino della i</b>.</p>
+  <p>Il logo è la parola <b>live</b>, minuscola, disegnata con un tratto spesso e <b>netto</b>: estremità tagliate dritte, la <i>v</i> chiusa in piano sulla linea di base. L'unica parte tonda è il <b>puntino della i</b>, che cambia colore a seconda del prodotto.</p>
   <div class="stage"><div class="light" id="wmL"></div><div class="dark" id="wmD"></div></div>
   <h3>Il puntino è il colore del prodotto</h3>
   <p>Nel masterbrand il puntino è dello stesso colore della scritta. Dentro un'app prende il colore dell'app: è così che il logo compare in alto nelle schermate e nelle pagine di presentazione di un prodotto.</p>
   <div class="dots" id="wmDots"></div>
   <h3>Misure</h3>
   <div class="grid g3">
-    <div class="card"><b>Costruzione</b><p class="sub" style="margin:4px 0 0">Riquadro 200 × 100. Tratto 13, estremità e giunzioni arrotondate. Puntino: raggio 8,5. Usa sempre il file SVG, non riscriverlo con un font.</p></div>
+    <div class="card"><b>Costruzione</b><p class="sub" style="margin:4px 0 0">Riquadro 200 × 100. Tratto 13, estremità dritte, <i>v</i> piena con il fondo piatto. Puntino tondo, raggio 8,5. Usa sempre il file SVG, non riscriverlo con un font.</p></div>
     <div class="card"><b>Spazio libero</b><p class="sub" style="margin:4px 0 0">Attorno al logo, almeno l'altezza della <i>e</i> (metà dell'altezza del logo) su ogni lato.</p></div>
     <div class="card"><b>Dimensione minima</b><p class="sub" style="margin:4px 0 0">16 px di altezza su schermo, 6 mm in stampa. Sotto, il tratto si impasta: usa l'icona dell'app.</p></div>
   </div>
@@ -163,19 +164,19 @@
 <section id="icone">
   <h2><small>4</small>Icone</h2><span class="ul"></span>
   <p>Tutte le icone delle app seguono lo stesso modello: <b>fondo nero</b>, glifo a <b>tratto spesso</b> nella versione chiara del colore del prodotto. Sulla schermata Home si riconoscono come famiglia; il colore dice quale app è.</p>
-  <div class="card" style="border-radius:20px;background:linear-gradient(170deg,#cfd8e3,#9fb0c4);border:0"><div class="icons" id="appIcons"></div></div>
+  <div class="card" style="border-radius:0;background:linear-gradient(170deg,#cfd8e3,#9fb0c4);border:0"><div class="icons" id="appIcons"></div></div>
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>Costruzione</h3><ul class="clean">
       <li>Riquadro 120 × 120, angoli 26,8 (lo stesso arrotondamento di iOS).</li>
       <li>Fondo: sfumatura verticale da <code>#262626</code> a <code>#121212</code>.</li>
-      <li>Glifo: tratto 6 su 120, estremità arrotondate, nessun riempimento grande.</li>
+      <li>Glifo: tratto 6 su 120, nella versione chiara del colore del prodotto. Il riquadro è l'unica forma arrotondata imposta da fuori: la maschera è di iOS.</li>
       <li>Colore: la versione chiara del prodotto (<code>#D0574F</code>, <code>#6E8BFF</code>, <code>#34D67F</code>).</li></ul></div>
     <div class="card"><h3>LivePlayer in piccolo</h3><p style="margin:0 0 10px">Il giradischi con il braccio vero ha dettagli fini. Sotto i 60 px si usa la versione semplificata: tratto 9, niente contrappeso, niente testina.</p><div class="sizes" id="lpSizes"></div></div>
   </div>
-  <h3>Icone dentro le app</h3>
-  <p>Monolinea, arrotondate, griglia 24 × 24, tratto 2,2. Mai piene, mai a due colori. Attive nel colore del prodotto, inattive in grigio <code>#6E6E6E</code>.</p>
-  <div class="card light"><div class="icons" id="uiIcons"></div></div>
-  <div class="card dark" style="margin-top:12px"><b>Eccezione: LivePlayer.</b> <span style="color:#AAAAAA">Tiene le sue icone: le Material in versione outlined, attive in bianco <code>#F5F5F5</code> e inattive in grigio <code>#AAAAAA</code>, senza il rosso. Il colore resta al disco, alle copertine e ai bottoni principali.</span></div>
+  <h3>Icone dentro le app: come LivePlayer</h3>
+  <p>Il modello è quello di LivePlayer (<code>lp_icons.dart</code>). Ogni icona è costruita sull'<b>oggetto dell'app</b>, è <b>piena</b> e ha <b>un solo dettaglio nel colore del prodotto</b>, al centro, come l'etichetta del disco. Linee sottili da 1,8 per i dettagli, parti ritagliate al posto dei contorni, griglia 24 × 24. Inattive: tutta l'icona in grigio.</p>
+  <div class="grid" id="iconSets"></div>
+  <p class="sub">Per le azioni di servizio (chiudi, aggiorna, menu, freccia) si usano le icone Material <i>outlined</i>, in colore neutro, in tutte le app.</p>
 </section>
 
 <section id="colore">
@@ -207,11 +208,13 @@
 </section>
 
 <section id="tratto">
-  <h2><small>7</small>Il tratto</h2><span class="ul"></span>
-  <p>L'elemento che si ripete in tutte le app è il tratto del logo: una <b>linea spessa con le estremità arrotondate</b>. Da solo è un dettaglio comune; insieme al logo e alle icone diventa riconoscibile.</p>
+  <h2><small>7</small>Forma e barra</h2><span class="ul"></span>
+  <div class="big">Netto. Tondo solo dove l'oggetto è tondo.<span>Come in LivePlayer: card, bottoni, campi, fogli e bolle della chat hanno gli angoli vivi, raggio 0, e nessuna pillola. Sono tondi solo il disco, la piastra, il puntino del logo, gli avatar e Bruno, perché lo sono davvero.</span></div>
+  <h3>La barra</h3>
+  <p>L'elemento che si ripete in tutte le app è il tratto del logo: una <b>barra piena con le estremità dritte</b>. Da sola è un dettaglio comune; insieme al logo e alle icone diventa riconoscibile.</p>
   <div class="grid g4" id="trattoUses"></div>
   <div class="grid g3" style="margin-top:16px">
-    <div class="card"><b>Spessore</b><p class="sub" style="margin:4px 0 0">6 px per sottolineature e righe attive, 8 px per le barre di avanzamento. Sempre con raggio pari a metà dello spessore.</p></div>
+    <div class="card"><b>Spessore</b><p class="sub" style="margin:4px 0 0">6 px per sottolineature e righe attive, 8 px per le barre di avanzamento. Estremità dritte, nessun raggio.</p></div>
     <div class="card"><b>Lunghezza</b><p class="sub" style="margin:4px 0 0">Sotto i titoli: 48 px fissi, allineati a sinistra. Non sottolinea mai tutta la larghezza.</p></div>
     <div class="card"><b>Colore</b><p class="sub" style="margin:4px 0 0">Nero (o bianco su scuro) nel masterbrand; il colore del prodotto dentro le app.</p></div>
   </div>
@@ -240,7 +243,7 @@
     <div class="chat">
       <div class="bub me">Spostami la call con Marco a domani</div>
       <div class="bub j">Fatto: domani alle 11, Marco ha confermato. La riunione delle 9 è stata spostata per la terza volta. Mi permetto di segnarla come indicativa.</div>
-      <div class="sub" style="color:#6E6E6E">I messaggi di Jarvis sono segnati dal tratto, nel blu di LiveBot.</div>
+      <div class="sub" style="color:#6E6E6E">I messaggi di Jarvis sono segnati dalla barra, nel blu di LiveBot.</div>
     </div>
   </div>
 
@@ -276,7 +279,8 @@
     <div>Si capisce di che app è dal colore, senza leggere il nome?</div>
     <div>C'è un solo colore di prodotto, e il resto è bianco, nero e grigio?</div>
     <div>Font: solo Manrope? (LivePlayer: più Syne, Space Mono, Anton.)</div>
-    <div>Le icone sono monolinea e arrotondate, con il tratto del logo? (LivePlayer: le sue Material outlined.)</div>
+    <div>Angoli vivi ovunque, e tondo solo dove l'oggetto è tondo?</div>
+    <div>Le icone sono piene, costruite sull'oggetto dell'app, con un solo dettaglio nel colore del prodotto?</div>
     <div>Il testo dice prima il fatto, poi l'azione, senza “io”, esclamativi ed emoji?</div>
     <div>Se parla un personaggio, si riconosce chi è in tre righe?</div>
     <div>Niente pallino rosso che pulsa, niente “LIVE” in maiuscolo, niente scintille da AI?</div>
@@ -287,7 +291,7 @@
 {
 const $=id=>document.getElementById(id);
 const P={player:['LivePlayer','Rosso Ossido','#821D1D','#D0574F'],bot:['LiveBot','Blu Cobalto','#2346D6','#6E8BFF'],fit:['LiveFitness','Verde Smeraldo','#0F8A4F','#34D67F']};
-const wm=(ink,dot)=>`<svg class="wm" viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12 V86"/><path d="M48 42 V86"/><path d="M72 42 L94 86 L116 42"/><path d="M135 64 H181 A23 23 0 1 0 174 81"/></g><circle cx="48" cy="17" r="8.5" fill="${dot||ink}"/></svg>`;
+const wm=(ink,dot)=>`<svg class="wm" viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"><path d="M18 5.5 V92.5"/><path d="M48 35.5 V92.5"/><path d="M128.5 64 H181 A23 23 0 1 0 174 81"/></g><path d="M62.3 35.5 H76.8 L94 69.9 L111.2 35.5 H125.7 L97.2 92.5 H90.8 Z" fill="${ink}"/><circle cx="48" cy="17" r="8.5" fill="${dot||ink}"/></svg>`;
 
 $('coverwm').innerHTML=`<div style="width:min(420px,70vw)">${wm('currentColor')}</div>`;
 $('wmL').innerHTML=wm('#0E0E0E');$('wmD').innerHTML=wm('#F5F5F5');
@@ -295,10 +299,10 @@ $('wmDots').innerHTML=[['#0E0E0E','Live, masterbrand'],[P.player[3],'in LivePlay
 const no=[
  [`<svg viewBox="0 0 260 100"><text x="8" y="80" font-family="Manrope" font-weight="800" font-size="84" fill="#0E0E0E">LIVE</text></svg>`,'Mai in maiuscolo: “LIVE” è il cartello della diretta.'],
  [`<svg viewBox="0 0 200 100"><text x="10" y="78" font-family="Georgia,serif" font-style="italic" font-size="80" fill="#0E0E0E">live</text></svg>`,'Mai riscritto con un font. Si usa il file del logo.'],
- [`<div style="transform:scaleX(1.5)">${wm('#0E0E0E')}</div>`,'Mai stirato, inclinato o con ombre e contorni.'],
+ [`<div style="transform:scaleX(1.5)">${wm('#0E0E0E')}</div>`,'Mai stirato, inclinato, con ombre o con le estremità arrotondate.'],
  [wm('#0E0E0E','#D0574F')+`<div style="position:absolute;left:21%;top:4%;width:12%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 8px rgba(208,87,79,.35)"></div>`,'Il puntino non pulsa e non lampeggia mai.'],
 ];
-$('wmNo').innerHTML=no.map(([s,t])=>`<div class="dont"><div class="x" style="position:relative;background:#fff;border-radius:10px;padding:18px;display:grid;place-items:center;height:120px;overflow:hidden"><div style="width:150px;position:relative">${s}</div></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`).join('');
+$('wmNo').innerHTML=no.map(([s,t])=>`<div class="dont"><div class="x" style="position:relative;background:#fff;border-radius:0;padding:18px;display:grid;place-items:center;height:120px;overflow:hidden"><div style="width:150px;position:relative">${s}</div></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`).join('');
 let uid=0;const R=26.8;
 const tile=()=>{const id='tg'+(uid++);return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#121212"/></linearGradient></defs><rect width="120" height="120" rx="${R}" fill="url(#${id})"/>`};
 const G={
@@ -310,28 +314,52 @@ const G={
 const icon=(k,c,s)=>`<svg viewBox="0 0 120 120" width="${s}" height="${s}">${tile()}${G[k](c)}</svg>`;
 $('appIcons').innerHTML=[['player','player'],['bot','bot'],['fit','fit']].map(([k,p])=>`<div style="color:#0E0E0E;font-weight:700">${icon(k,P[p][3],120)}${P[p][0]}</div>`).join('');
 $('lpSizes').innerHTML=[[60,'player'],[40,'playerS'],[29,'playerS']].map(([s,k])=>`<div>${icon(k,P.player[3],s)}${s} px</div>`).join('');
-const UI={
-  home:c=>`<path d="M4 11 L12 4 L20 11 V20 H4 Z" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"/>`,
-  list:c=>`<path d="M5 7 H19 M5 12 H19 M5 17 H13" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
-  chart:c=>`<path d="M5 19 V13 M12 19 V6 M19 19 V10" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
-  user:c=>`<circle cx="12" cy="8.5" r="3.8" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M5 20 C6 15 18 15 19 20" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
-  chat:c=>`<path d="M4 6 H20 V16 H10 L5 20 V16 H4 Z" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"/>`,
-  cal:c=>`<rect x="4" y="6" width="16" height="14" rx="3" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M8 3 V7 M16 3 V7" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
-  search:c=>`<circle cx="11" cy="11" r="6" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M16 16 L20 20" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`
-};
-$('uiIcons').innerHTML=Object.entries(UI).map(([k,f],i)=>`<div style="color:#6E6E6E"><svg viewBox="0 0 24 24" width="40" height="40">${f(i===0?P.fit[2]:'#6E6E6E')}</svg>${i===0?'attiva':'inattiva'}</div>`).join('');
+const S=(inner)=>`<svg viewBox="0 0 24 24">${inner}</svg>`;
+function lp(ink,red,bg){
+  const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, G=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".5"/>`, L=(d,w)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let teeth='';for(let i=0;i<8;i++)teeth+=`<rect x="-1.9" y="-11" width="3.8" height="5" fill="${ink}" transform="translate(12 12) rotate(${45*i})"/>`;
+  return [
+   ['Home',C(11,13,8.5,ink)+G(11,13,6)+C(11,13,3,red)+C(11,13,.8,bg)+L('M20.5 3.5 L20.5 10.5 L16.5 15')],
+   ['Libreria',[[6,5.5],[9.5,4],[13,5],[16.5,6.5]].map(([x,t])=>L(`M${x} 12 V${t}`)).join('')+`<rect x="3" y="11" width="18" height="9.5" rx="1.5" fill="${ink}"/>`+C(12,15.7,2.2,red)],
+   ['Cerca',C(10,10,7,ink)+G(10,10,4.8)+C(10,10,2.5,red)+L('M15 15 L20.5 20.5',2.2)],
+   ['Play',C(12,12,10.5,ink)+G(12,12,8.6)+C(12,12,6,red)+`<path d="M10.6 9.2 V14.8 L15.2 12 Z" fill="#F7F7F7"/>`],
+   ['Impostazioni',teeth+C(12,12,8.4,ink)+G(12,12,5.9)+C(12,12,3.3,red)+C(12,12,.9,bg)]];
+}
+function fit(ink,g,bg){
+  const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, G=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${bg}" stroke-opacity=".45" stroke-width=".6"/>`, L=(d,w)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let teeth='';for(let i=0;i<8;i++)teeth+=`<rect x="-1.9" y="-11" width="3.8" height="5" fill="${ink}" transform="translate(12 12) rotate(${45*i})"/>`;
+  return [
+   ['Oggi',`<path d="M6.3 12 L5.6 6.2 Q5.4 2.6 9 2.6 H15 Q18.6 2.6 18.4 6.2 L17.7 12" fill="none" stroke="${ink}" stroke-width="2.6"/>`+`<path d="M4.2 14.6 A7.8 7.8 0 0 1 19.8 14.6 Q19.8 18.6 17.6 21.2 H6.4 Q4.2 18.6 4.2 14.6 Z" fill="${ink}"/>`+C(12,15.2,2.4,g)+C(12,15.2,.7,bg)],
+   ['Schede',`<rect x="1.5" y="11.1" width="21" height="1.8" fill="${ink}"/><rect x="4" y="4" width="2.6" height="16" fill="${ink}"/><rect x="7.2" y="6.5" width="2.2" height="11" fill="${ink}"/><rect x="17.4" y="4" width="2.6" height="16" fill="${ink}"/><rect x="14.6" y="6.5" width="2.2" height="11" fill="${ink}"/><rect x="10.6" y="10.2" width="2.8" height="3.6" fill="${g}"/>`],
+   ['Progressi',`<rect x="3.5" y="13" width="4.5" height="8" fill="${ink}"/><rect x="9.75" y="8.5" width="4.5" height="12.5" fill="${ink}"/><rect x="16" y="3.5" width="4.5" height="17.5" fill="${g}"/>`],
+   ['Inizia',C(12,12,10.5,ink)+G(12,12,8.4)+C(12,12,6,g)+`<path d="M10.6 9.2 V14.8 L15.2 12 Z" fill="#fff"/>`],
+   ['Impostazioni',teeth+C(12,12,8.4,ink)+G(12,12,5.9)+C(12,12,3.3,g)+C(12,12,.9,bg)]];
+}
+function bot(ink,b,bg){
+  const L=(d,w)=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w||1.8}" stroke-linecap="butt"/>`;
+  return [
+   ['Chat',`<path d="M2.5 3.5 H21.5 V17 H10 L5 21 V17 H2.5 Z" fill="${ink}"/><circle cx="12" cy="10.2" r="2.4" fill="${b}"/>`],
+   ['Agenti',`<rect x="2.5" y="4" width="10" height="10" fill="${ink}"/><rect x="10" y="9.5" width="12" height="12" fill="${bg}"/><rect x="11.5" y="11" width="10" height="10" fill="${ink}"/><circle cx="16.5" cy="16" r="2" fill="${b}"/>`],
+   ['Attività',`<rect x="3" y="4" width="4" height="4" fill="${b}"/><rect x="3" y="10" width="4" height="4" fill="${ink}"/><rect x="3" y="16" width="4" height="4" fill="${ink}"/>`+L('M9.5 6 H21',2.2)+L('M9.5 12 H21',2.2)+L('M9.5 18 H17',2.2)],
+   ['Invia',`<path d="M2.5 3.5 H21.5 V17 H10 L5 21 V17 H2.5 Z" fill="${ink}"/><path d="M8 11 H15.5 M12.5 7.8 L15.7 11 L12.5 14.2" fill="none" stroke="${b}" stroke-width="2.2" stroke-linecap="butt" stroke-linejoin="miter"/>`],
+   ['Impostazioni',`<rect x="10" y="1.8" width="4" height="20.4" fill="${ink}"/><rect x="1.8" y="10" width="20.4" height="4" fill="${ink}"/><rect x="5" y="5" width="14" height="14" fill="${ink}"/><rect x="9.6" y="9.6" width="4.8" height="4.8" fill="${b}"/>`]];
+}
+const set=(name,obj,dark,arr)=>`<div class="card iconset" style="${dark?'background:#121212;color:#F5F5F5;border-color:#262626':'background:#fff;color:#0E0E0E'}"><h3>${name}</h3><div class="sub" style="${dark?'color:#AAAAAA':'color:#6E6E6E'}">${obj}</div><div class="icons" style="margin-top:12px">${arr.map(([l,s])=>`<div>${S(s)}${l}</div>`).join('')}</div></div>`;
+$('iconSets').innerHTML=set('LivePlayer','Il disco, con l’etichetta rossa al centro.',1,lp('#F5F5F5','#D0574F','#121212'))
+ +set('LiveFitness','La piastra del bilanciere e il kettlebell, con il mozzo verde. Le barre dei progressi sono nette.',0,fit('#0E0E0E','#0F8A4F','#FFFFFF'))
+ +set('LiveBot','Il fumetto quadrato, con il puntino blu. Da rifinire: Agenti e Impostazioni.',0,bot('#0E0E0E','#2346D6','#FFFFFF'));
 const chip=(bg,fg,name,hex,use,border)=>`<div class="chip"><div class="c" style="background:${bg};color:${fg};${border?'box-shadow:inset 0 -1px 0 #E4E4E4':''}">${hex}</div><div class="i"><b>${name}</b>${use}</div></div>`;
 $('swN').innerHTML=[['#FFFFFF','#0E0E0E','Bianco','#FFFFFF','Fondo delle app chiare.',1],['#F3F3F3','#0E0E0E','Carta','#F3F3F3','Card, campi, bolle dell’utente.'],['#6E6E6E','#FFFFFF','Grigio','#6E6E6E','Testo secondario, icone inattive.'],['#0E0E0E','#FFFFFF','Nero','#0E0E0E','Testo, logo, bottoni neutri.'],['#121212','#F5F5F5','Notte','#121212','Fondo di LivePlayer e delle icone.']].map(a=>chip(...a)).join('');
 $('swP').innerHTML=Object.values(P).map(([n,c,a,b])=>`<div class="chip"><div class="c2"><div style="background:${a};color:#fff">${a}</div><div style="background:#121212;color:${b}">${b}</div></div><div class="i"><b>${c} · ${n}</b>Pieno: bottoni, superfici, tab attiva. Chiaro: glifo dell’icona e dettagli su scuro.</div></div>`).join('');
 const CT=[['Bianco su Blu Cobalto','#FFFFFF','#2346D6','7,2:1','ok'],['Bianco su Rosso Ossido','#FFFFFF','#821D1D','9,8:1','ok'],['Bianco su Verde Smeraldo','#FFFFFF','#0F8A4F','4,4:1','warn'],['Bianco su Smeraldo scuro','#FFFFFF','#0C7A45','5,4:1','ok'],['Rosso chiaro su Notte','#D0574F','#121212','4,6:1','ok'],['Grigio su Bianco','#6E6E6E','#FFFFFF','5,1:1','ok'],['Grigio su Carta','#6E6E6E','#F3F3F3','4,6:1','ok']];
-$('contrast').innerHTML=`<tr><th>Coppia</th><th>Esempio</th><th>Rapporto</th><th>Uso</th></tr>`+CT.map(([n,f,b,r,s])=>`<tr><td>${n}</td><td><span style="background:${b};color:${f};padding:4px 10px;border-radius:6px;font-weight:700;font-size:14px;${b==='#FFFFFF'?'box-shadow:0 0 0 1px #E4E4E4':''}">Riprova</span></td><td class="mono">${r}</td><td class="${s}">${s==='ok'?'Testo di ogni misura':'Solo testo grande o grassetto da 19 px'}</td></tr>`).join('');
+$('contrast').innerHTML=`<tr><th>Coppia</th><th>Esempio</th><th>Rapporto</th><th>Uso</th></tr>`+CT.map(([n,f,b,r,s])=>`<tr><td>${n}</td><td><span style="background:${b};color:${f};padding:4px 10px;border-radius:0;font-weight:700;font-size:14px;${b==='#FFFFFF'?'box-shadow:0 0 0 1px #E4E4E4':''}">Riprova</span></td><td class="mono">${r}</td><td class="${s}">${s==='ok'?'Testo di ogni misura':'Solo testo grande o grassetto da 19 px'}</td></tr>`).join('');
 const TS=[['Titolo grande · 34 / 800','Oggi tocca alle gambe',34,800,'-.02em'],['Titolo · 28 / 800','Tre giorni di fila',28,800,'-.02em'],['Sottotitolo · 22 / 700','La settimana',22,700,'-.01em'],['Testo · 17 / 500','Squat, 4 serie da 8. Recupero 90 secondi.',17,500,'0'],['Secondario · 15 / 500','LiveFitness · terza settimana',15,500,'0'],['Nota · 13 / 700','AGGIORNATO 5 MIN FA',13,700,'.04em']];
 $('tscale').innerHTML=TS.map(([l,t,s,w,ls])=>`<div><span class="l">${l}</span><span style="font-size:${s}px;font-weight:${w};letter-spacing:${ls};line-height:1.2">${t}</span></div>`).join('')+`<p class="sub" style="margin:12px 0 0">Misure in punti iOS. Interlinea 1,2 nei titoli, 1,5 nei testi. Il maiuscolo solo per le note brevi, mai per i titoli.</p>`;
 const g=P.fit[2];
 $('trattoUses').innerHTML=[
  ['Sotto i titoli',`<div style="font-weight:800;font-size:20px">La settimana</div><span class="uline" style="width:48px;background:${g};margin-top:6px"></span>`],
  ['Tab attiva',`<div style="display:flex;gap:18px;font-size:14px;font-weight:700"><div>Oggi<span class="uline" style="display:block;width:100%;background:${g};margin-top:6px"></span></div><div style="color:#6E6E6E">Schede</div><div style="color:#6E6E6E">Storico</div></div>`],
- ['Avanzamento',`<div style="font-size:13px;color:#6E6E6E;margin-bottom:6px">3 di 5 esercizi</div><div style="height:8px;border-radius:4px;background:#F3F3F3"><div style="width:60%;height:8px;border-radius:4px;background:${g}"></div></div>`],
+ ['Avanzamento',`<div style="font-size:13px;color:#6E6E6E;margin-bottom:6px">3 di 5 esercizi</div><div style="height:8px;border-radius:0;background:#F3F3F3"><div style="width:60%;height:8px;border-radius:0;background:${g}"></div></div>`],
  ['Messaggi di Jarvis',`<div style="border-left:5px solid #2346D6;padding:4px 0 4px 10px;font-size:14px">Provvedo. Le confermo entro le 17.</div>`]
 ].map(([t,h])=>`<div class="card light"><div class="sub" style="margin-bottom:12px;color:#6E6E6E">${t}</div>${h}</div>`).join('');
 $('appRules').innerHTML=[['Il fatto, poi l’azione','Prima cosa è successo, poi cosa puoi fare.'],['Niente “io”','“Nuovo tentativo tra poco”, non “riprovo tra poco”. L’io è dei personaggi.'],['Bottoni con un verbo','“Riprova”, “Crea scheda”, “Importa”. Mai “OK” se si può dire cosa succede.'],['Niente esclamativi né emoji','Il tono lo dà la chiarezza. Unica eccezione per gli esclamativi: Bruno.'],['Numeri in cifre','“3 brani”, “45 min”. Si leggono prima.'],['Una parola per ogni cosa','Se è “coda”, è sempre “alla coda”.']].map(([t,d])=>`<div class="card"><b>${t}</b><p class="sub" style="margin:4px 0 0">${d}</p></div>`).join('');

@@ -37,10 +37,10 @@ I personaggi app per app:
 
 ## 3. Logo
 
-- Il logo è la parola `live`, minuscola, disegnata a tratto spesso e arrotondato.
+- Il logo è la parola `live`, minuscola, disegnata a tratto spesso e **netto**: estremità tagliate dritte, `v` piena con il fondo piatto sulla linea di base. L'unica parte tonda è il puntino della i.
 - SVG (riquadro 200×100):
   ```svg
-  <svg viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="INK" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12 V86"/><path d="M48 42 V86"/><path d="M72 42 L94 86 L116 42"/><path d="M135 64 H181 A23 23 0 1 0 174 81"/></g><circle cx="48" cy="17" r="8.5" fill="DOT"/></svg>
+  <svg viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="INK" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"><path d="M18 5.5 V92.5"/><path d="M48 35.5 V92.5"/><path d="M128.5 64 H181 A23 23 0 1 0 174 81"/></g><path d="M62.3 35.5 H76.8 L94 69.9 L111.2 35.5 H125.7 L97.2 92.5 H90.8 Z" fill="INK"/><circle cx="48" cy="17" r="8.5" fill="DOT"/></svg>
   ```
 - `INK` = `#0E0E0E` su chiaro, `#F5F5F5` su scuro.
 - `DOT` = uguale a INK nel masterbrand. Dentro un'app è il colore del prodotto: LivePlayer `#D0574F`, LiveBot `#2346D6`, LiveFitness `#0F8A4F`.
@@ -50,6 +50,7 @@ I personaggi app per app:
   - in maiuscolo ("LIVE");
   - riscritto con un font;
   - stirato, inclinato, con ombre o contorni;
+  - con le estremità arrotondate (è la versione vecchia);
   - con il puntino che pulsa o lampeggia.
 
 ## 4. Icone
@@ -75,11 +76,18 @@ Glifi, nel riquadro 120×120 (`c` = colore chiaro del prodotto):
 <rect x="38" y="57" width="44" height="6" rx="2" fill="c"/><rect x="28" y="40" width="11" height="40" rx="4" fill="c"/><rect x="81" y="40" width="11" height="40" rx="4" fill="c"/><rect x="19" y="49" width="8" height="22" rx="3" fill="c"/><rect x="93" y="49" width="8" height="22" rx="3" fill="c"/>
 ```
 
-### Icone dentro le app
-- Monolinea, arrotondate, griglia 24×24, tratto 2.2.
-- Mai piene, mai a due colori.
-- Attive nel colore pieno del prodotto, inattive in `#6E6E6E`.
-- **Eccezione LivePlayer:** tiene le icone Material *outlined* già in uso, attive in `#F5F5F5` e inattive in `#AAAAAA`, senza il rosso. Non vanno sostituite né ricolorate.
+### Icone dentro le app: il modello di LivePlayer
+Il riferimento è `app/lib/widgets/lp_icons.dart`. Ogni icona:
+- è costruita sull'**oggetto dell'app**:
+  - LivePlayer: il disco;
+  - LiveFitness: la piastra del bilanciere e il kettlebell;
+  - LiveBot: il fumetto quadrato;
+- è **piena**, con parti ritagliate al posto dei contorni e linee sottili da 1.8 solo per i dettagli;
+- ha **un solo dettaglio nel colore del prodotto**, al centro, come l'etichetta rossa del disco: mozzo verde per LiveFitness, puntino blu per LiveBot;
+- sta su una griglia 24×24;
+- quando è inattiva è tutta in grigio.
+
+Le icone Material *outlined* si usano solo per le azioni di servizio (chiudi, aggiorna, menu, freccia), in colore neutro, in tutte le app. In LivePlayer le icone principali (navigazione, player, like, download) sono le `LpIcon`: non vanno sostituite né ricolorate.
 
 ## 5. Colore
 
@@ -124,9 +132,13 @@ Glifi, nel riquadro 120×120 (`c` = colore chiaro del prodotto):
 - Interlinea 1.2 nei titoli, 1.5 nei testi. Il maiuscolo solo per note brevi, mai nei titoli. Numeri sempre in cifre.
 - **Eccezione LivePlayer:** tiene Syne 700 (titoli), Space Mono (etichette e dati tecnici) e Anton (solo poster di Notes e copertine). Questi tre font non si usano in nessun'altra app.
 
-## 7. Il tratto (elemento ricorrente)
+## 7. Forma e barra
 
-L'elemento comune a tutte le app è una linea spessa con le estremità arrotondate (raggio = metà dello spessore). Si usa così:
+**Netto. Tondo solo dove l'oggetto è tondo.** Come in LivePlayer (`RoundedRectangleBorder()` senza raggio), card, bottoni, campi, fogli, bolle della chat e tab hanno raggio 0. Niente pillole.
+
+Sono tondi solo il disco, la piastra, il puntino del logo, gli avatar e Bruno. Il riquadro dell'icona dell'app è l'unica forma arrotondata imposta da fuori: la maschera è di iOS.
+
+L'elemento comune a tutte le app è **la barra**: una linea piena con le estremità dritte, senza raggio. Si usa così:
 - sotto i titoli: 48 px × 6 px, allineato a sinistra, mai a tutta larghezza;
 - tab o riga attiva: 6 px;
 - barre di avanzamento: 8 px;
@@ -195,7 +207,8 @@ Eccezione: **Notes** (prima "Wrapped"), il racconto annuale di LivePlayer. È co
 2. Si capisce di che app è dal colore, senza leggere il nome?
 3. C'è un solo colore di prodotto, e il resto è neutro?
 4. Font solo Manrope (LivePlayer: più Syne, Space Mono, Anton)?
-5. Icone monolinea e arrotondate (LivePlayer: le sue Material outlined)?
-6. Testi: prima il fatto, poi l'azione, senza "io", esclamativi ed emoji?
-7. Se parla un personaggio, si riconosce in tre righe?
-8. Niente pallino rosso che pulsa, niente "LIVE" in maiuscolo, niente scintille da AI?
+5. Angoli vivi ovunque, e tondo solo dove l'oggetto è tondo?
+6. Icone piene, costruite sull'oggetto dell'app, con un solo dettaglio nel colore del prodotto?
+7. Testi: prima il fatto, poi l'azione, senza "io", esclamativi ed emoji?
+8. Se parla un personaggio, si riconosce in tre righe?
+9. Niente pallino rosso che pulsa, niente "LIVE" in maiuscolo, niente scintille da AI?
