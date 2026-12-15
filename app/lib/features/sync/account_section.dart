@@ -179,7 +179,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
               RadioListTile(
                 contentPadding: EdgeInsets.zero,
                 value: AutoDownload.never,
-                title: Text('Mai, scarico io con "Scarica ora"'),
+                title: Text('Mai, solo con "Scarica ora"'),
               ),
             ],
           ),

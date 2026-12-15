@@ -18,6 +18,7 @@ import '../settings/settings.dart';
 import 'audio_engine.dart';
 import 'audio_handler.dart';
 import 'equalizer.dart';
+import '../usage/usage.dart';
 
 /// The single audio engine of the app. main() puts the real one here
 /// ([MediaKitEngine]); by default (tests) an engine that plays nothing.
@@ -115,8 +116,10 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
     });
     final playingSub = _player.playingStream.listen((_) => _scheduleSave());
     _listens = ListenTracker(
-      start: (song, at, ms) =>
-          ref.read(playsRepositoryProvider).start(song, at: at, listenedMs: ms),
+      start: (song, at, ms) {
+        _countPlayed(song);
+        return ref.read(playsRepositoryProvider).start(song, at: at, listenedMs: ms);
+      },
       update: (id, ms) => ref.read(playsRepositoryProvider).setListened(id, ms),
     );
     final listenSub = _player.positionStream.listen((position) {
@@ -431,6 +434,24 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
 
   /// Playlist being played, if the queue was started from one.
   int? _playlist;
+
+  final _run = AlbumRun();
+
+  /// For the usage statistics.
+  void _countPlayed(Song song) {
+    final inRow = _run.add(song);
+    final album = albumKey(song);
+    final sameAlbum = album != null && state.entries.every((e) => albumKey(e.item) == album);
+    unawaited(
+      ref
+          .read(usageProvider)
+          .songPlayed(
+            inRow: inRow,
+            from: _playlist != null ? 'playlist' : (sameAlbum ? 'album' : 'library'),
+            shuffle: state.shuffle,
+          ),
+    );
+  }
 
   /// Home shows the albums and playlists listened to lately.
   void _noteRecent(Song song) {

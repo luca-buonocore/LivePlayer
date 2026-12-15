@@ -626,7 +626,7 @@ void main() {
   });
 
   // The year in music, page by page.
-  for (var page = 0; page < 8; page++) {
+  for (var page = 0; page < 9; page++) {
     testWidgets('wrapped_$page', (tester) async {
       final queue = const QueueState<Song>().replace(songs.sublist(0, 4));
       await shot(

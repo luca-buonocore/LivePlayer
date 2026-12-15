@@ -25,6 +25,7 @@ import 'player_controller.dart';
 import '../../widgets/like_button.dart';
 import '../../widgets/lp_icons.dart';
 import '../../widgets/toggle_icon.dart';
+import '../usage/usage.dart';
 
 /// Opens the player at once, record and sleeve already in place: no
 /// transition (only the record spins). Closing, it slides down out of view.
@@ -122,7 +123,7 @@ class _HeroesOffWhileLeavingState extends State<_HeroesOffWhileLeaving> {
 
 /// Tapping the record opens its album: the player closes at once and the
 /// record flies into the album's sleeve ([DiscFlight]).
-void _openAlbumOf(BuildContext context, Song song, GlobalKey disc, double labelFraction) {
+void _openAlbumOf(BuildContext context, WidgetRef ref, Song song, GlobalKey disc, double labelFraction) {
   final key = albumKey(song);
   final box = disc.currentContext?.findRenderObject() as RenderBox?;
   final tabs = currentTabNavigator?.call();
@@ -147,6 +148,7 @@ void _openAlbumOf(BuildContext context, Song song, GlobalKey disc, double labelF
     top = r;
     return true;
   });
+  ref.read(usageProvider).albumOpened(AlbumFrom.player);
   tabs.push(albumFromPlayerRoute(AlbumScreen(albumKey: key)));
   final previous = top;
   if (previous != null && !previous.isFirst && AlbumScreen.shownIn[previous] == key) {
@@ -241,7 +243,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                           DiscScrubber(songId: song.id, size: size, child: disc);
                       // Swipe the record to change song.
                       Widget stage(double width, double disc) => GestureDetector(
-                        onTap: () => _openAlbumOf(context, song, _disc, RecordStage.labelFraction),
+                        onTap: () => _openAlbumOf(context, ref, song, _disc, RecordStage.labelFraction),
                         onHorizontalDragEnd: (d) {
                           final v = d.primaryVelocity ?? 0;
                           if (v < -400 && queue.hasNext) skip(true);
@@ -535,6 +537,7 @@ class _SeekBarState extends ConsumerState<SeekBar> {
         value: maxMs > 0 ? valueMs : 0,
         onChanged: maxMs > 0 ? (v) => setState(() => _dragValueMs = v) : null,
         onChangeEnd: (v) async {
+          ref.read(usageProvider).seeked(SeekWith.bar);
           await ref.read(playerControllerProvider.notifier).seek(Duration(milliseconds: v.round()));
           if (mounted) setState(() => _dragValueMs = null);
         },

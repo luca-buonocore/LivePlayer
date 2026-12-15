@@ -20,6 +20,7 @@ import '../settings/settings.dart';
 import 'remote_album_screen.dart';
 import 'search_logic.dart';
 import '../../widgets/lp_icons.dart';
+import '../usage/usage.dart';
 
 /// An artist: what is in the library, then the whole discography from the
 /// catalog (albums, EPs, singles). Works offline with the library part only.
@@ -244,8 +245,10 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
     );
   }
 
-  void _push(Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  void _push(Widget page) {
+    if (page is AlbumScreen) ref.read(usageProvider).albumOpened(AlbumFrom.artist);
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
 
   static Widget _row(List<Widget> children) => HorizontalScroller(height: 196, children: children);
 }

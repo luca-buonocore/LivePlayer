@@ -21,6 +21,8 @@ import 'features/queue/queue_persistence.dart';
 import 'features/releases/release_notifier.dart';
 import 'features/settings/settings.dart';
 import 'features/sync/sync_engine.dart';
+import 'features/usage/posthog_sink.dart';
+import 'features/usage/usage.dart';
 import 'features/wrapped/wrapped_music.dart';
 import 'providers.dart';
 import 'widgets/disk_cached_image.dart';
@@ -86,6 +88,7 @@ Future<void> main() async {
         wrappedEngineProvider.overrideWithValue(MediaKitEngine.new),
         audioHandlerProvider.overrideWithValue(handler),
         syncAutoStartProvider.overrideWithValue(true),
+        if (posthogKey.isNotEmpty) usageSinkProvider.overrideWithValue(PostHogSink()),
         releaseNotifierProvider.overrideWith(systemReleaseNotifier),
         syncMirrorStoreProvider.overrideWithValue(
           SyncMirrorStore(File('${paths.root.path}${Platform.pathSeparator}sync.json')),

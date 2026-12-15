@@ -38,7 +38,8 @@ workflows:
           cd app
           # Build number = Codemagic build number: every IPA is distinguishable.
           flutter build ios --release --no-codesign \
-            --build-number="${BUILD_NUMBER:-1}"
+            --build-number="${BUILD_NUMBER:-1}" \
+            --dart-define=POSTHOG_KEY="${POSTHOG_KEY:-}"  # empty = no statistics
 
       - name: Package IPA
         script: |

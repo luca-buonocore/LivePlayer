@@ -68,7 +68,7 @@ class _ReleasePromptState extends ConsumerState<ReleasePrompt> {
   }
 
   Future<void> _download(AlbumSummary release) async {
-    showSnack(context, 'Cerco "${release.name}"…');
+    showSnack(context, 'Ricerca di "${release.name}"…');
     final result = await ref.read(newReleasesProvider.notifier).download(release);
     if (!mounted) return;
     showSnack(context, switch (result) {

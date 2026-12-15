@@ -92,7 +92,7 @@ Future<DownloadOutcome> downloadSearchResult(
     return DownloadOutcome.queued;
   }
 
-  if (context.mounted) showSnack(context, 'Cerco i brani di "${meta.album}"…');
+  if (context.mounted) showSnack(context, 'Ricerca dei brani di "${meta.album}"…');
   try {
     final album = await api.album(meta.albumId!);
     final tracks = [

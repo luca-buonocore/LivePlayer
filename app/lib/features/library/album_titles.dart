@@ -52,9 +52,6 @@ class _AlbumTitlesState extends ConsumerState<AlbumTitles>
   final _built = <int, Widget>{};
   double _fontSize = 0;
 
-  /// Between the cover and the names.
-  static const _gap = 72.0;
-
   /// The names and the cover together, at their widest: in a larger window
   /// the room goes to the sides.
   static const _maxContent = 1500.0;
@@ -135,6 +132,8 @@ class _AlbumTitlesState extends ConsumerState<AlbumTitles>
           .min(math.min(c.maxHeight - _top - _details, c.maxWidth * 0.36), _maxCover)
           .clamp(80.0, _maxCover)
           .floorToDouble(); // whole pixels: a cover across two is blurred
+      // Between the cover and the names.
+      final gap = (c.maxWidth * 0.07).clamp(64.0, 140.0).floorToDouble();
       final above = ((c.maxHeight - cover - _details) / 2).floorToDouble();
       final fontSize = math.min(c.maxWidth * 0.028, c.maxHeight / 16).clamp(24.0, 50.0);
       if (fontSize != _fontSize) {
@@ -162,7 +161,7 @@ class _AlbumTitlesState extends ConsumerState<AlbumTitles>
           child: Stack(
             children: [
               Positioned(
-                left: margin + cover + _gap,
+                left: margin + cover + gap,
                 right: margin,
                 top: 0,
                 bottom: 0,

@@ -45,9 +45,9 @@ class _AlbumCheckScreenState extends ConsumerState<AlbumCheckScreen> {
       title: 'Sistemare tutto?',
       message:
           '${s.safeIssues} ${s.safeIssues == 1 ? 'problema' : 'problemi'} in '
-          '${albums == 1 ? '1 album' : '$albums album'}: scarico i brani mancanti, tolgo i '
-          'doppioni, correggo i numeri delle tracce, riscarico file audio e copertine.\n\n'
-          'I brani che non sono dell\'album e le versioni sbagliate te li chiedo uno per uno.',
+          '${albums == 1 ? '1 album' : '$albums album'}: verranno scaricati i brani mancanti, '
+          'tolti i doppioni, corretti i numeri delle tracce, riscaricati file audio e copertine.\n\n'
+          'Per i brani che non sono dell\'album e le versioni sbagliate serve una conferma uno per uno.',
       confirmLabel: 'Sistema',
     );
     if (!ok || !mounted) return;
@@ -111,7 +111,9 @@ class _Summary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            s.total == 0 ? 'Preparo il controllo…' : 'Controllo gli album: ${s.done} di ${s.total}',
+            s.total == 0
+                ? 'Preparazione del controllo…'
+                : 'Controllo degli album: ${s.done} di ${s.total}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
@@ -239,8 +241,8 @@ class _ReportCard extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: Text(
                 r.catalogError == ApiErrorKind.notFound
-                    ? 'Non è più nel catalogo: ho controllato solo file e doppioni.'
-                    : 'Tracklist non disponibile ora: ho controllato solo file e doppioni.',
+                    ? 'Non è più nel catalogo: controllati solo file e doppioni.'
+                    : 'Tracklist non disponibile ora: controllati solo file e doppioni.',
                 style: const TextStyle(color: LpColors.textSecondary, fontSize: 13),
               ),
             ),
@@ -366,7 +368,7 @@ class _IssueRow extends StatelessWidget {
         ),
         AlbumIssueKind.wrongLength => (
           'Sostituire "$title"?',
-          'Lo tolgo dall\'album e scarico la versione della tracklist. Se non è in nessun '
+          'Viene tolto dall\'album e sostituito con la versione della tracklist. Se non è in nessun '
               'altro album, questa versione viene eliminata dalla libreria e dalle playlist.',
           'Sostituisci',
         ),

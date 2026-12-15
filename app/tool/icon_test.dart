@@ -1,9 +1,8 @@
 // Draws the app icon and writes it for iOS (every size of the asset
-// catalog) and Windows (app_icon.ico with PNG frames).
+// catalog), Windows (app_icon.ico with PNG frames) and Android.
 //   flutter test tool/icon_test.dart
 // Also writes build/icon/preview.png to look at it.
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -12,86 +11,26 @@ import 'package:liveplayer/core/theme.dart';
 import 'package:liveplayer/widgets/lp_logo.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A black record on a deep red square, a little turned so the light runs
-/// across its grooves; the label is the app's red with the spiral logo.
-void paintIcon(Canvas canvas, double s) {
-  final full = Rect.fromLTWH(0, 0, s, s);
-  canvas.drawRect(
-    full,
-    Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFB8352E), Color(0xFF821D1D), Color(0xFF3A0D0D)],
-        stops: [0, 0.55, 1],
-      ).createShader(full),
-  );
+/// The ground of all the Live icons (also ic_launcher_background on Android).
+const _ground = Color(0xFF161616);
 
-  final c = Offset(s * 0.5, s * 0.5);
-  final r = s * 0.385;
+Future<Uint8List> renderPng(int size, {bool small = false}) => _png(size, (canvas) {
+  canvas.drawColor(_ground, BlendMode.src);
+  paintTurntable(canvas, LpColors.accentBright, small: small);
+});
 
-  // Shadow under the record.
-  canvas.drawCircle(
-    c + Offset(s * 0.012, s * 0.03),
-    r,
-    Paint()
-      ..color = Colors.black.withValues(alpha: 0.55)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, s * 0.035),
-  );
+/// Android's foreground: transparent, inside the circle every launcher keeps.
+Future<Uint8List> _foreground(int size) => _png(size, (canvas) {
+  canvas
+    ..translate(60, 60)
+    ..scale(0.84)
+    ..translate(-58.5, -55);
+  paintTurntable(canvas, LpColors.accentBright, small: false);
+});
 
-  // The vinyl.
-  canvas.drawCircle(c, r, Paint()..color = const Color(0xFF0D0D0D));
-  final groove = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = math.max(0.6, s * 0.0016)
-    ..color = Colors.white.withValues(alpha: 0.07);
-  for (var g = r * 0.47; g < r * 0.97; g += s * 0.009) {
-    canvas.drawCircle(c, g, groove);
-  }
-  // The light on the grooves: two opposite soft wedges.
-  canvas.drawCircle(
-    c,
-    r,
-    Paint()
-      ..shader = SweepGradient(
-        center: Alignment.center,
-        colors: [
-          Colors.white.withValues(alpha: 0),
-          Colors.white.withValues(alpha: 0.16),
-          Colors.white.withValues(alpha: 0),
-          Colors.white.withValues(alpha: 0),
-          Colors.white.withValues(alpha: 0.10),
-          Colors.white.withValues(alpha: 0),
-          Colors.white.withValues(alpha: 0),
-        ],
-        stops: const [0.02, 0.10, 0.18, 0.52, 0.60, 0.68, 1],
-      ).createShader(Rect.fromCircle(center: c, radius: r)),
-  );
-  // Rim.
-  canvas.drawCircle(
-    c,
-    r - s * 0.003,
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.006
-      ..color = Colors.white.withValues(alpha: 0.08),
-  );
-
-  // The label with the spiral.
-  final label = r * 0.42;
-  canvas.drawCircle(c, label, Paint()..color = LpColors.accentBright);
-  canvas.save();
-  canvas.translate(c.dx - label * 0.62, c.dy - label * 0.62);
-  LpLogoPainter(
-    color: const Color(0xFF1A0A0A),
-    dotColor: const Color(0xFFF4F4F4),
-  ).paint(canvas, Size.square(label * 1.24));
-  canvas.restore();
-}
-
-Future<Uint8List> renderPng(int size) async {
+Future<Uint8List> _png(int size, void Function(Canvas) paint) async {
   final recorder = ui.PictureRecorder();
-  paintIcon(Canvas(recorder), size.toDouble());
+  paint(Canvas(recorder)..scale(size / 120));
   final image = await recorder.endRecording().toImage(size, size);
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   return data!.buffer.asUint8List();
@@ -137,17 +76,34 @@ void main() {
     for (final f in dir.listSync().whereType<File>()) {
       final m = name.firstMatch(f.path);
       if (m == null) continue;
-      final px = (double.parse(m[1]!) * int.parse(m[2]!)).round();
-      await f.writeAsBytes(await renderPng(px));
+      final points = double.parse(m[1]!);
+      final px = (points * int.parse(m[2]!)).round();
+      await f.writeAsBytes(await renderPng(px, small: points < 60));
     }
 
     // Windows.
     final frames = [
-      for (final size in const [16, 24, 32, 48, 64, 128, 256]) (size, await renderPng(size)),
+      for (final size in const [16, 24, 32, 48, 64, 128, 256])
+        (size, await renderPng(size, small: size < 60)),
     ];
     await File('windows/runner/resources/app_icon.ico').writeAsBytes(ico(frames));
 
+    // Android: the old square icon and the two layers of the new one.
+    const res = 'android/app/src/main/res';
+    const densities = {'mdpi': 1.0, 'hdpi': 1.5, 'xhdpi': 2.0, 'xxhdpi': 3.0, 'xxxhdpi': 4.0};
+    for (final MapEntry(key: name, value: scale) in densities.entries) {
+      await File('$res/mipmap-$name/ic_launcher.png')
+          .writeAsBytes(await renderPng((48 * scale).round(), small: true));
+      await File('$res/drawable-$name/ic_launcher_foreground.png')
+          .writeAsBytes(await _foreground((108 * scale).round()));
+    }
+    await File('assets/icon/app_icon.png').writeAsBytes(await renderPng(1024));
+    await File('assets/icon/app_icon_foreground.png').writeAsBytes(await _foreground(1024));
+
     await Directory('build/icon').create(recursive: true);
     await File('build/icon/preview.png').writeAsBytes(await renderPng(512));
+    for (final size in const [16, 24, 32, 48]) {
+      await File('build/icon/small_$size.png').writeAsBytes(await renderPng(size, small: true));
+    }
   });
 }

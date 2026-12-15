@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../widgets/vinyl_disc.dart';
 import 'player_controller.dart';
+import '../usage/usage.dart';
 
 /// The player's record, to turn by hand: turned forward, the song goes
 /// forward; back, it goes back (one turn: [secondsPerTurn]).
@@ -94,7 +95,9 @@ class _DiscScrubberState extends ConsumerState<DiscScrubber> {
       _turning = false;
       _lifted = false;
     });
-    if (moved) await ref.read(playerControllerProvider.notifier).seek(target);
+    if (!moved) return;
+    ref.read(usageProvider).seeked(SeekWith.disc);
+    await ref.read(playerControllerProvider.notifier).seek(target);
   }
 
   @override

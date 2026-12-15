@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/db/database.dart';
 import '../search/search_logic.dart';
 import 'player_controller.dart';
+import '../usage/usage.dart';
 
 /// One line of synced lyrics: sung from [at].
 class LyricLine {
@@ -196,7 +197,10 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
           for (final (i, line) in lines.indexed)
             InkWell(
               key: _keys.putIfAbsent(i, GlobalKey.new),
-              onTap: () => ref.read(playerControllerProvider.notifier).seek(line.at),
+              onTap: () {
+                ref.read(usageProvider).seeked(SeekWith.lyrics);
+                ref.read(playerControllerProvider.notifier).seek(line.at);
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: AnimatedDefaultTextStyle(

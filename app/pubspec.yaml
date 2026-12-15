@@ -51,7 +51,9 @@ dependencies:
   media_kit: ^1.2.6
   media_kit_libs_audio: ^1.0.7
   package_info_plus: ^10.2.2
+  image: ^4.13.1
   flutter_local_notifications_windows: ^4.1.0
+  posthog_flutter: ^6.4.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -64,7 +66,6 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
-  flutter_launcher_icons: ^0.14.4
   integration_test:
     sdk: flutter
 
@@ -142,16 +143,4 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# App icon, generated from assets/icon (see tool/render_icon_test.dart):
-#   dart run flutter_launcher_icons
-flutter_launcher_icons:
-  image_path: "assets/icon/app_icon.png"
-  ios: true
-  remove_alpha_ios: true
-  android: true
-  adaptive_icon_background: "#121212"
-  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
-  windows:
-    generate: true
-    image_path: "assets/icon/app_icon.png"
-    icon_size: 256
+# The app icon of every platform is drawn by tool/icon_test.dart.

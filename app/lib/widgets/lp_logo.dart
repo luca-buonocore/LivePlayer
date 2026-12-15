@@ -4,8 +4,48 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
 
-/// The LivePlayer mark: an open spiral groove, like the track of a record,
-/// left open at the outer end.
+/// The glyph of the Live brand book, on its 120 × 120 square: a turntable with
+/// its arm. Keep the numbers as they are there. [small], for under 60 points,
+/// has thicker lines and neither counterweight nor headshell.
+void paintTurntable(Canvas canvas, Color color, {required bool small}) {
+  const record = Offset(50, 66);
+  final pivot = small ? const Offset(91, 29) : const Offset(92, 30);
+  final fill = Paint()..color = color;
+  final line = Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = small ? 9 : 6
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  canvas
+    ..drawCircle(record, 28, line)
+    ..drawCircle(record, small ? 7 : 5, fill)
+    ..drawCircle(pivot, small ? 10 : 7, fill)
+    ..drawPath(
+      Path()
+        ..moveTo(pivot.dx, pivot.dy)
+        ..lineTo(pivot.dx, 58)
+        ..lineTo(pivot.dx - 15, 73),
+      line,
+    );
+  if (small) return;
+  canvas
+    ..drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(86, 13, 12, 9), const Radius.circular(3)),
+      fill,
+    )
+    ..save()
+    ..translate(76.5, 74.5)
+    ..rotate(-math.pi / 4)
+    ..translate(-76.5, -74.5)
+    ..drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(70, 70, 13, 9), const Radius.circular(2.5)),
+      fill,
+    )
+    ..restore();
+}
+
+/// The LivePlayer mark: the turntable of the app icon, without its ground.
 class LpLogo extends StatelessWidget {
   const LpLogo({super.key, this.size = 32, this.color = LpColors.accentBright});
 
@@ -20,48 +60,29 @@ class LpLogo extends StatelessWidget {
 }
 
 class LpLogoPainter extends CustomPainter {
-  LpLogoPainter({required this.color, this.dotColor = LpColors.textPrimary});
+  LpLogoPainter({required this.color});
 
   final Color color;
-  final Color dotColor;
 
-  static const _turns = 2.6;
+  /// The part of the 120 × 120 square the glyph takes, large and small.
+  static const _large = Rect.fromLTRB(19, 13, 99, 97);
+  static const _small = Rect.fromLTRB(17.5, 19, 101, 98.5);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.shortestSide;
-    final center = size.center(Offset.zero);
-    final stroke = s * 0.085;
-    final inner = s * 0.11;
-    final outer = s * 0.5 - stroke / 2;
-
-    // Archimedean spiral r = inner + k·θ, sampled finely.
-    final path = Path();
-    const steps = 360;
-    const maxTheta = _turns * 2 * math.pi;
-    for (var i = 0; i <= steps; i++) {
-      final t = i / steps;
-      final theta = t * maxTheta;
-      final r = inner + (outer - inner) * t;
-      // Start at the top and turn clockwise.
-      final p = center + Offset(math.sin(theta) * r, -math.cos(theta) * r);
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    // The spindle.
-    canvas.drawCircle(center, stroke * 0.55, Paint()..color = dotColor);
+    final small = size.shortestSide < 60;
+    final box = small ? _small : _large;
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(size.shortestSide / box.longestSide)
+      ..translate(-box.center.dx, -box.center.dy);
+    paintTurntable(canvas, color, small: small);
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(LpLogoPainter old) => old.color != color || old.dotColor != dotColor;
+  bool shouldRepaint(LpLogoPainter old) => old.color != color;
 }
 
 /// Logo + title, for the main app bars.

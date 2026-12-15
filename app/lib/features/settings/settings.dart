@@ -62,6 +62,7 @@ class AppSettings {
     this.autoDownload = AutoDownload.always,
     this.deviceId = '',
     this.queueEnd = QueueEnd.restart,
+    this.usageStats,
   });
 
   final String serverUrl;
@@ -76,6 +77,9 @@ class AppSettings {
   final String deviceId;
   final QueueEnd queueEnd;
 
+  /// Whether the usage statistics may be sent; null = not asked yet.
+  final bool? usageStats;
+
   bool get isServerConfigured => serverUrl.isNotEmpty && apiKey.isNotEmpty;
   bool get isSignedIn => accountName.isNotEmpty;
 
@@ -86,6 +90,7 @@ class AppSettings {
     String? accountName,
     AutoDownload? autoDownload,
     QueueEnd? queueEnd,
+    bool? usageStats,
   }) => AppSettings(
     serverUrl: serverUrl ?? this.serverUrl,
     apiKey: apiKey ?? this.apiKey,
@@ -94,6 +99,7 @@ class AppSettings {
     autoDownload: autoDownload ?? this.autoDownload,
     deviceId: deviceId,
     queueEnd: queueEnd ?? this.queueEnd,
+    usageStats: usageStats ?? this.usageStats,
   );
 }
 
@@ -107,6 +113,7 @@ class SettingsStore {
   static const _autoDownloadKey = 'auto_download';
   static const _deviceIdKey = 'device_id';
   static const _queueEndKey = 'queue_end';
+  static const _usageStatsKey = 'usage_stats';
 
   final _secure = const FlutterSecureStorage();
 
@@ -131,6 +138,7 @@ class SettingsStore {
       autoDownload: AutoDownload.parse(prefs.getString(_autoDownloadKey)),
       deviceId: deviceId,
       queueEnd: QueueEnd.parse(prefs.getString(_queueEndKey)),
+      usageStats: prefs.getBool(_usageStatsKey),
     );
   }
 
@@ -141,6 +149,7 @@ class SettingsStore {
     await prefs.setString(_accountKey, s.accountName);
     await prefs.setString(_autoDownloadKey, s.autoDownload.name);
     await prefs.setString(_queueEndKey, s.queueEnd.name);
+    if (s.usageStats case final on?) await prefs.setBool(_usageStatsKey, on);
     await _secure.write(key: _apiKeyKey, value: s.apiKey);
   }
 }
@@ -175,6 +184,8 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setAutoDownload(AutoDownload value) => update(state.copyWith(autoDownload: value));
 
   Future<void> setQueueEnd(QueueEnd value) => update(state.copyWith(queueEnd: value));
+
+  Future<void> setUsageStats(bool value) => update(state.copyWith(usageStats: value));
 }
 
 /// The server API for the current settings.

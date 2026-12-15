@@ -206,7 +206,7 @@ class _RemoteAlbumScreenState extends ConsumerState<RemoteAlbumScreen> {
             children: [
               CircularProgressIndicator(),
               SizedBox(height: 12),
-              Text('Cerco i brani su YouTube…', style: TextStyle(color: LpColors.textSecondary)),
+              Text('Ricerca dei brani su YouTube…', style: TextStyle(color: LpColors.textSecondary)),
             ],
           ),
         ),

@@ -40,6 +40,7 @@ import 'search_history.dart';
 import 'search_logic.dart';
 import '../../widgets/lp_icons.dart';
 import '../wrapped/wrapped_screen.dart';
+import '../usage/usage.dart';
 
 enum SearchFilter {
   all('Tutto'),
@@ -280,8 +281,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
   }
 
-  void _push(Widget page) {
+  void _push(Widget page, {AlbumFrom from = AlbumFrom.search}) {
     _remember();
+    if (page is AlbumScreen) ref.read(usageProvider).albumOpened(from);
     Navigator.of(context).push(
       page is AlbumScreen || page is RemoteAlbumScreen
           ? albumRoute(page)
@@ -292,8 +294,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   /// Saves the current search in the history: called when the user commits
   /// to it (enter, or opening/playing/downloading a result), not while typing.
   void _remember() {
-    if (_query.trim().isNotEmpty) ref.read(searchHistoryProvider.notifier).add(_query);
+    final query = _query.trim();
+    if (query.isEmpty) return;
+    if (query != _counted) ref.read(usageProvider).searched();
+    _counted = query;
+    ref.read(searchHistoryProvider.notifier).add(_query);
   }
+
+  /// The last search in the statistics: each one counts once.
+  String? _counted;
 
   /// Runs a search from the history.
   void _searchAgain(String query) {
@@ -423,7 +432,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             labelSong: album.coverSong,
             spinning: playing && album.songs.any((s) => s.id == currentId),
-            onTap: () => _push(AlbumScreen(albumKey: key)),
+            onTap: () => _push(AlbumScreen(albumKey: key), from: AlbumFrom.home),
             onLongPress: () => showAlbumActions(context, ref, album),
           ),
         );

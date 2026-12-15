@@ -25,6 +25,7 @@ import '../../widgets/song_actions.dart';
 import '../../widgets/song_tile.dart';
 import '../../widgets/lp_icons.dart';
 import '../../widgets/lp_sheet.dart';
+import '../usage/usage.dart';
 
 /// The library in two tabs: the albums, as a stack of records to flip
 /// through (in a wide window, their names by the cover), and the singles (songs without an album, catalog singles) as a
@@ -152,8 +153,10 @@ class LibraryScreen extends ConsumerWidget {
     final singlesTab = view.tab == LibraryTab.singles;
     final albums = sortAlbums(parts.albums, view.albumSort);
     final singles = sortSongs(parts.singles, view.singleSort);
-    void open(AlbumGroup album) =>
-        Navigator.of(context).push(albumRoute(AlbumScreen(albumKey: album.key)));
+    void open(AlbumGroup album) {
+      ref.read(usageProvider).albumOpened(AlbumFrom.library);
+      Navigator.of(context).push(albumRoute(AlbumScreen(albumKey: album.key)));
+    }
 
     return Column(
       children: [

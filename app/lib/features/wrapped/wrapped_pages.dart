@@ -1249,7 +1249,7 @@ class WrappedPages {
       c,
       -334,
       w,
-      'LIVEPLAYER WRAPPED',
+      'LIVEPLAYER NOTES ${s.year}',
       s.partial ? 'IL TUO ${s.year} FINORA' : 'IL TUO ${s.year}',
     );
     _type

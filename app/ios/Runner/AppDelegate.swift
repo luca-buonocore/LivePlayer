@@ -387,7 +387,7 @@ extension ForegroundContinuableIntent {
   {
     let bridge = SiriBridge.shared
     guard bridge.isReady else {
-      throw needsToContinueInForegroundError("Apro LivePlayer.") {
+      throw needsToContinueInForegroundError("Apertura di LivePlayer.") {
         bridge.queue(kind: kind, id: id)
       }
     }
@@ -454,7 +454,7 @@ struct PlayAlbumIntent: AppIntent, ForegroundContinuableIntent {
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let message = try await runInPlayer(
       kind: "album", id: album.id, done: "Riproduco \(album.name) di \(album.artist).",
-      empty: "Non trovo l'album \(album.name).")
+      empty: "Album \(album.name) non trovato.")
     return .result(dialog: "\(message)")
   }
 }

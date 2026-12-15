@@ -242,8 +242,8 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> with SingleTicker
       picture.dispose();
       if (png == null) return;
       final saved = await FilePicker.saveFile(
-        dialogTitle: 'Salva il tuo Wrapped',
-        fileName: 'LivePlayer Wrapped ${widget.stats.year}.png',
+        dialogTitle: 'Salva Notes ${widget.stats.year}',
+        fileName: 'LivePlayer Notes ${widget.stats.year}.png',
         bytes: png.buffer.asUint8List(),
         mimeType: 'image/png',
       );
@@ -489,7 +489,7 @@ class WrappedBanner extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('WRAPPED', style: _kicker.copyWith(color: LpColors.textPrimary)),
+                      Text('NOTES', style: _kicker.copyWith(color: LpColors.textPrimary)),
                       const SizedBox(height: 4),
                       Text('Il tuo ${_year(stats)}', style: _big(22).copyWith(letterSpacing: 0)),
                       const SizedBox(height: 2),

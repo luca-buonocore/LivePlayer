@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
 import '../providers.dart';
+import 'cover_pixels.dart';
+import 'disk_cached_image.dart';
 
 /// The most characteristic color of an image, from its raw RGBA pixels:
 /// the average of the pixels weighted by how colorful they are, so a red
@@ -134,7 +136,17 @@ Future<CoverPalette?> coverPalette(Object key, ImageProvider cover) =>
 
 final _palettes = <Object, Future<CoverPalette?>>{};
 
-Future<CoverPalette?> _readPalette(ImageProvider cover) {
+Future<CoverPalette?> _readPalette(ImageProvider cover) async {
+  final file = switch (cover) {
+    FileImage(:final file) => file,
+    DiskCachedImage() => cover.file,
+    _ => null,
+  };
+  if (file != null && await file.exists()) {
+    final pixels = await coverPixels(await file.readAsBytes(), 48);
+    return pixels == null ? null : paletteFromPixels(pixels);
+  }
+  // Not on disk yet.
   final done = Completer<CoverPalette?>();
   final stream = ResizeImage(cover, width: 48, height: 48).resolve(ImageConfiguration.empty);
   late final ImageStreamListener listener;
@@ -175,17 +187,9 @@ final coverColorProvider = FutureProvider.family<Color?, String>((ref, coverPath
   final file = File(ref.watch(appPathsProvider).absolute(coverPath));
   if (!await file.exists()) return null;
   try {
-    final codec = await ui.instantiateImageCodec(
-      await file.readAsBytes(),
-      targetWidth: 32,
-      targetHeight: 32,
-    );
-    final frame = await codec.getNextFrame();
-    final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    frame.image.dispose();
-    codec.dispose();
-    if (data == null) return null;
-    final accent = accentFromPixels(data.buffer.asUint8List());
+    final pixels = await coverPixels(await file.readAsBytes(), 32);
+    if (pixels == null) return null;
+    final accent = accentFromPixels(pixels);
     return accent == null ? null : backgroundTint(accent);
   } catch (_) {
     return null;

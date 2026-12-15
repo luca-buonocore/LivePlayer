@@ -71,6 +71,9 @@
 		<string>fetch</string>
 	</array>
 	<!-- New releases of the favourite artists, looked for in the background. -->
+	<!-- Statistics start from Dart, only after the user says yes. -->
+	<key>com.posthog.posthog.AUTO_INIT</key>
+	<false/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.luca.liveplayer.releases</string>

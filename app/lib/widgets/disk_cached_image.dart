@@ -41,9 +41,14 @@ class DiskCachedImage extends ImageProvider<DiskCachedImage> {
   ImageStreamCompleter loadImage(DiskCachedImage key, ImageDecoderCallback decode) =>
       MultiFrameImageStreamCompleter(codec: _load(decode), scale: 1, debugLabel: url);
 
-  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+  /// Where it is kept, once seen.
+  File? get file {
     final dir = directory;
-    final file = dir == null ? null : File('${dir.path}/${fileNameFor(url)}');
+    return dir == null ? null : File('${dir.path}/${fileNameFor(url)}');
+  }
+
+  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+    final file = this.file;
     if (file != null && await file.exists()) {
       try {
         final bytes = await file.readAsBytes();

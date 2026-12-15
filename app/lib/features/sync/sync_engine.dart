@@ -351,10 +351,10 @@ class SyncEngine extends Notifier<SyncStatus> {
   static String _message(Object e) {
     if (e is! ApiException) return 'Sincronizzazione non riuscita.';
     return switch (e.kind) {
-      ApiErrorKind.unreachable => 'Server non raggiungibile: riprovo più tardi.',
+      ApiErrorKind.unreachable => 'Server non raggiungibile: nuovo tentativo più tardi.',
       ApiErrorKind.unauthorized => 'Chiave API sbagliata.',
       ApiErrorKind.notFound => 'Il server è da aggiornare: non conosce la sincronizzazione.',
-      ApiErrorKind.rateLimited => 'YouTube ha rallentato il server: riprovo più tardi.',
+      ApiErrorKind.rateLimited => 'YouTube ha rallentato il server: nuovo tentativo più tardi.',
       _ => 'Errore del server durante la sincronizzazione.',
     };
   }

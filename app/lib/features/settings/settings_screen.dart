@@ -10,6 +10,8 @@ import '../downloads/download_flow.dart';
 import '../server/local_server.dart';
 import '../server/this_pc_section.dart';
 import '../sync/account_section.dart';
+import '../usage/usage.dart';
+import '../usage/usage_consent.dart';
 import '../library/album_check_screen.dart';
 import 'settings.dart';
 import '../releases/favorite_artists_screen.dart';
@@ -262,6 +264,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => const AlbumCheckScreen())),
             ),
+            if (ref.watch(usageSinkProvider) != null) ...[
+              const SizedBox(height: 28),
+              const _Header('Statistiche'),
+              UsageTick(
+                value: ref.watch(settingsProvider.select((s) => s.usageStats ?? false)),
+                onChanged: ref.read(settingsProvider.notifier).setUsageStats,
+              ),
+            ],
             const SizedBox(height: 28),
             const _Header('Versione'),
             SelectableText(ref.watch(appVersionProvider).value ?? ''),

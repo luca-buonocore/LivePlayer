@@ -50,12 +50,16 @@ class TurnableSleeve extends StatefulWidget {
     required this.front,
     required this.back,
     this.controller,
+    this.onBack,
   });
 
   final double side;
   final Widget front;
   final SleeveBackInfo back;
   final TurnableSleeveController? controller;
+
+  /// The user turned it to its back.
+  final VoidCallback? onBack;
 
   @override
   State<TurnableSleeve> createState() => _TurnableSleeveState();
@@ -115,6 +119,7 @@ class _TurnableSleeveState extends State<TurnableSleeve> with TickerProviderStat
     final ahead = _turn + velocity * 0.18;
     var target = (ahead / math.pi).round() * math.pi;
     if (front) target = (_turn / (2 * math.pi)).round() * 2 * math.pi;
+    _tellBack(target);
     final fromTurn = _turn;
     final fromTilt = _tilt;
     final distance = (target - fromTurn).abs();
@@ -139,7 +144,16 @@ class _TurnableSleeveState extends State<TurnableSleeve> with TickerProviderStat
   void _flip() {
     _touch();
     _settler.stop();
-    _turnTo(((_turn / math.pi).round() + 1) * math.pi);
+    final target = ((_turn / math.pi).round() + 1) * math.pi;
+    _tellBack(target);
+    _turnTo(target);
+  }
+
+  bool _backSeen = false;
+  void _tellBack(double target) {
+    if (_backSeen || (target / math.pi).round().isEven) return;
+    _backSeen = true;
+    widget.onBack?.call();
   }
 
   Future<void> _turnTo(

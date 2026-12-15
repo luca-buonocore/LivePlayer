@@ -356,7 +356,7 @@ class AlbumChecker extends Notifier<AlbumCheckState> {
           toDownload.add(issue.track!);
         case AlbumIssueKind.noAudio:
           if (!await _restoreAudio(issue.song!)) {
-            notes.add('Non ho riscaricato "${issue.song!.title}".');
+            notes.add('Non riscaricato: "${issue.song!.title}".');
           }
         case AlbumIssueKind.noCover:
           if (!await _restoreCover(report)) notes.add('Copertina non trovata.');

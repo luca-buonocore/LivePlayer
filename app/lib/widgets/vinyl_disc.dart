@@ -206,7 +206,11 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
                         : ColoredBox(
                             color: LpColors.accent,
                             child: Center(
-                              child: LpLogo(size: labelSize * 0.45, color: LpColors.textPrimary),
+                              // The record of the mark around the hole.
+                              child: FractionalTranslation(
+                                translation: const Offset(0.11, -0.11),
+                                child: LpLogo(size: labelSize * 0.6, color: LpColors.textPrimary),
+                              ),
                             ),
                           ),
                   ),

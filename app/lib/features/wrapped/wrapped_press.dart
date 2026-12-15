@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import '../../core/theme.dart';
+import '../../widgets/cover_pixels.dart';
 import 'wrapped_stats.dart';
 
 /// Ink and paper of the recap: four inks on cream, like a printed poster.
@@ -298,17 +299,8 @@ class Greys {
   static Future<Greys> load(String? path) async {
     if (path == null) return Greys.record();
     try {
-      final codec = await ui.instantiateImageCodec(
-        await File(path).readAsBytes(),
-        targetWidth: _side,
-        targetHeight: _side,
-      );
-      final image = (await codec.getNextFrame()).image;
-      final data = await image.toByteData();
-      image.dispose();
-      codec.dispose();
-      if (data == null) return Greys.record();
-      return Greys.fromRgba(data.buffer.asUint8List(), _side);
+      final pixels = await coverPixels(await File(path).readAsBytes(), _side);
+      return pixels == null ? Greys.record() : Greys.fromRgba(pixels, _side);
     } on Object catch (e) {
       debugPrint('Wrapped: cover not read: $e');
       return Greys.record();

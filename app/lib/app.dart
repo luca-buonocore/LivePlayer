@@ -25,6 +25,7 @@ import 'features/siri/siri_bridge.dart';
 import 'features/sync/sync_engine.dart';
 import 'features/server/local_server.dart';
 import 'features/settings/settings.dart';
+import 'features/usage/usage_consent.dart';
 import 'providers.dart';
 import 'widgets/lp_icons.dart';
 
@@ -246,7 +247,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               ),
             ),
     );
-    return ReleasePrompt(child: shell);
+    return UsageConsent(child: ReleasePrompt(child: shell));
   }
 
   void _select(int i) {

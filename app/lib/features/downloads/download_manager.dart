@@ -15,6 +15,7 @@ import '../../providers.dart';
 import '../library/library_logic.dart';
 import '../search/search_logic.dart';
 import '../settings/settings.dart';
+import '../usage/usage.dart';
 
 enum DownloadStatus {
   queued,
@@ -679,6 +680,7 @@ class DownloadManager extends Notifier<List<DownloadJob>> {
     if (job == null) return; // removed meanwhile
     final attempts = job.attempts + 1;
     if (error.kind == ApiErrorKind.notFound || attempts >= maxAttempts) {
+      ref.read(usageProvider).downloadFailed(error.kind.name);
       _update(
         id,
         (j) => j.copyWith(status: DownloadStatus.failed, error: error, attempts: attempts),

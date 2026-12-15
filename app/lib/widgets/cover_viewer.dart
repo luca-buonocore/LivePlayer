@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'turnable_sleeve.dart';
+import '../features/usage/usage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// True while a cover is zoomed in, or flying in or out of the zoom. A Hero
 /// with its own flight (the album sleeve, which pulls its record out) flies
@@ -143,6 +145,10 @@ class _CoverViewerState extends State<_CoverViewer> {
                       front: builder(side),
                       back: back,
                       controller: _sleeve,
+                      onBack: () => ProviderScope.containerOf(
+                        context,
+                        listen: false,
+                      ).read(usageProvider).sleeveTurned(),
                     ),
                   ),
           ),
