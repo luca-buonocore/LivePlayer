@@ -71,14 +71,15 @@
   .meter i{flex:1;height:8px;border-radius:4px;background:var(--line)}
   .meter i.on{background:#0F8A4F}
   .lim li{margin:6px 0}
-  .mascots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0}
+  .mascots{margin:16px 0}
   @media(max-width:860px){.mascots{grid-template-columns:minmax(0,1fr)}}
-  .masc{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;text-align:left;display:grid;gap:8px}
+  .masc{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;text-align:left;display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}
+  @media(max-width:760px){.masc{grid-template-columns:minmax(0,1fr)}}
   .masc[aria-pressed=true]{border-color:#0F8A4F}
-  .masc .hero svg{width:150px;height:150px;display:block;margin:0 auto}
+  .masc .hero svg{width:230px;height:230px;display:block;margin:0 auto}
   .masc .ex{display:flex;justify-content:space-between;gap:6px}
   .masc .ex div{display:grid;justify-items:center;font-size:12px;color:var(--mute)}
-  .masc .ex svg{width:76px;height:76px}
+  .masc .ex svg{width:96px;height:96px}
   .masc:focus-visible{outline:2px solid #0F8A4F;outline-offset:2px}
   .q{border:1px dashed var(--ink);border-radius:14px;padding:18px 20px;background:var(--card)}
   .q ol{margin:8px 0 0;padding-left:20px}.q li{margin:6px 0}
@@ -142,9 +143,9 @@
   <div class="thread" style="margin-top:16px" id="thread"></div>
 
   <h2>4 · LiveFitness: quanto ti punzecchia</h2><span class="ul"></span>
-  <p>Le notifiche di LiveFitness le firma un personaggio, perché l'app da sola resta neutra. Come mi hai chiesto, è una <b>mascotte</b>, come Duo per Duolingo, e non un bot di LiveBot: Jarvis resta dentro LiveBot. Tre proposte, ognuna in tre espressioni. Il nome di lavoro resta <b>Bruno</b>. Clicca una mascotte per vederla nelle notifiche qui sotto.</p>
+  <p>Le notifiche di LiveFitness le firma un personaggio, perché l'app da sola resta neutra. È una <b>mascotte</b>, come Duo per Duolingo, e non un bot di LiveBot: Jarvis resta dentro LiveBot. Il nome di lavoro resta <b>Bruno</b>. È l'unico in tutto l'ecosistema che può usare il <b>punto esclamativo</b>; le emoji restano a zero anche per lui. Ha due facce, come Duo: festeggia quando ti alleni e fa il dramma quando salti.</p>
   <div class="mascots" id="mascots"></div>
-  <div class="verdict" style="margin-bottom:24px"><b>La mia scelta: il kettlebell.</b> È un oggetto che c'è solo in palestra (un bulldog potrebbe fare da mascotte a qualsiasi cosa), è tondo come Duo, quindi ha tanto spazio per le espressioni, e porta il Verde Smeraldo senza forzature. Il bulldog è l'alternativa forte: ha già di natura la faccia delusa, perfetta per il passivo-aggressivo.</div>
+  <div class="verdict" style="margin-bottom:24px"><b>Ridisegnato.</b> Ho tolto i contorni neri e lo stile piatto: ora ha volume, luce e ombra, e ha braccia e piedi, perché in questo genere di personaggi l'emozione la porta il corpo, non solo la faccia. Ho tenuto il kettlebell e scartato il bradipo. Se il bulldog ti piaceva, lo rifaccio nello stesso stile.</div>
   <div class="dial">
     <div>
       <div class="tabs" role="tablist" id="ftabs"></div>
@@ -163,17 +164,17 @@
           <li><b>Al massimo una notifica al giorno.</b></li>
           <li><b>Dopo 14 giorni di silenzio smette</b> e manda un solo messaggio gentile.</li>
         </ul>
-        <p class="sub" style="margin:12px 0 0">“Duolingo vero” toglie questi tre: ti colpevolizza, insiste, non smette.</p>
+        <p class="sub" style="margin:12px 0 0">“Duolingo vero” toglie questi tre: il dramma è su di te, insiste e non smette. In cambio festeggia forte ogni volta che ti alleni.</p>
       </div>
     </div>
-    <div class="lock"><div class="time">18:30</div><div class="date">giorni senza allenamento</div><div id="notifs"></div></div>
+    <div class="lock"><div class="time">18:30</div><div class="date">una settimana con Bruno</div><div id="notifs"></div></div>
   </div>
 
   <h2>Su cosa reagire</h2><span class="ul"></span>
   <div class="q"><ol>
     <li>Jarvis: <b>deciso, maggiordomo</b>. Ho riscritto le sue regole perché resti misurato e non diventi una parodia.</li>
     <li>LivePlayer asciutto: ok il “dopo” della tabella? Il Wrapped diventa <b>Liner Notes</b> (vedi tabella) e lo terrei come eccezione: è un giornale, cioè contenuto, non interfaccia.</li>
-    <li>Mascotte di LiveFitness: kettlebell, bulldog o bradipo?</li>
+    <li>Mascotte: ti convince il kettlebell in questo stile, o rifaccio anche il bulldog per confrontarli?</li>
     <li>Emoji: <b>deciso, zero</b> ovunque, mascotte compresa.</li>
   </ol></div>
 </main>
@@ -233,45 +234,62 @@ document.getElementById('thread').innerHTML=`<div class="sub">Canale della LiveP
 
 const R=26.8;
 const fitIcon=`<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="${R}" fill="#161616"/><rect x="38" y="56" width="44" height="8" rx="2" fill="#34D67F"/><rect x="28" y="40" width="11" height="40" rx="4" fill="#34D67F"/><rect x="81" y="40" width="11" height="40" rx="4" fill="#34D67F"/><rect x="19" y="49" width="8" height="22" rx="3" fill="#34D67F"/><rect x="93" y="49" width="8" height="22" rx="3" fill="#34D67F"/></svg>`;
-const DAYS=['1 giorno','3 giorni','7 giorni','Quando torni'];
+const DAYS=['Fatto','3 di fila','Saltato','3 saltati','Ritorno'];
 const F=[
- {t:'Gentile',lvl:1,who:'Bruno · LiveFitness',e:['felice','felice','deluso','felice'],v:`Rispettoso e caldo. Non motiva molto, ma non pesa mai.`,
-  n:['Oggi era il giorno delle gambe. Domani va benissimo.','Tre giorni di pausa. Quando vuoi, la scheda è pronta.','Una settimana di pausa. Ripartiamo con una sessione corta?','Bentornato. Oggi sessione corta: 25 minuti.']},
- {t:'Secco',lvl:2,rec:1,who:'LiveFitness',v:`<b>Il default per un utente pubblico.</b> Solo fatti, nessun giudizio. È la voce neutra dell’app: per questo qui la mascotte non compare.`,
-  n:['Allenamento di oggi: non fatto.','3 giorni senza allenamento.','7 giorni senza allenamento. Serie azzerata.','Allenamento ripreso. Serie: 1.']},
- {t:'Passivo-aggressivo',lvl:3,who:'Bruno · LiveFitness',e:['deluso','offeso','offeso','felice'],v:`Ironico e un po’ offeso. Punzecchia, ma prende in giro più sé stesso che te: è la versione “simpatica” di Duo.`,
-  n:['Niente gambe, oggi. Le gambe capiranno. Forse.','Tre giorni. Il manubrio ha chiesto di te. Gli ho detto che eri molto impegnato.','Una settimana. Ho cominciato a scrivere le notifiche a me stesso, per abitudine.','Oh. Sei tu. Ti ho tenuto la panca.']},
- {t:'Duolingo vero',lvl:4,who:'Bruno · LiveFitness',e:['deluso','offeso','offeso','offeso'],v:`<b>Il tuo livello.</b> Cattivo apposta: ti fa sentire in colpa, insiste e non smette, come il vero Duo. Solo a richiesta, mai di default. L’unica cosa che non tocca è il corpo.`,
-  n:['Niente gambe, oggi. Me lo aspettavo. Speravo di sbagliarmi.','Tre giorni. Non ti scrivo più, tanto non ti interessa. Ci vediamo domani alle 18.','Una settimana. La tua serie è morta. L’hai lasciata morire tu.','Ah, adesso ti ricordi di me. Va bene. 25 minuti, e non parliamone più.']}
+ {t:'Gentile',lvl:1,who:'Bruno · LiveFitness',e:['felice','esulta','felice','deluso','felice'],v:`Caldo e rispettoso. Festeggia poco e non pesa mai: motiva meno, ma non stanca.`,
+  n:['Allenamento fatto. Bel lavoro.','Tre giorni di fila. Stai trovando il ritmo.','Oggi era il giorno delle gambe. Domani va benissimo.','Tre giorni di pausa. Quando vuoi, la scheda è pronta.','Bentornato. Oggi sessione corta: 25 minuti.']},
+ {t:'Secco',lvl:2,rec:1,who:'LiveFitness',v:`<b>Il default per un utente pubblico.</b> Solo fatti, nessun giudizio, nessuna festa. È la voce neutra dell’app: per questo qui la mascotte non compare.`,
+  n:['Allenamento completato: 48 min.','Serie: 3 giorni.','Allenamento di oggi: non fatto.','3 giorni senza allenamento.','Allenamento ripreso. Serie: 1.']},
+ {t:'Passivo-aggressivo',lvl:3,who:'Bruno · LiveFitness',e:['felice','esulta','deluso','offeso','felice'],v:`Ironico. Quando ti alleni è contento ma fa finta di niente; quando salti punzecchia, e prende in giro più sé stesso che te.`,
+  n:['Ti sei allenato. Lo segno, prima che cambi idea.','Tre giorni di fila. Quasi non ti riconosco.','Niente gambe, oggi. Le gambe capiranno. Forse.','Tre giorni. Il manubrio ha chiesto di te. Gli ho detto che eri molto impegnato.','Oh. Sei tu. Ti ho tenuto la panca.']},
+ {t:'Duolingo vero',lvl:4,who:'Bruno · LiveFitness',e:['esulta','esulta','deluso','offeso','esulta'],v:`<b>Il tuo livello: montagne russe.</b> Festa esagerata quando ti alleni, dramma quando salti, festa di nuovo quando torni. È lo sbalzo a funzionare, non la cattiveria. Solo a richiesta, mai di default. Il corpo non lo tocca mai.`,
+  n:['Allenamento fatto! Sei una macchina! Lo sapevo, lo sapevo!','TRE GIORNI DI FILA! Sono fierissimo di te! Domani si replica, vero? Vero?','Niente gambe, oggi. Me lo aspettavo. Speravo di sbagliarmi.','Tre giorni. Non ti scrivo più, tanto non ti interessa. Ci vediamo domani alle 18.','SEI TORNATO! Lo sapevo che tornavi! 25 minuti e facciamo pace!']}
 ];
-/* ---- mascotte ---- */
-const INK='#0E0E0E',G='#34D67F';
-function face(cx,ey,my,dx,e,lid){
-  let o='';
-  for(const sd of [-1,1]){const x=cx+sd*dx;
-    if(e==='felice'){o+=`<path d="M${x-9} ${ey+3} Q${x} ${ey-9} ${x+9} ${ey+3}" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;}
-    else{o+=`<circle cx="${x}" cy="${ey}" r="11" fill="#fff" stroke="${INK}" stroke-width="5"/>`;
-      if(e==='deluso'){o+=`<circle cx="${x}" cy="${ey+4}" r="5" fill="${INK}"/><path d="M${x-11} ${ey-17+(sd<0?3:-4)} L${x+11} ${ey-17+(sd<0?-4:3)}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;}
-      else{o+=`<circle cx="${x+5}" cy="${ey+3}" r="5" fill="${INK}"/><path d="M${x-13} ${ey-1} A13 13 0 0 1 ${x+13} ${ey-1} Z" fill="${lid}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`;
-        o+=sd<0?`<path d="M${x-11} ${ey-19} L${x+11} ${ey-17}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`:`<path d="M${x-11} ${ey-20} Q${x} ${ey-30} ${x+11} ${ey-22}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;}}}
-  if(e==='felice')o+=`<path d="M${cx-18} ${my-4} Q${cx} ${my+18} ${cx+18} ${my-4} Z" fill="${INK}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M${cx-8} ${my+7} Q${cx} ${my+2} ${cx+8} ${my+7}" fill="#FF8A8A"/>`;
-  else if(e==='deluso')o+=`<path d="M${cx-13} ${my+6} Q${cx} ${my-5} ${cx+13} ${my+6}" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
-  else o+=`<path d="M${cx-2} ${my+2} H${cx+16}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
-  return o;
+/* ---- mascotte: volumi, niente contorni ---- */
+let UID=0;
+const DK='#0E3B24';
+function star(x,y,r){return `<path d="M${x} ${y-r} Q${x+r*.18} ${y-r*.18} ${x+r} ${y} Q${x+r*.18} ${y+r*.18} ${x} ${y+r} Q${x-r*.18} ${y+r*.18} ${x-r} ${y} Q${x-r*.18} ${y-r*.18} ${x} ${y-r} Z" fill="#FFD23F"/>`;}
+function arm(x1,y1,cx,cy,x2,y2,g){return `<path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="#1CA95C" stroke-width="17" stroke-linecap="round"/><path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="#3ED98A" stroke-width="6" stroke-linecap="round" opacity=".55" transform="translate(-2 -3)"/><circle cx="${x2}" cy="${y2}" r="11.5" fill="url(#h${g})"/><circle cx="${x2-3.5}" cy="${y2-4}" r="3.5" fill="#fff" opacity=".45"/>`;}
+function kettle(e){
+  const u=++UID, cx=100, ey=110, my=147, dx=25;
+  let defs=`<defs><radialGradient id="b${u}" cx="36%" cy="28%" r="78%"><stop offset="0" stop-color="#9BF7C6"/><stop offset=".42" stop-color="#34D67F"/><stop offset="1" stop-color="#118048"/></radialGradient><linearGradient id="k${u}" x1="0" y1="26" x2="0" y2="104" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3ED98A"/><stop offset="1" stop-color="#0F7A42"/></linearGradient><radialGradient id="h${u}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#7EF0B0"/><stop offset="1" stop-color="#18A158"/></radialGradient><radialGradient id="e${u}" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#DCEBE3"/></radialGradient>`;
+  for(const sd of [-1,1])defs+=`<clipPath id="c${u}${sd<0?'l':'r'}"><ellipse cx="${cx+sd*dx}" cy="${ey}" rx="18" ry="22"/></clipPath>`;
+  defs+=`</defs>`;
+  let back='',front='';
+  if(e==='esulta'){back=arm(52,116,30,98,30,62,u)+arm(148,116,170,98,170,62,u);front=star(20,34,9)+star(182,36,8)+star(156,14,5)+star(46,16,5);}
+  else if(e==='felice'){back=arm(46,132,30,142,32,160,u)+arm(154,120,176,112,180,86,u);}
+  else if(e==='deluso'){back=arm(46,134,38,152,44,172,u)+arm(154,134,162,152,156,172,u);}
+  else{front=arm(42,140,80,170,128,160,u)+arm(158,140,120,170,72,160,u);}
+  let s=defs+`<ellipse cx="100" cy="191" rx="52" ry="6" fill="#000" opacity=".13"/>`;
+  s+=`<path d="M64 100 C52 20 148 20 136 100" fill="none" stroke="url(#k${u})" stroke-width="21" stroke-linecap="round"/><path d="M70 74 C66 44 86 34 104 34" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".35"/>`;
+  s+=back;
+  s+=`<ellipse cx="78" cy="183" rx="17" ry="9" fill="#14904F"/><ellipse cx="122" cy="183" rx="17" ry="9" fill="#14904F"/>`;
+  s+=`<circle cx="100" cy="124" r="62" fill="url(#b${u})"/><ellipse cx="70" cy="86" rx="17" ry="9" transform="rotate(-35 70 86)" fill="#fff" opacity=".5"/><circle cx="90" cy="74" r="3.5" fill="#fff" opacity=".6"/>`;
+  s+=`<ellipse cx="62" cy="139" rx="10" ry="6" fill="#FF7E95" opacity=".45"/><ellipse cx="138" cy="139" rx="10" ry="6" fill="#FF7E95" opacity=".45"/>`;
+  for(const sd of [-1,1]){
+    const x=cx+sd*dx, cid=`c${u}${sd<0?'l':'r'}`;
+    const p={felice:[0,3],esulta:[0,-3],deluso:[-sd*2,8],offeso:[7,5]}[e];
+    s+=`<ellipse cx="${x}" cy="${ey}" rx="18" ry="22" fill="url(#e${u})"/>`;
+    s+=`<g clip-path="url(#${cid})"><circle cx="${x+p[0]}" cy="${ey+p[1]}" r="10" fill="#13261C"/><circle cx="${x+p[0]+3.5}" cy="${ey+p[1]-4}" r="3.6" fill="#fff"/><circle cx="${x+p[0]-3}" cy="${ey+p[1]+3.5}" r="1.6" fill="#fff"/>`;
+    if(e==='deluso'){const a=ey-24,i=ey-15,o=ey-3;s+=sd<0?`<path d="M${x-22} ${a} H${x+22} V${i} L${x-22} ${o} Z" fill="#1EB466"/>`:`<path d="M${x-22} ${a} H${x+22} V${o} L${x-22} ${i} Z" fill="#1EB466"/>`;}
+    if(e==='offeso')s+=`<rect x="${x-22}" y="${ey-26}" width="44" height="24" fill="#1EB466"/>`;
+    s+=`</g>`;
+    const bw={felice:[`M${x-12} ${ey-31} Q${x} ${ey-39} ${x+12} ${ey-31}`],esulta:[`M${x-12} ${ey-37} Q${x} ${ey-47} ${x+12} ${ey-37}`],
+      deluso:[sd<0?`M${x-12} ${ey-27} L${x+11} ${ey-36}`:`M${x-11} ${ey-36} L${x+12} ${ey-27}`],
+      offeso:[sd<0?`M${x-12} ${ey-31} L${x+11} ${ey-26}`:`M${x-11} ${ey-26} L${x+12} ${ey-31}`]}[e][0];
+    s+=`<path d="${bw}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  }
+  if(e==='esulta')s+=`<path d="M${cx-21} ${my-8} Q${cx} ${my+28} ${cx+21} ${my-8} Z" fill="#5A1F2B"/><path d="M${cx-11} ${my+9} Q${cx} ${my+1} ${cx+11} ${my+9} Q${cx} ${my+17} ${cx-11} ${my+9} Z" fill="#FF7A8A"/><path d="M${cx-15} ${my-7} H${cx+15} V${my-3} Q${cx} ${my} ${cx-15} ${my-3} Z" fill="#fff" opacity=".9"/>`;
+  else if(e==='felice')s+=`<path d="M${cx-14} ${my-5} Q${cx} ${my+9} ${cx+14} ${my-5}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  else if(e==='deluso')s+=`<path d="M${cx-12} ${my+5} Q${cx} ${my-5} ${cx+12} ${my+5}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  else s+=`<path d="M${cx-3} ${my-2} Q${cx+6} ${my-5} ${cx+14} ${my-3}" fill="none" stroke="${DK}" stroke-width="6" stroke-linecap="round"/>`;
+  return s+front;
 }
-const MASC={
- kettle:{n:'Kettlebell',d:'Un kettlebell con la faccia. Esiste solo in palestra, è tondo come Duo e porta il verde del brand.',
-  draw:e=>`<path d="M62 96 C50 14 150 14 138 96" fill="none" stroke="${INK}" stroke-width="22" stroke-linecap="round"/><path d="M62 96 C50 14 150 14 138 96" fill="none" stroke="${G}" stroke-width="9" stroke-linecap="round"/><rect x="66" y="172" width="68" height="16" rx="6" fill="${INK}"/><circle cx="100" cy="122" r="62" fill="${G}" stroke="${INK}" stroke-width="7"/><circle cx="62" cy="136" r="9" fill="#FF8A8A" opacity=".55"/><circle cx="138" cy="136" r="9" fill="#FF8A8A" opacity=".55"/>${face(100,112,140,24,e,G)}`},
- dog:{n:'Bulldog',d:'Il bulldog da palestra, con la fascia sulla fronte. Ha di natura la faccia delusa: perfetto per il passivo-aggressivo.',
-  draw:e=>`<path d="M50 76 L36 38 L82 62 Z" fill="#8C6A4F" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M150 76 L164 38 L118 62 Z" fill="#8C6A4F" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><rect x="36" y="50" width="128" height="124" rx="56" fill="#C9A27E" stroke="${INK}" stroke-width="7"/><rect x="40" y="70" width="120" height="15" fill="${G}" stroke="${INK}" stroke-width="5"/><ellipse cx="100" cy="146" rx="46" ry="26" fill="#F1E3D3" stroke="${INK}" stroke-width="6"/><ellipse cx="100" cy="130" rx="13" ry="9" fill="${INK}"/>${face(100,104,152,28,e,'#C9A27E')}`},
- sloth:{n:'Bradipo',d:'Il bradipo che si allena: se ce la fa lui, ce la fai anche tu. Ironico, ma rischia di dire “prenditela comoda”.',
-  draw:e=>`<circle cx="100" cy="110" r="68" fill="#B79F84" stroke="${INK}" stroke-width="7"/><rect x="38" y="62" width="124" height="15" rx="7" fill="${G}" stroke="${INK}" stroke-width="5"/><ellipse cx="100" cy="120" rx="54" ry="44" fill="#EFE3D2"/><ellipse cx="74" cy="110" rx="20" ry="13" transform="rotate(-22 74 110)" fill="#6B5745"/><ellipse cx="126" cy="110" rx="20" ry="13" transform="rotate(22 126 110)" fill="#6B5745"/><ellipse cx="100" cy="128" rx="9" ry="6" fill="${INK}"/>${face(100,110,146,26,e,'#6B5745')}`}
-};
+const MASC={kettle:{n:'Bruno, il kettlebell',d:'Corpo pieno e lucido, niente contorni, occhi grandi con i riflessi, braccine e piedi per le pose. Lo stile è quello del genere (Duo, i personaggi dei giochi mobile), non una copia di Duo: forma, colore e oggetto sono nostri.',draw:kettle}};
 let sel='kettle';
-const EXP=['felice','deluso','offeso'];
+const EXP=[['esulta','esulta'],['felice','felice'],['deluso','deluso'],['offeso','offeso']];
 const mBox=document.getElementById('mascots');
-function drawMascots(){mBox.innerHTML=Object.entries(MASC).map(([k,m])=>`<button class="masc" aria-pressed="${k===sel}" data-m="${k}"><b>${m.n}${k==='kettle'?' · consigliato':''}</b><div class="hero"><svg viewBox="0 0 200 200">${m.draw('felice')}</svg></div><div class="ex">${EXP.map(x=>`<div><svg viewBox="0 0 200 200">${m.draw(x)}</svg>${x}</div>`).join('')}</div><span class="sub">${m.d}</span></button>`).join('');}
-mBox.onclick=e=>{const b=e.target.closest('.masc');if(!b)return;sel=b.dataset.m;drawMascots();showF(cur);};
+function drawMascots(){const m=MASC[sel];mBox.innerHTML=`<div class="masc" aria-pressed="true"><div class="hero"><svg viewBox="0 0 200 200">${m.draw('esulta')}</svg></div><div><b>${m.n}</b><p class="sub" style="margin:6px 0 14px">${m.d}</p><div class="ex">${EXP.map(([x,l])=>`<div><svg viewBox="0 0 200 200">${m.draw(x)}</svg>${l}</div>`).join('')}</div></div></div>`;}
 let cur=3;
 drawMascots();
 const ft=document.getElementById('ftabs');
@@ -279,7 +297,7 @@ ft.innerHTML=F.map((f,i)=>`<button class="tab" role="tab" data-i="${i}">${f.t}${
 function showF(i){cur=i;const f=F[i];ft.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.i==i));
   document.getElementById('meter').innerHTML=[1,2,3,4].map(k=>`<i class="${k<=f.lvl?'on':''}"></i>`).join('');
   document.getElementById('fverdict').innerHTML=f.v;
-  document.getElementById('notifs').innerHTML=f.n.map((x,k)=>`<div class="nt">${f.e?`<svg viewBox="0 0 200 200"><rect width="200" height="200" rx="44" fill="#F3F3F3"/>${MASC[sel].draw(f.e[k])}</svg>`:fitIcon}<div><div class="h">${f.who}<span>${DAYS[k]}</span></div>${x}</div></div>`).join('');}
+  document.getElementById('notifs').innerHTML=f.n.map((x,k)=>`<div class="nt">${f.e?`<svg viewBox="0 0 200 200"><rect width="200" height="200" rx="44" fill="#F3F3F3"/><g transform="translate(14 16) scale(.86)">${MASC[sel].draw(f.e[k])}</g></svg>`:fitIcon}<div><div class="h">${f.who}<span>${DAYS[k]}</span></div>${x}</div></div>`).join('');}
 ft.onclick=e=>{const t=e.target.closest('.tab');if(t)showF(+t.dataset.i)};showF(3);
 }
 </script>
