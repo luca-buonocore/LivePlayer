@@ -192,14 +192,13 @@ Eccezione: **Notes** (prima "Wrapped"), il racconto annuale di LivePlayer. È co
 - Pose: esulta (braccia in alto, stelline `#FFD23F`), felice (saluta), deluso (braccia giù), offeso (braccia conserte, palpebre a metà).
 - È l'unico personaggio che può usare il **punto esclamativo**. Emoji: zero anche per lui.
 - Ha due facce: festeggia quando l'utente si allena, fa il dramma quando salta.
-- **Livelli**: si parte da Duolingo vero; l'utente lo abbassa con un tocco, fino a Secco.
-  1. **Gentile** (firma Bruno): caldo, festeggia poco. Es.: "Tre giorni di fila. Stai trovando il ritmo."
-  2. **Secco** (firma l'app, senza Bruno): solo fatti. Es.: "Serie: 3 giorni."
-  3. **Passivo-aggressivo** (firma Bruno): ironico, prende in giro sé stesso. Es.: "Tre giorni. Il manubrio ha chiesto di te."
-  4. **Duolingo vero** (default per tutti; firma Bruno): montagne russe, festa esagerata quando ti alleni e dramma quando salti. Es.: "TRE GIORNI DI FILA! Sono fierissimo di te!"
-- **Limiti:**
-  - A ogni livello: **mai sul corpo** (peso, aspetto, calorie, "ti stai lasciando andare"); l'intensità si abbassa con un tocco dalla notifica.
-  - Fino a Passivo-aggressivo, in più: prende in giro l'abitudine e sé stesso, non l'utente; al massimo una notifica al giorno; dopo 14 giorni di silenzio smette e manda un solo messaggio gentile.
+- **Una sola voce: Duolingo vero**, per tutti. Montagne russe: festa esagerata quando l'utente si allena, dramma quando salta. Non ci sono livelli di tono né un'impostazione per abbassarlo (decisione di Luca, 15 dicembre 2026).
+- Cambia il momento, non la voce: posa e colore di Bruno seguono lo stato della giornata.
+  - Festa (giornata fatta): "7 GIORNI DI FILA! Sono fierissimo di te!"
+  - Spinta (giornata in corso): "Ancora 2.200 passi e la giornata è nostra!"
+  - Promemoria (ore 20, giornata ferma): "Mancano 2.200 passi e la serie di 6 giorni trema! Non lasciarmi solo!"
+  - Dramma (serie persa): "La serie è finita. Non ci posso credere! Domani ripartiamo insieme, vero?"
+- **Limiti:** mai sul corpo (peso, aspetto, calorie, "ti stai lasciando andare"); zero emoji, anche nella festa.
 
 ## 10. Checklist "È Live?"
 
