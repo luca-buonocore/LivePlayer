@@ -262,7 +262,8 @@
     <p style="margin-top:0">Un kettlebell con la faccia, nel Verde Smeraldo. È l'unico personaggio di Live con un corpo e l'unico che può usare il <b>punto esclamativo</b>. Le emoji restano a zero anche per lui. Come i personaggi dei giochi per telefono, ha due facce: festeggia quando ti alleni, fa il dramma quando salti.</p>
     <p class="sub">Stile: volumi pieni, luce e ombra, niente contorni neri, occhi grandi con i riflessi, braccine e piedi. L'emozione la porta tutto il corpo.</p>
     <div class="ex" id="brunoPoses"></div></div></div>
-  <h3>Quattro livelli, scelti dall'utente</h3>
+  <h3>Quattro livelli: si parte da Duolingo vero</h3>
+  <p>Bruno parte al massimo, come Duo. Chi lo trova troppo lo abbassa con un tocco dalla notifica, fino a Secco, dove parla solo l'app.</p>
   <div class="lvl" id="levels"></div>
   <h3>Limiti</h3>
   <div class="grid g2">
@@ -406,7 +407,7 @@ function kettle(e){
 }
 $('brunoHero').innerHTML=`<svg viewBox="0 0 200 200">${kettle('esulta')}</svg>`;
 $('brunoPoses').innerHTML=['esulta','felice','deluso','offeso'].map(x=>`<div><svg viewBox="0 0 200 200">${kettle(x)}</svg>${x}</div>`).join('');
-const LV=[['Gentile',1,'Caldo e rispettoso, festeggia poco.','Tre giorni di fila. Stai trovando il ritmo.'],['Secco · default',2,'La voce dell’app, senza Bruno. Solo fatti.','Serie: 3 giorni.'],['Passivo-aggressivo',3,'Ironico, punzecchia, prende in giro sé stesso.','Tre giorni. Il manubrio ha chiesto di te.'],['Duolingo vero',4,'Montagne russe: festa esagerata quando ti alleni, dramma quando salti.','TRE GIORNI DI FILA! Sono fierissimo di te!']];
+const LV=[['Gentile',1,'Caldo e rispettoso, festeggia poco.','Tre giorni di fila. Stai trovando il ritmo.'],['Secco',2,'La voce dell’app, senza Bruno. Solo fatti.','Serie: 3 giorni.'],['Passivo-aggressivo',3,'Ironico, punzecchia, prende in giro sé stesso.','Tre giorni. Il manubrio ha chiesto di te.'],['Duolingo vero · default',4,'Il livello di partenza per tutti. Montagne russe: festa esagerata quando ti alleni, dramma quando salti.','TRE GIORNI DI FILA! Sono fierissimo di te!']];
 $('levels').innerHTML=LV.map(([t,l,d,e])=>`<div class="card"><b>${t}</b><div class="meter">${[1,2,3,4].map(k=>`<i class="${k<=l?'on':''}"></i>`).join('')}</div><span class="sub">${d}</span><p>“${e}”</p></div>`).join('');
 const cast=[['Jarvis','LiveBot','Assistente. Il maggiordomo.','#2346D6','J'],['Mira · Otto · Vera','LiveBot','La crew di sviluppo di LivePlayer.','#0E0E0E','M'],['Bruno','LiveFitness','Mascotte. Il kettlebell.','#0F8A4F','B'],['Nessuno','LivePlayer','LivePlayer non ha un personaggio: parla l’app, asciutta.','#821D1D','·']];
 $('cast').innerHTML=cast.map(([n,a,d,c,i])=>`<div class="card"><div style="display:flex;gap:10px;align-items:center"><div class="av" style="background:${c}">${i}</div><div><b>${n}</b><div class="sub">dentro ${a}</div></div></div><p class="sub" style="margin:8px 0 0">${d}</p></div>`).join('');
