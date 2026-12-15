@@ -101,7 +101,7 @@ Le icone Material *outlined* si usano solo per le azioni di servizio (chiudi, ag
 | Rosso Ossido pieno / chiaro | `#821D1D` / `#D0574F` | LivePlayer |
 | Blu Cobalto pieno / chiaro | `#2346D6` / `#6E8BFF` | LiveBot |
 | Verde Smeraldo pieno / chiaro | `#0F8A4F` / `#34D67F` | LiveFitness |
-| Smeraldo scuro (da confermare) | `#0C7A45` | Testo verde e bottoni LiveFitness con testo sotto i 19 px |
+| Smeraldo scuro | `#0C7A45` | Testo verde e bottoni LiveFitness con testo sotto i 19 px |
 
 - Interfaccia: **LiveBot e LiveFitness chiare, LivePlayer scura.**
 - Il colore *pieno* serve per bottoni, superfici e tab attiva su chiaro. Il colore *chiaro* serve per i glifi delle icone e i dettagli su scuro.
