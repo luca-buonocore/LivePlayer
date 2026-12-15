@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live — Fase 2 · Icone dei tre modelli</title>
+<meta name="claude:search" content="Confronto visivo delle icone iOS di tre app (LivePlayer, LiveBot, LiveFitness) disegnate secondo tre modelli di architettura di brand: suite uniforme, famiglia con disco in vinile comune, identità indipendenti. Si cambia modello con le schede e si vedono le icone a più dimensioni e su una home di iPhone chiara e scura.">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121212);--ink:light-dark(#141414,#efece6);--mute:light-dark(#6b6862,#a39f97);--line:light-dark(#d9d5cd,#2e2d2a);--card:light-dark(#fff,#1c1c1b);--soft:light-dark(#faf9f6,#232322)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+  main{max-width:1120px;margin:0 auto;padding:44px 20px 96px}
+  .kicker{font-size:14px;color:var(--mute)}
+  h1{font-size:42px;line-height:1.05;margin:6px 0 12px;letter-spacing:-.02em}
+  h2{font-size:26px;line-height:1.15;margin:52px 0 12px}
+  p{max-width:760px}
+  .sub{color:var(--mute);font-size:14px}
+  button{font:inherit;color:inherit}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+  .tab{border:1px solid var(--ink);background:transparent;border-radius:999px;padding:10px 18px;cursor:pointer;min-height:44px}
+  .tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+  .tab:focus-visible{outline:2px solid #3b5bdb;outline-offset:2px}
+  .hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}}
+  .ic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 16px;display:grid;justify-items:center;gap:12px}
+  .ic svg.big{width:180px;height:180px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.22))}
+  .ic b{font-size:18px}
+  .sizes{display:flex;align-items:flex-end;gap:14px}
+  .sizes svg{display:block}
+  .sizes div{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute)}
+  .why{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px}
+  .why p{margin:6px 0;max-width:none}
+  .homes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  @media(max-width:760px){.homes{grid-template-columns:minmax(0,1fr)}}
+  .phone{border-radius:40px;padding:34px 20px 28px;max-width:380px;width:100%;justify-self:center;border:8px solid #0d0d0d}
+  .phone.light{background:linear-gradient(170deg,#e9e4da,#c9d6e0)}
+  .phone.dark{background:linear-gradient(170deg,#23262d,#0b0c0f)}
+  .grid4{display:grid;grid-template-columns:repeat(4,60px);justify-content:space-between;row-gap:16px}
+  .app{display:grid;justify-items:center;gap:5px;width:60px}
+  .app svg{width:60px;height:60px;display:block}
+  .app span{font-size:13px;white-space:nowrap;letter-spacing:-.03em}
+  .light .app span{color:#1a1a1a}.dark .app span{color:#fff}
+  .dock{margin-top:26px;border-radius:28px;padding:12px 14px;display:grid;grid-template-columns:repeat(4,60px);justify-content:space-between}
+  .light .dock{background:rgba(255,255,255,.45)}.dark .dock{background:rgba(255,255,255,.12)}
+  .cap{text-align:center;font-size:14px;color:var(--mute);margin-top:10px}
+  .anat{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+  @media(max-width:700px){.anat{grid-template-columns:minmax(0,1fr)}}
+  .anat ol{margin:0;padding-left:20px}.anat li{margin:6px 0}
+  .q{border:1px dashed var(--ink);border-radius:14px;padding:18px 20px;background:var(--card)}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Live · Fase 2 · I tre modelli disegnati davvero</div>
+  <h1>Le icone, come le farei</h1>
+  <p>Stesse tre app, tre modelli. Guardale soprattutto a 60px sulla home, in mezzo ad altre app: è lì che si vede se una famiglia funziona. I colori sono ancora provvisori, la palette definitiva si fa in fase 3.</p>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+
+  <div class="hero" id="hero"></div>
+  <div class="why" id="why"></div>
+
+  <h2>Sulla home, a 60px</h2>
+  <div class="homes" id="homes"></div>
+  <p class="cap">Le icone grigie e colorate attorno simulano app qualsiasi.</p>
+
+  <h2 id="anat-h">Anatomia del modello B</h2>
+  <div class="anat">
+    <div id="anat-ic"></div>
+    <ol>
+      <li><b>Fondo:</b> il colore del prodotto. È ciò che lo distingue sulla home.</li>
+      <li><b>Disco:</b> sempre nero, sempre stesso diametro e stessi solchi. È la firma Live: se c'è il disco, è un'app Live.</li>
+      <li><b>Riflesso:</b> due spicchi di luce, sempre nella stessa posizione. Danno materia senza diventare un'illustrazione retrò.</li>
+      <li><b>Etichetta:</b> il centro del disco, come l'etichetta di un vinile vero. Ogni prodotto ci mette il suo simbolo.</li>
+    </ol>
+  </div>
+
+  <h2>Cosa ne penso, ora che le vedo</h2>
+  <div class="why">
+    <p><b>A</b> è elegante, ma sulla home le tre app si confondono: per trovare LiveFitness devi leggere il nome.</p>
+    <p><b>B</b> funziona: le distingui dal colore, le riconosci come famiglia dal disco. Il punto debole che temevo c'è: LiveBot e LiveFitness hanno un po' l'aria di app musicali. Lo trovo accettabile, perché il disco è il segno di Live, non della musica. In fase 3 lo rafforzo dando all'etichetta più peso.</p>
+    <p><b>C</b> ha le icone più belle prese una per una, ma messe insieme non sembrano parenti: sembrano tre aziende diverse.</p>
+    <p>Resto su <b>B</b>.</p>
+  </div>
+
+  <h2>Su cosa reagire</h2>
+  <div class="q">Visti dal vivo, quale modello scegli? Se è B, dimmi anche se la "firma" del disco ti convince o la vuoi più discreta.</div>
+</main>
+
+<script>
+{
+let uid=0;
+const R=26.8;
+const C={player:'#E8672A',bot:'#3B5BDB',fit:'#22A563'};
+const L={player:'#F59A5E',bot:'#7D95F2',fit:'#63D196'};
+const NAMES={player:'LivePlayer',bot:'LiveBot',fit:'LiveFitness'};
+
+/* ---------- A · Suite ---------- */
+const A=k=>{
+  const id='a'+(uid++), w='#F2EEE6';
+  const g={
+    player:`<circle cx="54" cy="64" r="28" fill="none" stroke="${w}" stroke-width="6"/><circle cx="54" cy="64" r="5" fill="${w}"/><path d="M90 24 L78 60" stroke="${w}" stroke-width="6" stroke-linecap="round"/><circle cx="90" cy="24" r="6" fill="${w}"/>`,
+    bot:`<rect x="30" y="40" width="60" height="48" rx="17" fill="none" stroke="${w}" stroke-width="6"/><circle cx="48" cy="63" r="5.5" fill="${w}"/><circle cx="72" cy="63" r="5.5" fill="${w}"/><path d="M60 40 V28" stroke="${w}" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="25" r="5" fill="${w}"/>`,
+    fit:`<rect x="38" y="57" width="44" height="6" rx="2" fill="${w}"/><rect x="28" y="40" width="11" height="40" rx="4" fill="${w}"/><rect x="81" y="40" width="11" height="40" rx="4" fill="${w}"/><rect x="19" y="49" width="8" height="22" rx="3" fill="${w}"/><rect x="93" y="49" width="8" height="22" rx="3" fill="${w}"/>`
+  }[k];
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#121212"/></linearGradient></defs><rect width="120" height="120" rx="${R}" fill="url(#${id})"/>${g}`;
+};
+
+/* ---------- B · Famiglia ---------- */
+const disc=`<circle cx="60" cy="60" r="42" fill="#141414"/>${[38,34,30,26].map(r=>`<circle cx="60" cy="60" r="${r}" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="1"/>`).join('')}<path d="M60 60 L81 23.6 A42 42 0 0 1 96.4 39 Z" fill="#fff" fill-opacity=".09"/><path d="M60 60 L39 96.4 A42 42 0 0 1 23.6 81 Z" fill="#fff" fill-opacity=".09"/>`;
+const B=k=>{
+  const id='b'+(uid++), d='#141414';
+  const glyph={
+    player:`<circle cx="60" cy="60" r="3.4" fill="${d}"/>`,
+    bot:`<circle cx="54.5" cy="58" r="3" fill="${d}"/><circle cx="65.5" cy="58" r="3" fill="${d}"/><path d="M53.5 64.5 Q60 69.5 66.5 64.5" stroke="${d}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+    fit:`<rect x="51" y="58.6" width="18" height="2.8" fill="${d}"/><rect x="48" y="53" width="4.4" height="14" rx="1.6" fill="${d}"/><rect x="67.6" y="53" width="4.4" height="14" rx="1.6" fill="${d}"/>`
+  }[k];
+  return `<defs><radialGradient id="${id}" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="${L[k]}"/><stop offset=".7" stop-color="${C[k]}"/></radialGradient></defs><rect width="120" height="120" rx="${R}" fill="url(#${id})"/>${disc}<circle cx="60" cy="60" r="17" fill="${L[k]}"/>${glyph}`;
+};
+
+/* ---------- C · Indipendenti ---------- */
+const Cm=k=>{
+  const id='c'+(uid++);
+  if(k==='player') return `<defs><radialGradient id="${id}" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#333"/><stop offset="1" stop-color="#050505"/></radialGradient><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient></defs><rect width="120" height="120" rx="${R}" fill="#0c0c0c"/><circle cx="56" cy="62" r="44" fill="url(#${id})"/>${[40,35,30,25,21].map(r=>`<circle cx="56" cy="62" r="${r}" fill="none" stroke="#fff" stroke-opacity=".06"/>`).join('')}<circle cx="56" cy="62" r="44" fill="url(#${id}s)"/><circle cx="56" cy="62" r="14" fill="#E8672A"/><circle cx="56" cy="62" r="2.6" fill="#0c0c0c"/><path d="M98 16 L96 30 L74 64" stroke="#d8d8d8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="98" cy="16" r="6" fill="#bdbdbd"/><rect x="69" y="60" width="9" height="11" rx="2" transform="rotate(30 73 65)" fill="#d8d8d8"/>`;
+  if(k==='bot') return `<rect width="120" height="120" rx="${R}" fill="#FFD23F"/><path d="M60 30 V20" stroke="#1d1d1d" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="18" r="6" fill="#FF6B4A"/><rect x="22" y="30" width="76" height="62" rx="24" fill="#1d1d1d"/><ellipse cx="45" cy="58" rx="9" ry="11" fill="#FFD23F"/><ellipse cx="75" cy="58" rx="9" ry="11" fill="#FFD23F"/><circle cx="47" cy="61" r="4" fill="#1d1d1d"/><circle cx="77" cy="61" r="4" fill="#1d1d1d"/><path d="M50 78 Q60 84 70 78" stroke="#FFD23F" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A5B"/><stop offset="1" stop-color="#D6246E"/></linearGradient></defs><rect width="120" height="120" rx="${R}" fill="url(#${id})"/><g transform="rotate(-24 62 60)" fill="#fff"><rect x="40" y="56" width="44" height="8" rx="2"/><rect x="30" y="38" width="12" height="44" rx="5"/><rect x="82" y="38" width="12" height="44" rx="5"/><rect x="21" y="48" width="8" height="24" rx="3"/><rect x="95" y="48" width="8" height="24" rx="3"/></g><path d="M18 92 H44 M26 102 H52" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>`;
+};
+
+const M={a:{f:A,t:'A · Suite',d:'Tutte uguali: fondo nero, glifo chiaro, stesso tratto. Coerenza massima, personalità minima.'},
+         b:{f:B,t:'B · Famiglia (consigliato)',d:'Ogni app ha il suo colore, tutte hanno lo stesso disco nero. L’etichetta al centro porta il simbolo del prodotto.'},
+         c:{f:Cm,t:'C · Indipendenti',d:'Ognuna disegnata per il suo pubblico, senza elementi in comune. Più belle da sole, estranee insieme.'}};
+const svg=(m,k,cls='',s)=>`<svg class="${cls}" viewBox="0 0 120 120" ${s?`width="${s}" height="${s}"`:''} aria-label="${NAMES[k]}">${M[m].f(k)}</svg>`;
+
+/* altre app finte sulla home */
+const FAKE=[['#fff','#34C759'],['#34C759','#fff'],['#0A84FF','#fff'],['#fff','#FF9F0A'],['#FF3B30','#fff'],['#5E5CE6','#fff'],['#1C1C1E','#fff'],['#fff','#0A84FF'],['#FFCC00','#fff'],['#30B0C7','#fff'],['#fff','#AF52DE'],['#8E8E93','#fff']];
+const fake=(i)=>{const [bg,fg]=FAKE[i%FAKE.length];return `<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="${R}" fill="${bg}"/><rect x="38" y="38" width="44" height="44" rx="${i%3?22:10}" fill="${fg}" opacity=".9"/></svg>`};
+const FN=['Messaggi','Foto','Mail','Note','Calendario','Meteo','Orologio','Safari','Promemoria','Mappe','Podcast','Impost.'];
+
+function home(m,theme){
+  const cells=[];let f=0;
+  const ours={1:'player',6:'bot',11:'fit'};
+  for(let i=0;i<16;i++){
+    if(ours[i]){const k=ours[i];cells.push(`<div class="app">${svg(m,k)}<span>${NAMES[k]}</span></div>`)}
+    else{cells.push(`<div class="app">${fake(f)}<span>${FN[f%FN.length]}</span></div>`);f++}
+  }
+  const dock=[0,2,7,3].map(i=>`<div class="app">${fake(i)}</div>`).join('');
+  return `<div class="phone ${theme}"><div class="grid4">${cells.join('')}</div><div class="dock">${dock}</div></div>`;
+}
+
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=Object.entries(M).map(([k,v])=>`<button class="tab" role="tab" data-m="${k}">${v.t}</button>`).join('');
+function show(m){
+  tabs.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.m===m));
+  document.getElementById('hero').innerHTML=['player','bot','fit'].map(k=>`<div class="ic">${svg(m,k,'big')}<b>${NAMES[k]}</b><div class="sizes">${[120,60,40,29].map(s=>`<div>${svg(m,k,'',s)}${s}px</div>`).join('')}</div></div>`).join('');
+  document.getElementById('why').innerHTML=`<p><b>${M[m].t}.</b> ${M[m].d}</p>`;
+  document.getElementById('homes').innerHTML=home(m,'light')+home(m,'dark');
+}
+tabs.onclick=e=>{const t=e.target.closest('.tab');if(t)show(t.dataset.m)};
+show('b');
+document.getElementById('anat-ic').innerHTML=svg('b','player','',220);
+}
+</script>
+</body>
+</html>
