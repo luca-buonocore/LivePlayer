@@ -71,6 +71,15 @@
   .meter i{flex:1;height:8px;border-radius:4px;background:var(--line)}
   .meter i.on{background:#0F8A4F}
   .lim li{margin:6px 0}
+  .mascots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0}
+  @media(max-width:860px){.mascots{grid-template-columns:minmax(0,1fr)}}
+  .masc{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;text-align:left;display:grid;gap:8px}
+  .masc[aria-pressed=true]{border-color:#0F8A4F}
+  .masc .hero svg{width:150px;height:150px;display:block;margin:0 auto}
+  .masc .ex{display:flex;justify-content:space-between;gap:6px}
+  .masc .ex div{display:grid;justify-items:center;font-size:12px;color:var(--mute)}
+  .masc .ex svg{width:76px;height:76px}
+  .masc:focus-visible{outline:2px solid #0F8A4F;outline-offset:2px}
   .q{border:1px dashed var(--ink);border-radius:14px;padding:18px 20px;background:var(--card)}
   .q ol{margin:8px 0 0;padding-left:20px}.q li{margin:6px 0}
 </style>
@@ -84,11 +93,11 @@
   <h2>Due tensioni, risolte</h2><span class="ul"></span>
   <div class="grid g2">
     <div class="card"><span class="flag">Tensione 1</span><h3>“Asciutte” contro la voce attuale di LivePlayer</h3><p>Oggi LivePlayer è “un po' poetico”: <i>La tua libreria è silenziosa</i>, <i>Questa playlist aspetta i suoi brani</i>. Se le app devono essere asciutte, quelle frasi cambiano. Ti mostro sotto il prima e il dopo, così vedi cosa guadagni in chiarezza e cosa perdi in calore. Io la penso così: asciutte va bene, ma senza diventare un manuale d'istruzioni.</p></div>
-    <div class="card"><span class="flag">Tensione 2</span><h3>Passivo-aggressivo contro “niente sensi di colpa”</h3><p>In fase 1 abbiamo scritto che Live <i>non</i> è un coach che ti fa sentire in colpa, e il tono alla Duolingo va proprio lì. La mia soluzione: l'intensità la sceglie l'utente (è la promessa “Own the way you live”), e la voce passivo-aggressiva ha limiti precisi. Prende in giro l'abitudine e sé stessa, mai te. Per te sarà al massimo; per un utente pubblico parte da “secco”.</p></div>
+    <div class="card"><span class="flag">Tensione 2</span><h3>Passivo-aggressivo contro “niente sensi di colpa”</h3><p>In fase 1 abbiamo scritto che Live <i>non</i> è un coach che ti fa sentire in colpa, e il tono alla Duolingo va proprio lì. La mia soluzione: l'intensità la sceglie l'utente (è la promessa “Own the way you live”). Si va da “gentile” a “Duolingo vero”, che ti fa sentire in colpa apposta. Per te sarà al massimo; per un utente pubblico parte da “secco”, e il livello massimo si attiva solo a richiesta. Un solo limite non si tocca mai: il corpo.</p></div>
   </div>
 
   <h2>La regola che tiene insieme tutto</h2><span class="ul"></span>
-  <div class="big">La personalità sta nei personaggi, non nelle app.<span>Le app sono asciutte, neutre e non dicono mai “io”. Chi ha un nome (Jarvis, la crew, il coach di LiveFitness) ha anche una voce. Così sai sempre chi ti sta parlando.</span></div>
+  <div class="big">La personalità sta nei personaggi, non nelle app.<span>Le app sono asciutte, neutre e non dicono mai “io”. Chi ha un nome (Jarvis e la crew dentro LiveBot, la mascotte di LiveFitness) ha anche una voce. Così sai sempre chi ti sta parlando.</span></div>
 
   <h2>1 · Le app: asciutte e neutre</h2><span class="ul"></span>
   <div class="rule">
@@ -111,14 +120,15 @@
   <div class="tabs" role="tablist" id="jtabs"></div>
   <div class="card"><div class="jv" id="jv"></div><div class="verdict" id="jverdict"></div></div>
   <div class="card" style="margin-top:16px">
-    <h3>Regole di Jarvis</h3>
+    <h3>Regole di Jarvis, il maggiordomo</h3>
     <ul class="lim">
-      <li><b>Propone, non chiede a vuoto.</b> “Propongo domani alle 11. Procedo?”, non “Cosa vuoi fare?”.</li>
-      <li><b>Frasi complete, nessuno slang</b>, nessun esclamativo, nessuna emoji.</li>
-      <li><b>Si scusa una volta sola</b>, e insieme alla soluzione. Mai “mi dispiace tantissimo”.</li>
-      <li><b>Conferme brevissime:</b> “Fatto.” “Segnato.” “Inviata.”</li>
-      <li><b>Ironia rarissima</b> e solo per understatement, all'inglese: “La riunione delle 9 è stata spostata per la terza volta. La segno come indicativa.”</li>
-      <li><b>Mai “signore”, mai “certamente!”.</b> È il maggiordomo dei film, ed è il primo passo verso la parodia.</li>
+      <li><b>Dà del Lei.</b> “Signore” al massimo una volta per conversazione, di solito nel saluto. Ripetuto a ogni frase diventa una parodia.</li>
+      <li><b>Una formula di cortesia per frase, non di più.</b> “Mi permetto di proporre…” va bene; “Le porgo le mie più sentite scuse” no.</li>
+      <li><b>Propone, non chiede a vuoto:</b> “Propongo domani alle 11. Procedo?”</li>
+      <li><b>Si scusa una volta sola</b>, e insieme alla soluzione.</li>
+      <li><b>Conferme brevissime:</b> “Provvedo.” “Fatto.” “Inviata.”</li>
+      <li><b>Ironia per understatement</b>, all'inglese: è il suo tratto migliore. “La riunione delle 9 è stata spostata per la terza volta. Mi permetto di segnarla come indicativa.”</li>
+      <li><b>Mai esclamativi, mai emoji.</b></li>
     </ul>
   </div>
 
@@ -132,22 +142,28 @@
   <div class="thread" style="margin-top:16px" id="thread"></div>
 
   <h2>4 · LiveFitness: quanto ti punzecchia</h2><span class="ul"></span>
-  <p>Le notifiche di LiveFitness le firma un personaggio, perché l'app da sola resta neutra. Ti propongo <b>Bruno, il coach</b>: segue le regole dei nomi (due sillabe, iniziale libera) ed è un agente di LiveBot che vive dentro LiveFitness, come Duo dentro Duolingo. Sposta l'intensità e guarda la settimana.</p>
+  <p>Le notifiche di LiveFitness le firma un personaggio, perché l'app da sola resta neutra. Come mi hai chiesto, è una <b>mascotte</b>, come Duo per Duolingo, e non un bot di LiveBot: Jarvis resta dentro LiveBot. Tre proposte, ognuna in tre espressioni. Il nome di lavoro resta <b>Bruno</b>. Clicca una mascotte per vederla nelle notifiche qui sotto.</p>
+  <div class="mascots" id="mascots"></div>
+  <div class="verdict" style="margin-bottom:24px"><b>La mia scelta: il kettlebell.</b> È un oggetto che c'è solo in palestra (un bulldog potrebbe fare da mascotte a qualsiasi cosa), è tondo come Duo, quindi ha tanto spazio per le espressioni, e porta il Verde Smeraldo senza forzature. Il bulldog è l'alternativa forte: ha già di natura la faccia delusa, perfetta per il passivo-aggressivo.</div>
   <div class="dial">
     <div>
       <div class="tabs" role="tablist" id="ftabs"></div>
       <div class="meter" id="meter"></div>
       <div class="verdict" id="fverdict"></div>
       <div class="card" style="margin-top:16px">
-        <h3>Limiti del passivo-aggressivo (sempre, anche al massimo)</h3>
+        <h3>Limiti</h3>
+        <p class="sub" style="margin:0 0 6px">A ogni livello, anche “Duolingo vero”:</p>
         <ul class="lim">
-          <li><b>Mai sul corpo</b>: niente peso, aspetto, calorie, “ti stai lasciando andare”.</li>
-          <li><b>Mai paragoni</b> con altre persone.</li>
-          <li><b>Prende in giro l'abitudine e sé stesso</b>, mai te.</li>
-          <li><b>Al massimo una notifica al giorno.</b></li>
-          <li><b>Dopo 14 giorni di silenzio smette</b> e manda un solo messaggio gentile. Non ti tormenta.</li>
+          <li><b>Mai sul corpo</b>: niente peso, aspetto, calorie, “ti stai lasciando andare”. La colpa sull'abitudine motiva; quella sul corpo fa danni.</li>
           <li><b>Si abbassa con un tocco</b>, dalla notifica stessa.</li>
         </ul>
+        <p class="sub" style="margin:12px 0 6px">Fino a “Passivo-aggressivo”, in più:</p>
+        <ul class="lim">
+          <li><b>Prende in giro l'abitudine e sé stesso</b>, non te.</li>
+          <li><b>Al massimo una notifica al giorno.</b></li>
+          <li><b>Dopo 14 giorni di silenzio smette</b> e manda un solo messaggio gentile.</li>
+        </ul>
+        <p class="sub" style="margin:12px 0 0">“Duolingo vero” toglie questi tre: ti colpevolizza, insiste, non smette.</p>
       </div>
     </div>
     <div class="lock"><div class="time">18:30</div><div class="date">giorni senza allenamento</div><div id="notifs"></div></div>
@@ -155,10 +171,10 @@
 
   <h2>Su cosa reagire</h2><span class="ul"></span>
   <div class="q"><ol>
-    <li>Jarvis: quale registro? Io sceglierei il <b>tu formale</b>.</li>
-    <li>LivePlayer asciutto: ok il “dopo” della tabella? Il Wrapped lo terrei come eccezione: è un giornale, cioè contenuto, non interfaccia.</li>
-    <li>Bruno come coach di LiveFitness ti piace, o preferisci che sia Jarvis a punzecchiarti, in versione formale?</li>
-    <li>Emoji: non mi hai risposto. Le tengo a zero ovunque, Bruno compreso, salvo tua indicazione.</li>
+    <li>Jarvis: <b>deciso, maggiordomo</b>. Ho riscritto le sue regole perché resti misurato e non diventi una parodia.</li>
+    <li>LivePlayer asciutto: ok il “dopo” della tabella? Il Wrapped diventa <b>Liner Notes</b> (vedi tabella) e lo terrei come eccezione: è un giornale, cioè contenuto, non interfaccia.</li>
+    <li>Mascotte di LiveFitness: kettlebell, bulldog o bradipo?</li>
+    <li>Emoji: <b>deciso, zero</b> ovunque, mascotte compresa.</li>
   </ol></div>
 </main>
 
@@ -175,7 +191,8 @@ const LP=[
  ['Chiave API sbagliata. / Chiave API non valida.','Chiave API non valida.','Due frasi per la stessa cosa: ne resta una.'],
  ['Aggiunto alla coda / Aggiunto in coda','Aggiunto alla coda','Idem.'],
  ['Audio repair: the server still sends fragmented files','Il server invia ancora file audio frammentati.','Era rimasta in inglese.'],
- ['Esaurite le scorte di silenzio (Wrapped)','Resta così.','Eccezione proposta: il Wrapped è un giornale, cioè contenuto editoriale, non interfaccia.']
+ ['LIVEPLAYER WRAPPED','LIVEPLAYER LINER NOTES','“Wrapped” è di Spotify. Le liner notes sono le note stampate sul retro della copertina di un vinile: il racconto del disco. Qui, il racconto del tuo anno. Alternative: Recap (chiaro ma generico), Annata (bello, ma italiano in un brand inglese).'],
+ ['Esaurite le scorte di silenzio','Resta così.','Eccezione proposta: le Liner Notes sono un giornale, cioè contenuto editoriale, non interfaccia.']
 ];
 document.getElementById('lp').innerHTML=LP.map(([a,b,c])=>`<tr><td class="old" data-l="Oggi">${a}</td><td data-l="Proposta"><b>${b}</b></td><td class="why" data-l="Perché">${c}</td></tr>`).join('');
 const O=[
@@ -190,19 +207,19 @@ document.getElementById('others').innerHTML=O.map(([w,t,btn])=>`<div class="card
 
 const SIT=['Buongiorno, con il programma','Due riunioni sovrapposte','Una mail non è partita','Conferma a voce'];
 const J=[
- {t:'Maggiordomo',v:`<b>Da scartare.</b> È il Jarvis dei film. Divertente per un giorno, poi diventa una parodia, e “signore” accanto al tuo nome stona presto.`,
-  s:['Buongiorno, signore. Mi permetto di ricordarle che oggi l’attendono tre impegni.','Signore, temo vi sia una spiacevole sovrapposizione alle 15. Desidera che provveda?','Le porgo le mie più sentite scuse, signore: la mail non è partita.','Certamente, signore.']},
+ {t:'Maggiordomo',rec:1,v:`<b>Scelto.</b> Il maggiordomo, ma tenuto a bada: dà del Lei, dice “signore” una volta sola e usa frasi brevi. La parodia si evita con la misura, non togliendo il personaggio. Le regole sotto servono a questo.`,
+  s:['Buongiorno, signore. Oggi la attendono tre impegni: il primo alle 10, con Marco.','Alle 15 ha due riunioni sovrapposte. Mi permetto di proporre di spostare quella con Anna a domani alle 11. Procedo?','La mail a Giulia non è partita: il server di posta non risponde. Riprovo tra 5 minuti e la avviso.','Provvedo.']},
  {t:'Lei professionale',v:`Impeccabile e serio, come un'assistente di direzione. Funziona, ma dare del Lei a chi ti gestisce la vita tutti i giorni crea distanza, e a voce suona rigido.`,
   s:['Buongiorno. Oggi ha tre impegni, il primo alle 10 con Marco.','Alle 15 ha due riunioni sovrapposte. Sposto quella con Anna a domani alle 11?','La mail a Giulia non è partita: il server di posta non risponde. Riprovo tra 5 minuti.','Fatto.']},
- {t:'Tu formale',rec:1,v:`<b>Consigliato.</b> Ti dà del tu ma parla come un professionista: frasi complete, nessuno slang, propone soluzioni pronte. Formale nel registro, non nella distanza.`,
+ {t:'Tu formale',v:`Era il mio consiglio. Ti dà del tu ma parla come un professionista: frasi complete, nessuno slang, propone soluzioni pronte. Formale nel registro, non nella distanza.`,
   s:['Buongiorno. Oggi hai tre impegni: il primo è alle 10 con Marco.','Alle 15 hai due riunioni sovrapposte. Propongo di spostare quella con Anna a domani alle 11. Procedo?','La mail a Giulia non è partita: il server di posta non risponde. Ritento tra 5 minuti e ti avviso.','Fatto.']}
 ];
 const jt=document.getElementById('jtabs');
-jt.innerHTML=J.map((j,i)=>`<button class="tab" role="tab" data-i="${i}">${j.t}${j.rec?' · consigliato':''}</button>`).join('');
+jt.innerHTML=J.map((j,i)=>`<button class="tab" role="tab" data-i="${i}">${j.t}${j.rec?' · scelto':''}</button>`).join('');
 function showJ(i){jt.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.i==i));
   document.getElementById('jv').innerHTML=J[i].s.map((x,k)=>`<div><div class="sit">${SIT[k]}</div><div class="say">${x}</div></div>`).join('');
   document.getElementById('jverdict').innerHTML=J[i].v;}
-jt.onclick=e=>{const t=e.target.closest('.tab');if(t)showJ(+t.dataset.i)};showJ(2);
+jt.onclick=e=>{const t=e.target.closest('.tab');if(t)showJ(+t.dataset.i)};showJ(0);
 
 const TH=[
  ['M','#2346D6','Mira','PM','Priorità di oggi: il salto di brano con la riproduzione casuale (#42). Otto, è tuo. Vera, review entro stasera.'],
@@ -218,20 +235,52 @@ const R=26.8;
 const fitIcon=`<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="${R}" fill="#161616"/><rect x="38" y="56" width="44" height="8" rx="2" fill="#34D67F"/><rect x="28" y="40" width="11" height="40" rx="4" fill="#34D67F"/><rect x="81" y="40" width="11" height="40" rx="4" fill="#34D67F"/><rect x="19" y="49" width="8" height="22" rx="3" fill="#34D67F"/><rect x="93" y="49" width="8" height="22" rx="3" fill="#34D67F"/></svg>`;
 const DAYS=['1 giorno','3 giorni','7 giorni','Quando torni'];
 const F=[
- {t:'Gentile',lvl:1,who:'LiveFitness',v:`Rispettoso e caldo. Non motiva molto, ma non pesa mai.`,
+ {t:'Gentile',lvl:1,who:'Bruno · LiveFitness',e:['felice','felice','deluso','felice'],v:`Rispettoso e caldo. Non motiva molto, ma non pesa mai.`,
   n:['Oggi era il giorno delle gambe. Domani va benissimo.','Tre giorni di pausa. Quando vuoi, la scheda è pronta.','Una settimana di pausa. Ripartiamo con una sessione corta?','Bentornato. Oggi sessione corta: 25 minuti.']},
- {t:'Secco',lvl:2,rec:1,who:'LiveFitness',v:`<b>Il default per un utente pubblico.</b> Solo fatti, nessun giudizio. È la voce neutra dell’app.`,
+ {t:'Secco',lvl:2,rec:1,who:'LiveFitness',v:`<b>Il default per un utente pubblico.</b> Solo fatti, nessun giudizio. È la voce neutra dell’app: per questo qui la mascotte non compare.`,
   n:['Allenamento di oggi: non fatto.','3 giorni senza allenamento.','7 giorni senza allenamento. Serie azzerata.','Allenamento ripreso. Serie: 1.']},
- {t:'Passivo-aggressivo',lvl:3,who:'Bruno · LiveFitness',v:`<b>Il tuo livello.</b> Ironico, un po’ offeso, mai cattivo. Prende in giro l’abitudine e sé stesso, non te: è quello che fa funzionare Duo senza farlo diventare odioso.`,
-  n:['Niente gambe, oggi. Le gambe capiranno. Forse.','Tre giorni. Il manubrio ha chiesto di te. Gli ho detto che eri molto impegnato.','Una settimana. Ho cominciato a scrivere le notifiche a me stesso, per abitudine.','Oh. Sei tu. Ti ho tenuto la panca.']}
+ {t:'Passivo-aggressivo',lvl:3,who:'Bruno · LiveFitness',e:['deluso','offeso','offeso','felice'],v:`Ironico e un po’ offeso. Punzecchia, ma prende in giro più sé stesso che te: è la versione “simpatica” di Duo.`,
+  n:['Niente gambe, oggi. Le gambe capiranno. Forse.','Tre giorni. Il manubrio ha chiesto di te. Gli ho detto che eri molto impegnato.','Una settimana. Ho cominciato a scrivere le notifiche a me stesso, per abitudine.','Oh. Sei tu. Ti ho tenuto la panca.']},
+ {t:'Duolingo vero',lvl:4,who:'Bruno · LiveFitness',e:['deluso','offeso','offeso','offeso'],v:`<b>Il tuo livello.</b> Cattivo apposta: ti fa sentire in colpa, insiste e non smette, come il vero Duo. Solo a richiesta, mai di default. L’unica cosa che non tocca è il corpo.`,
+  n:['Niente gambe, oggi. Me lo aspettavo. Speravo di sbagliarmi.','Tre giorni. Non ti scrivo più, tanto non ti interessa. Ci vediamo domani alle 18.','Una settimana. La tua serie è morta. L’hai lasciata morire tu.','Ah, adesso ti ricordi di me. Va bene. 25 minuti, e non parliamone più.']}
 ];
+/* ---- mascotte ---- */
+const INK='#0E0E0E',G='#34D67F';
+function face(cx,ey,my,dx,e,lid){
+  let o='';
+  for(const sd of [-1,1]){const x=cx+sd*dx;
+    if(e==='felice'){o+=`<path d="M${x-9} ${ey+3} Q${x} ${ey-9} ${x+9} ${ey+3}" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;}
+    else{o+=`<circle cx="${x}" cy="${ey}" r="11" fill="#fff" stroke="${INK}" stroke-width="5"/>`;
+      if(e==='deluso'){o+=`<circle cx="${x}" cy="${ey+4}" r="5" fill="${INK}"/><path d="M${x-11} ${ey-17+(sd<0?3:-4)} L${x+11} ${ey-17+(sd<0?-4:3)}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;}
+      else{o+=`<circle cx="${x+5}" cy="${ey+3}" r="5" fill="${INK}"/><path d="M${x-13} ${ey-1} A13 13 0 0 1 ${x+13} ${ey-1} Z" fill="${lid}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`;
+        o+=sd<0?`<path d="M${x-11} ${ey-19} L${x+11} ${ey-17}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`:`<path d="M${x-11} ${ey-20} Q${x} ${ey-30} ${x+11} ${ey-22}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;}}}
+  if(e==='felice')o+=`<path d="M${cx-18} ${my-4} Q${cx} ${my+18} ${cx+18} ${my-4} Z" fill="${INK}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M${cx-8} ${my+7} Q${cx} ${my+2} ${cx+8} ${my+7}" fill="#FF8A8A"/>`;
+  else if(e==='deluso')o+=`<path d="M${cx-13} ${my+6} Q${cx} ${my-5} ${cx+13} ${my+6}" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+  else o+=`<path d="M${cx-2} ${my+2} H${cx+16}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+  return o;
+}
+const MASC={
+ kettle:{n:'Kettlebell',d:'Un kettlebell con la faccia. Esiste solo in palestra, è tondo come Duo e porta il verde del brand.',
+  draw:e=>`<path d="M62 96 C50 14 150 14 138 96" fill="none" stroke="${INK}" stroke-width="22" stroke-linecap="round"/><path d="M62 96 C50 14 150 14 138 96" fill="none" stroke="${G}" stroke-width="9" stroke-linecap="round"/><rect x="66" y="172" width="68" height="16" rx="6" fill="${INK}"/><circle cx="100" cy="122" r="62" fill="${G}" stroke="${INK}" stroke-width="7"/><circle cx="62" cy="136" r="9" fill="#FF8A8A" opacity=".55"/><circle cx="138" cy="136" r="9" fill="#FF8A8A" opacity=".55"/>${face(100,112,140,24,e,G)}`},
+ dog:{n:'Bulldog',d:'Il bulldog da palestra, con la fascia sulla fronte. Ha di natura la faccia delusa: perfetto per il passivo-aggressivo.',
+  draw:e=>`<path d="M50 76 L36 38 L82 62 Z" fill="#8C6A4F" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M150 76 L164 38 L118 62 Z" fill="#8C6A4F" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><rect x="36" y="50" width="128" height="124" rx="56" fill="#C9A27E" stroke="${INK}" stroke-width="7"/><rect x="40" y="70" width="120" height="15" fill="${G}" stroke="${INK}" stroke-width="5"/><ellipse cx="100" cy="146" rx="46" ry="26" fill="#F1E3D3" stroke="${INK}" stroke-width="6"/><ellipse cx="100" cy="130" rx="13" ry="9" fill="${INK}"/>${face(100,104,152,28,e,'#C9A27E')}`},
+ sloth:{n:'Bradipo',d:'Il bradipo che si allena: se ce la fa lui, ce la fai anche tu. Ironico, ma rischia di dire “prenditela comoda”.',
+  draw:e=>`<circle cx="100" cy="110" r="68" fill="#B79F84" stroke="${INK}" stroke-width="7"/><rect x="38" y="62" width="124" height="15" rx="7" fill="${G}" stroke="${INK}" stroke-width="5"/><ellipse cx="100" cy="120" rx="54" ry="44" fill="#EFE3D2"/><ellipse cx="74" cy="110" rx="20" ry="13" transform="rotate(-22 74 110)" fill="#6B5745"/><ellipse cx="126" cy="110" rx="20" ry="13" transform="rotate(22 126 110)" fill="#6B5745"/><ellipse cx="100" cy="128" rx="9" ry="6" fill="${INK}"/>${face(100,110,146,26,e,'#6B5745')}`}
+};
+let sel='kettle';
+const EXP=['felice','deluso','offeso'];
+const mBox=document.getElementById('mascots');
+function drawMascots(){mBox.innerHTML=Object.entries(MASC).map(([k,m])=>`<button class="masc" aria-pressed="${k===sel}" data-m="${k}"><b>${m.n}${k==='kettle'?' · consigliato':''}</b><div class="hero"><svg viewBox="0 0 200 200">${m.draw('felice')}</svg></div><div class="ex">${EXP.map(x=>`<div><svg viewBox="0 0 200 200">${m.draw(x)}</svg>${x}</div>`).join('')}</div><span class="sub">${m.d}</span></button>`).join('');}
+mBox.onclick=e=>{const b=e.target.closest('.masc');if(!b)return;sel=b.dataset.m;drawMascots();showF(cur);};
+let cur=3;
+drawMascots();
 const ft=document.getElementById('ftabs');
 ft.innerHTML=F.map((f,i)=>`<button class="tab" role="tab" data-i="${i}">${f.t}${f.rec?' · default pubblico':''}</button>`).join('');
-function showF(i){const f=F[i];ft.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.i==i));
-  document.getElementById('meter').innerHTML=[1,2,3].map(k=>`<i class="${k<=f.lvl?'on':''}"></i>`).join('');
+function showF(i){cur=i;const f=F[i];ft.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.i==i));
+  document.getElementById('meter').innerHTML=[1,2,3,4].map(k=>`<i class="${k<=f.lvl?'on':''}"></i>`).join('');
   document.getElementById('fverdict').innerHTML=f.v;
-  document.getElementById('notifs').innerHTML=f.n.map((x,k)=>`<div class="nt">${fitIcon}<div><div class="h">${f.who}<span>${DAYS[k]}</span></div>${x}</div></div>`).join('');}
-ft.onclick=e=>{const t=e.target.closest('.tab');if(t)showF(+t.dataset.i)};showF(2);
+  document.getElementById('notifs').innerHTML=f.n.map((x,k)=>`<div class="nt">${f.e?`<svg viewBox="0 0 200 200"><rect width="200" height="200" rx="44" fill="#F3F3F3"/>${MASC[sel].draw(f.e[k])}</svg>`:fitIcon}<div><div class="h">${f.who}<span>${DAYS[k]}</span></div>${x}</div></div>`).join('');}
+ft.onclick=e=>{const t=e.target.closest('.tab');if(t)showF(+t.dataset.i)};showF(3);
 }
 </script>
 </body>
