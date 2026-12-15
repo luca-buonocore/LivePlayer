@@ -37,8 +37,9 @@ Regola Live: le app non dicono mai "io", non usano emoji e non fanno poesia; la 
 - `lib/core/strings.dart`: nel commento in cima il tono passa da "short, calm, a little poetic" a "short, dry, neutral; never first person".
 - `emptyLibraryTitle`: `'La tua libreria è silenziosa.'` diventa `'Nessun brano in libreria.'`.
 - `emptyLibraryBody`: `'Aggiungi musica…'` diventa `'Importa file audio o cerca online.'`. I puntini restano solo negli stati in corso ("Sincronizzo…" e simili), mai nelle frasi che invitano a fare qualcosa.
-- `emptyPlaylist`: `'Questa playlist aspetta i suoi brani.'` diventa `'Playlist vuota.'`.
-- `rateLimited`: `'… riprovo tra poco.'` diventa `'… nuovo tentativo tra poco.'`.
+- `emptyPlaylist`: `'Questa playlist aspetta i suoi brani.'` diventa `'Playlist vuota. Aggiungi brani dalla libreria.'`.
+- `rateLimited`: `'YouTube ha rallentato il server: riprovo tra poco.'` diventa `'Troppe richieste a YouTube. Nuovo tentativo tra poco.'`.
+- `networkError`: `'Musica non raggiungibile.'` diventa `'Server non raggiungibile. Controlla la connessione.'`.
 - Prima persona da togliere:
   - `album_check_controller.dart:359`: `'Non ho riscaricato "X".'` diventa `'Non riscaricato: "X".'`.
   - `album_check_screen.dart:242-243`: `'ho controllato solo file e doppioni'` diventa `'controllati solo file e doppioni'`.
@@ -48,6 +49,10 @@ Regola Live: le app non dicono mai "io", non usano emoji e non fanno poesia; la 
 ## 4. Il tratto (facoltativo, priorità bassa)
 
 L'elemento grafico comune a tutta la famiglia Live è una linea spessa e arrotondata. In LivePlayer potrebbe diventare l'indicatore della tab attiva e la barra di avanzamento dei download, nel colore #D0574F. Va fatto solo se non stona con il resto: LivePlayer ha già un linguaggio suo.
+
+## Riferimento
+
+Tutte le regole del brand sono in `brand/BRAND.md`.
 
 ## Regole da rispettare
 
