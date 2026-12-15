@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live — Fase 1 · Strategia</title>
+<style>
+  :root{
+    --bg:#f4f2ee; --ink:#141414; --mute:#6b6862; --line:#d9d5cd; --card:#fff;
+    --accent:#141414;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1080px;margin:0 auto;padding:48px 24px 96px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  h1{font-size:44px;line-height:1.05;margin:8px 0 12px;letter-spacing:-.02em}
+  h2{font-size:26px;margin:56px 0 12px;letter-spacing:-.01em}
+  h3{margin:0 0 6px;font-size:18px}
+  p.lead{font-size:19px;max-width:760px;color:#2b2a27}
+  .note{font-size:13px;color:var(--mute);border-left:2px solid var(--line);padding-left:10px;margin-top:16px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .crit .tag{display:inline-block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:#141414;color:#fff;border-radius:4px;padding:2px 6px;margin-bottom:8px}
+  /* tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
+  .tab{border:1px solid var(--ink);background:transparent;border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}
+  .tab[aria-selected="true"]{background:var(--ink);color:#fff}
+  .tab .rec{font-size:11px;margin-left:6px;opacity:.7}
+  .dir{display:none}
+  .dir.on{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+  @media (max-width:820px){.dir.on{grid-template-columns:1fr}}
+  .claim{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:4px 0 4px;font-weight:650}
+  .gloss{color:var(--mute);margin-bottom:16px}
+  dl{margin:0;display:grid;grid-template-columns:120px 1fr;gap:8px 14px}
+  dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding-top:3px}
+  dd{margin:0}
+  .risk{margin-top:16px;background:#f7efe9;border:1px solid #ebd6c6;border-radius:10px;padding:12px 14px;font-size:14px}
+  /* sliders */
+  .sl{margin:10px 0 0}
+  .sl .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+  .sl .bar{position:relative;height:6px;background:#e7e3db;border-radius:3px;margin-top:6px}
+  .sl .dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%);transition:left .35s ease}
+  /* phone */
+  .phone{background:#1b1b1d;border-radius:34px;padding:16px 12px 22px;color:#fff;max-width:340px;justify-self:center;width:100%}
+  .phone .time{text-align:center;font-size:44px;font-weight:300;margin:10px 0 2px}
+  .phone .date{text-align:center;font-size:13px;opacity:.7;margin-bottom:16px}
+  .notif{background:rgba(255,255,255,.12);backdrop-filter:blur(8px);border-radius:16px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.35}
+  .notif b{display:flex;justify-content:space-between;font-size:12px;opacity:.75;font-weight:600;margin-bottom:2px}
+  .notif b span{font-weight:400}
+  .notif .icon{display:inline-block;width:16px;height:16px;border-radius:4px;background:#888;vertical-align:-3px;margin-right:6px}
+  /* tables */
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+  th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600;background:#faf9f6}
+  tr:last-child td{border-bottom:0}
+  .no li{margin:6px 0}
+  .no li::marker{content:"✕  ";color:#b5452b}
+  .yes li::marker{content:"→  "}
+  .rec-box{background:var(--ink);color:#fff;border-radius:16px;padding:28px}
+  .rec-box p{color:#e8e6e1}
+  .rec-box .claim{color:#fff}
+  .pos{font-size:20px;line-height:1.45;font-family:ui-serif,Georgia,serif}
+  .q{background:#fff;border:1px dashed var(--ink);border-radius:14px;padding:18px 20px}
+  .q ol{margin:8px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Live · Brand · Fase 1 di 5 — Strategia</div>
+  <h1>Che cosa significa “Live”</h1>
+  <p class="lead">Tre direzioni strategiche davvero diverse, con lo stesso test: come suonerebbe ciascuna sul tuo iPhone, in LivePlayer, Jarvis e Live Fitness. Clicca le schede.</p>
+  <p class="note">L'estetica di questa pagina è neutra di proposito: colori, font e logo arrivano in fase 3. Qui si giudicano solo idee e voce.</p>
+
+  <h2>Prima, due note sulle tue risposte</h2>
+  <div class="grid g2">
+    <div class="card crit"><span class="tag">Critica</span>
+      <h3>“Per tutti” non è un pubblico</h3>
+      <p>Un brand per tutti finisce per non parlare a nessuno. Il pubblico non va definito per età o competenza, ma per <b>atteggiamento</b>: persone che vogliono decidere da sé come vivere, invece di adattarsi a quello che una piattaforma decide per loro. Ognuno dei prodotti poi può essere più o meno accessibile.</p>
+    </div>
+    <div class="card crit"><span class="tag">Critica</span>
+      <h3>“Entrambe le cose” regge solo con un ombrello</h3>
+      <p>Delega (Jarvis) e benessere (Fitness) possono convivere, ma serve un valore <i>sopra</i> che li tenga insieme, altrimenti Live diventa un cassetto di app. L'ombrello l'hai già detto tu: <b>“vivere come vuoi, senza dipendere da soluzioni esterne.”</b> È la frase più forte che hai scritto finora.</p>
+    </div>
+  </div>
+  <p class="note">Su Microsoft: hai preso la cosa giusta. Copiamo la <i>postura</i> (dare potere alle persone), non l'estetica corporate.</p>
+
+  <h2>Tre direzioni</h2>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-d="a">A · Tua<span class="rec">consigliata</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-d="b">B · Spazio</button>
+    <button class="tab" role="tab" aria-selected="false" data-d="c">C · Ritmo</button>
+  </div>
+
+  <!-- A -->
+  <section class="dir on card" id="d-a">
+    <div>
+      <div class="eyebrow">Direzione A — Autonomia</div>
+      <div class="claim">Live your way.</div>
+      <div class="gloss">La tua vita, i tuoi strumenti.</div>
+      <dl>
+        <dt>Idea</dt><dd>Live è l'alternativa che ti appartiene. Ogni app ti restituisce un pezzo di vita che oggi è in affitto da una piattaforma: la musica da Spotify, il tempo dalla burocrazia digitale, la costanza dalle app che vivono di sensi di colpa.</dd>
+        <dt>Promessa</dt><dd>Strumenti che lavorano per te, non per un'azienda.</dd>
+        <dt>Tiene insieme</dt><dd>Jarvis = delega · LP = possesso · Fitness = costanza. Tutti e tre servono “vivere come vuoi”.</dd>
+        <dt>Personalità</dt><dd>Diretta, sicura, artigianale. Un amico competente che ti passa gli attrezzi.</dd>
+      </dl>
+      <div class="risk"><b>Rischio:</b> se esageri diventa il brand degli smanettoni della privacy, arrabbiato con Big Tech. L'antidoto è il calore: parlare di vita, non di nemici.</div>
+    </div>
+    <div class="grid">
+      <div class="phone">
+        <div class="time">9:41</div><div class="date">martedì 15 dicembre</div>
+        <div class="notif"><b><span><i class="icon"></i>LivePlayer</span><span>ora</span></b>Tutta la tua musica, offline e senza abbonamento. 2.418 brani, tutti tuoi.</div>
+        <div class="notif"><b><span><i class="icon"></i>Jarvis</span><span>5 min fa</span></b>Ho spostato a domani la call delle 15. Il pomeriggio è libero.</div>
+        <div class="notif"><b><span><i class="icon"></i>Live Fitness</span><span>1 h fa</span></b>Oggi tocca alle gambe. A che ora lo decidi tu.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="dir card" id="d-b">
+    <div>
+      <div class="eyebrow">Direzione B — Delega</div>
+      <div class="claim">We handle it. You live.</div>
+      <div class="gloss">Noi pensiamo alle cose, tu alla vita.</div>
+      <dl>
+        <dt>Idea</dt><dd>Live è un maggiordomo invisibile. La tecnologia sparisce e resta il tempo liberato. Jarvis è il prodotto bandiera, il resto gli gira attorno.</dd>
+        <dt>Promessa</dt><dd>Meno da fare, più tempo per te.</dd>
+        <dt>Tiene insieme</dt><dd>Bene Jarvis e gli agenti. Male LivePlayer (la musica non è una scocciatura da delegare) e Fitness (l'allenamento non lo fa nessuno al posto tuo).</dd>
+        <dt>Personalità</dt><dd>Calma, servizievole, discreta.</dd>
+      </dl>
+      <div class="risk"><b>Rischio:</b> nel 2026 è la promessa di <i>ogni</i> assistente AI. Live diventerebbe una commodity indistinguibile, e per giunta con un nome già affollato.</div>
+    </div>
+    <div class="grid">
+      <div class="phone">
+        <div class="time">9:41</div><div class="date">martedì 15 dicembre</div>
+        <div class="notif"><b><span><i class="icon"></i>LivePlayer</span><span>ora</span></b>Ho preparato la musica per stasera. Premi play e basta.</div>
+        <div class="notif"><b><span><i class="icon"></i>Jarvis</span><span>5 min fa</span></b>Fatto: 3 mail risposte, 1 call spostata. Per te non c'è niente da fare.</div>
+        <div class="notif"><b><span><i class="icon"></i>Live Fitness</span><span>1 h fa</span></b>Allenamento organizzato. Devi solo presentarti.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="dir card" id="d-c">
+    <div>
+      <div class="eyebrow">Direzione C — Presenza</div>
+      <div class="claim">Live it, slowly.</div>
+      <div class="gloss">Vivi con intenzione.</div>
+      <dl>
+        <dt>Idea</dt><dd>Il vinile come filosofia: gira, ha un ritmo, chiede un gesto. Live sono strumenti che ti riportano nel momento invece di rubartelo.</dd>
+        <dt>Promessa</dt><dd>Più presenza, meno rumore.</dd>
+        <dt>Tiene insieme</dt><dd>Benissimo LivePlayer e Fitness. Male Jarvis: un esercito di agenti AI non è “lento”.</dd>
+        <dt>Personalità</dt><dd>Calda, analogica, umana, un po' poetica.</dd>
+      </dl>
+      <div class="risk"><b>Rischio:</b> scivola nel lifestyle/wellness generico, ed è in contraddizione con metà del tuo ecosistema (gli agenti).</div>
+    </div>
+    <div class="grid">
+      <div class="phone">
+        <div class="time">9:41</div><div class="date">martedì 15 dicembre</div>
+        <div class="notif"><b><span><i class="icon"></i>LivePlayer</span><span>ora</span></b>Metti su un disco. Stasera, lato A.</div>
+        <div class="notif"><b><span><i class="icon"></i>Jarvis</span><span>5 min fa</span></b>La giornata respira: niente fino alle 11.</div>
+        <div class="notif"><b><span><i class="icon"></i>Live Fitness</span><span>1 h fa</span></b>Terza settimana di fila. Il ritmo ce l'hai.</div>
+      </div>
+    </div>
+  </section>
+
+  <h3 style="margin-top:28px">Personalità a confronto</h3>
+  <div class="card" id="sliders"></div>
+
+  <h2>Come ci distinguiamo dagli altri “Live”</h2>
+  <table>
+    <tr><th>Chi</th><th>Cosa vuol dire “live” per loro</th><th>Pronuncia</th></tr>
+    <tr><td>Instagram / TikTok / YouTube Live</td><td>Trasmettere, essere guardati</td><td>/laɪv/</td></tr>
+    <tr><td>Ableton Live, Live Nation</td><td>Esibirsi, suonare dal vivo</td><td>/laɪv/</td></tr>
+    <tr><td>Windows Live, Xbox Live</td><td>Connesso, online (nomi in gran parte dismessi)</td><td>/laɪv/</td></tr>
+    <tr><td><b>Live (noi)</b></td><td><b>Vivere, a modo tuo</b></td><td><b>/lɪv/</b></td></tr>
+  </table>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>1 · Sempre verbo</h3><p>Tutti gli altri usano “live” come aggettivo (in diretta). Noi solo come verbo: <i>vivere</i>. Ogni claim deve leggersi come un imperativo o un'azione, così la pronuncia “liv” arriva da sola.</p></div>
+    <div class="card"><h3>2 · Mai codici da diretta</h3><p>Niente pallino rosso, niente “ON AIR”, niente onde sonore da broadcast o simboli di trasmissione. Sono il linguaggio visivo degli altri.</p></div>
+    <div class="card"><h3>3 · Il nome da solo non basta</h3><p>Con ogni probabilità “Live” da solo non è registrabile come marchio per il software. Al lancio serviranno un segno grafico proprietario e nomi di prodotto composti. Lo affrontiamo in fase 2 e 3. <span style="color:var(--mute)">(Valutazione da designer, non parere legale.)</span></p></div>
+  </div>
+
+  <h2>La mia raccomandazione</h2>
+  <div class="rec-box">
+    <div class="eyebrow" style="color:#bbb">Direzione A, con il calore di C</div>
+    <div class="claim" style="margin:8px 0 14px">Live your way.</div>
+    <p><b>Perché A.</b> È l'unica <i>vera</i> per te: hai fatto LivePlayer proprio per uscire da Spotify, è nella storia del prodotto. È anche l'unica che tiene insieme delega e benessere senza forzature, ed è la postura “empower” che ammiri in Microsoft. Infine è l'unica che ci rende davvero diversi dagli altri Live: loro parlano di farsi guardare, noi di vivere.</p>
+    <p><b>Cosa prendo da C.</b> Il calore e la cura artigianale del vinile, per non diventare freddi e polemici. B la scarto: è la promessa di tutti.</p>
+
+    <h3 style="margin-top:24px;color:#fff">Posizionamento (bozza)</h3>
+    <p class="pos">Per chi vuole vivere come vuole e non come decide una piattaforma, Live è un ecosistema di strumenti personali che lavorano per te, non per un'azienda. A differenza delle app che vivono della tua attenzione, ogni prodotto Live ti restituisce un pezzo di vita: tempo, musica, costanza.</p>
+  </div>
+
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>Valori</h3>
+      <ul class="yes" style="padding-left:18px;margin:6px 0 0">
+        <li><b>Tuo.</b> Dati, scelte e regole restano tuoi.</li>
+        <li><b>Fatto bene.</b> Cura artigianale, come un disco stampato.</li>
+        <li><b>Al tuo servizio.</b> Lo strumento si fa da parte, resta la vita.</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Personalità</h3>
+      <ul class="yes" style="padding-left:18px;margin:6px 0 0">
+        <li>Sicura, ma non arrogante</li>
+        <li>Diretta, ma non fredda</li>
+        <li>Calda, ma non sdolcinata</li>
+        <li>Competente, ma non tecnica</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Cosa NON è</h3>
+      <ul class="no" style="padding-left:18px;margin:6px 0 0">
+        <li>Una piattaforma che ti trattiene (engagement, dark pattern)</li>
+        <li>Streaming o broadcast</li>
+        <li>Hype da AI (niente “magia”, niente ✨)</li>
+        <li>Un coach che ti fa sentire in colpa</li>
+        <li>Una crociata contro Big Tech</li>
+        <li>Una startup tutta emoji e giochini</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Su cosa reagire</h2>
+  <div class="q">
+    <ol>
+      <li>Quale direzione, oppure quale mix?</li>
+      <li>“Live your way.”: ti rappresenta, o lo senti già visto? È un claim di lavoro, non definitivo.</li>
+      <li>La lista “Cosa NON è”: c'è qualcosa da togliere o da aggiungere?</li>
+      <li>Lingua del brand: inglese (pensando al lancio) o italiano?</li>
+    </ol>
+  </div>
+</main>
+
+<script>
+  const data = {
+    a:[62,55,40,45], b:[50,90,85,60], c:[15,35,60,40]
+  };
+  const axes = [["Caldo","Tecnico"],["Presente","Invisibile"],["Ribelle","Rassicurante"],["Giocoso","Serio"]];
+  const box = document.getElementById('sliders');
+  box.innerHTML = axes.map((a,i)=>`<div class="sl"><div class="lbl"><span>${a[0]}</span><span>${a[1]}</span></div><div class="bar"><div class="dot" id="dot${i}"></div></div></div>`).join('');
+  function show(d){
+    document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', t.dataset.d===d));
+    document.querySelectorAll('.dir').forEach(s=>s.classList.toggle('on', s.id==='d-'+d));
+    data[d].forEach((v,i)=>document.getElementById('dot'+i).style.left=v+'%');
+  }
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.d));
+  show('a');
+</script>
+</body>
+</html>
