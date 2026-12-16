@@ -190,12 +190,12 @@ Eccezione: **Notes** (prima "Wrapped"), il racconto annuale di LivePlayer. È co
   - nessun contorno nero;
   - occhi grandi con i riflessi;
   - braccine e piedi.
-- Pose: esulta (braccia in alto, stelline `#FFD23F`), felice (saluta), deluso (braccia giù), offeso (braccia conserte, palpebre a metà), arrabbiato (rosso, sopracciglia a V, denti stretti, fumo grigio).
+- Pose: esulta (braccia in alto, stelline `#FFD23F`), felice (saluta), deluso (braccia giù), offeso (braccia conserte, palpebre a metà), esausto (rosso, palpebre pesanti, occhi cerchiati di rosso, una lacrima, goccia di sudore). Bruno non si arrabbia mai: come Duo, si intristisce e si sfinisce.
 - È l'unico personaggio che può usare il **punto esclamativo**. Emoji: zero anche per lui.
 - Ha due facce: festeggia quando l'utente si allena, fa il dramma quando salta.
 - **Una sola voce: Duolingo vero**, per tutti. Montagne russe: festa esagerata quando l'utente si allena, dramma quando salta. Non ci sono livelli di tono né un'impostazione per abbassarlo (decisione di Luca, 15 dicembre 2026).
 - Cambia il momento, non la voce: posa e colore di Bruno seguono lo stato della giornata.
-  - Colore: verde a giornata fatta, poi giallo, arancio e rosso finché la giornata resta ferma; alla serie persa è rosso e arrabbiato (sopracciglia a V, denti stretti, fumo). Torna verde appena l'utente si muove.
+  - Colore: verde a giornata fatta, poi giallo, arancio e rosso finché la giornata resta ferma; alla serie persa è rosso, triste e sfinito (palpebre pesanti, occhi cerchiati, lacrima), mai arrabbiato. Torna verde appena l'utente si muove.
   - Festa (giornata fatta): "7 GIORNI DI FILA! Sono fierissimo di te!"
   - Spinta (giornata in corso): "Ancora 2.200 passi e la giornata è nostra!"
   - Promemoria (ore 20, giornata ferma): "Mancano 2.200 passi e la serie di 6 giorni trema! Non lasciarmi solo!"
