@@ -30,6 +30,14 @@ void main() {
     expect(restored.nextId, queue.nextId);
   });
 
+  test('songs queued by the user are still told apart after a restart', () {
+    final queue = const QueueState<String>().replace(songs).add(songs.last);
+    final (restored, _) = roundTrip(QueueSnapshot.of(queue, idOf)).restore(library())!;
+    final next = restored.add(songs[1]);
+    // The new one goes after the one queued before the restart.
+    expect([for (final e in next.entries.take(3)) e.item], [songs[0], songs.last, songs[1]]);
+  });
+
   test('shuffled queue keeps play order and original order', () {
     final queue = const QueueState<String>().withShuffle(true).replace(songs, startIndex: 1);
     final (restored, _) = roundTrip(QueueSnapshot.of(queue, idOf)).restore(library())!;

@@ -30,8 +30,36 @@ void main() {
       expect(cur(q), 'b');
     });
 
-    test('add appends at the end', () {
-      expect(items(abcd.add('x')), ['a', 'b', 'c', 'd', 'x']);
+    test('add puts the song right after the current one, ahead of the album', () {
+      expect(items(abcd.jumpTo(1).add('x')), ['a', 'b', 'x', 'c', 'd']);
+    });
+
+    test('songs added one after another play in the order they were added', () {
+      final q = abcd.jumpTo(1).add('x').add('y').add('z');
+      expect(items(q), ['a', 'b', 'x', 'y', 'z', 'c', 'd']);
+      // Once they have played, the album goes on.
+      var next = q;
+      for (var i = 0; i < 3; i++) {
+        next = next.next()!;
+      }
+      expect(cur(next), 'z');
+      expect(cur(next.next()!), 'c');
+    });
+
+    test('a song added while queued songs play goes after the ones still waiting', () {
+      final q = abcd.add('x').add('y').next()!.add('z');
+      expect(cur(q), 'x');
+      expect(items(q), ['a', 'x', 'y', 'z', 'b', 'c', 'd']);
+    });
+
+    test('play next goes before the songs already queued', () {
+      expect(items(abcd.add('x').playNext('p').add('y')), ['a', 'p', 'x', 'y', 'b', 'c', 'd']);
+    });
+
+    test('queued songs stay first when shuffle is turned on', () {
+      final q = abcd.add('x').add('y').withShuffle(true, random: Random(1));
+      expect(items(q).take(3), ['a', 'x', 'y']);
+      expect(items(q).toSet(), {'a', 'b', 'c', 'd', 'x', 'y'});
     });
 
     test('adding to an empty queue makes it current', () {
@@ -41,8 +69,8 @@ void main() {
 
     test('the same item can be queued twice with distinct entry ids', () {
       final q = abcd.add('a');
-      expect(q.entries.first.item, q.entries.last.item);
-      expect(q.entries.first.id, isNot(q.entries.last.id));
+      expect(q.entries[0].item, q.entries[1].item);
+      expect(q.entries[0].id, isNot(q.entries[1].id));
     });
   });
 
@@ -120,7 +148,7 @@ void main() {
           .playNext('x')
           .add('z')
           .withShuffle(false);
-      expect(items(q), ['a', 'b', 'x', 'c', 'd', 'z']);
+      expect(items(q), ['a', 'b', 'x', 'z', 'c', 'd']);
       expect(cur(q), 'b');
     });
 

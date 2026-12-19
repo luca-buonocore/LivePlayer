@@ -207,7 +207,7 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
     await _apply(next, play: false);
   }
 
-  /// Appends [songs] at the end of the queue, in this order.
+  /// Puts [songs] in the queue, in this order, like [addToQueue].
   Future<void> addAllToQueue(List<Song> songs) async {
     if (songs.isEmpty) return;
     final wasEmpty = state.isEmpty;
@@ -293,6 +293,7 @@ class PlayerController extends Notifier<QueueState<Song>> implements PlayerComma
       shuffle: state.shuffle,
       repeat: state.repeat,
       nextId: state.nextId,
+      queued: state.queued,
     );
   }
 

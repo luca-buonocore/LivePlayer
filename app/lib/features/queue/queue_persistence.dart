@@ -16,6 +16,7 @@ class QueueSnapshot {
     required this.repeat,
     required this.nextId,
     required this.position,
+    this.queued = const [],
   });
 
   /// (entry id, item id) in play order.
@@ -29,6 +30,9 @@ class QueueSnapshot {
   /// Position in the current track.
   final Duration position;
 
+  /// Entry ids the user queued one by one.
+  final List<int> queued;
+
   static QueueSnapshot of<T>(
     QueueState<T> state,
     int Function(T item) idOf, {
@@ -41,6 +45,7 @@ class QueueSnapshot {
     repeat: state.repeat,
     nextId: state.nextId,
     position: position,
+    queued: [...state.queued],
   );
 
   Map<String, Object?> toJson() => {
@@ -54,6 +59,7 @@ class QueueSnapshot {
     'repeat': repeat.name,
     'nextId': nextId,
     'positionMs': position.inMilliseconds,
+    'queued': queued,
   };
 
   /// Null when [json] is not a snapshot this version understands.
@@ -75,6 +81,8 @@ class QueueSnapshot {
         ),
         nextId: map['nextId']! as int,
         position: Duration(milliseconds: map['positionMs']! as int),
+        // Missing in files saved before queued songs were told apart.
+        queued: [for (final id in (map['queued'] as List<Object?>?) ?? const []) id! as int],
       );
     } catch (_) {
       return null;
@@ -120,6 +128,7 @@ class QueueSnapshot {
       shuffle: shuffle && original.length == kept.length,
       repeat: repeat,
       nextId: nextId > maxId ? nextId : maxId + 1,
+      queued: Set.unmodifiable(queued.where(keptIds.contains)),
     );
     return (state, currentKept ? position : Duration.zero);
   }

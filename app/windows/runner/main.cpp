@@ -38,9 +38,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
-  // Phone-like size (≈ iPhone 15/16) so desktop testing matches the real layout.
+  // It opens maximized (see Win32Window::Show); this is the size it takes
+  // when the user restores it.
   Win32Window::Point origin(80, 40);
-  Win32Window::Size size(400, 860);
+  Win32Window::Size size(1280, 820);
   if (!window.Create(L"LivePlayer", origin, size)) {
     return EXIT_FAILURE;
   }

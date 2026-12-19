@@ -28,6 +28,8 @@ class QueueEntry<T> {
 ///
 /// [entries] is the *play order*. [originalOrder] holds the entry ids in the
 /// unshuffled order: when shuffle is off it always matches [entries].
+/// [queued] are the entries the user put in the queue one by one: they play
+/// after the current song and before the rest of the album or playlist.
 @immutable
 class QueueState<T> {
   const QueueState({
@@ -37,6 +39,7 @@ class QueueState<T> {
     this.shuffle = false,
     this.repeat = QueueRepeat.off,
     this.nextId = 0,
+    this.queued = const {},
   });
 
   final List<QueueEntry<T>> entries;
@@ -49,6 +52,9 @@ class QueueState<T> {
 
   /// Next free entry id.
   final int nextId;
+
+  /// Ids of the entries added with "play next" or "add to queue".
+  final Set<int> queued;
 
   bool get isEmpty => entries.isEmpty;
   int get length => entries.length;
@@ -72,6 +78,7 @@ class QueueState<T> {
     bool? shuffle,
     QueueRepeat? repeat,
     int? nextId,
+    Set<int>? queued,
   }) {
     final newEntries = entries ?? this.entries;
     final newShuffle = shuffle ?? this.shuffle;
@@ -85,6 +92,7 @@ class QueueState<T> {
       shuffle: newShuffle,
       repeat: repeat ?? this.repeat,
       nextId: nextId ?? this.nextId,
+      queued: Set.unmodifiable(queued ?? this.queued),
     );
   }
 
@@ -107,23 +115,32 @@ class QueueState<T> {
   }
 
   /// Inserts [item] right after the current entry ("play next").
-  QueueState<T> playNext(T item) {
-    final entry = QueueEntry(nextId, item);
-    if (entries.isEmpty) return _single(entry);
-    final playOrder = List.of(entries)..insert(currentIndex + 1, entry);
-    final original = List.of(originalOrder);
-    original.insert(original.indexOf(current!.id) + 1, entry.id);
-    return _copy(entries: playOrder, originalOrder: original, nextId: nextId + 1);
-  }
+  QueueState<T> playNext(T item) => _insertQueued(item, afterQueued: false);
 
-  /// Appends [item] at the end of the queue.
-  QueueState<T> add(T item) {
+  /// Puts [item] in the queue: after the current entry and the songs queued
+  /// before it, ahead of the rest of the album or playlist.
+  QueueState<T> add(T item) => _insertQueued(item, afterQueued: true);
+
+  QueueState<T> _insertQueued(T item, {required bool afterQueued}) {
     final entry = QueueEntry(nextId, item);
     if (entries.isEmpty) return _single(entry);
+    int after(List<int> ids, int from) {
+      var i = from;
+      while (afterQueued && i < ids.length && queued.contains(ids[i])) {
+        i++;
+      }
+      return i;
+    }
+
+    final playOrder = List.of(entries)
+      ..insert(after([for (final e in entries) e.id], currentIndex + 1), entry);
+    final original = List.of(originalOrder);
+    original.insert(after(original, original.indexOf(current!.id) + 1), entry.id);
     return _copy(
-      entries: [...entries, entry],
-      originalOrder: [...originalOrder, entry.id],
+      entries: playOrder,
+      originalOrder: original,
       nextId: nextId + 1,
+      queued: {...queued, entry.id},
     );
   }
 
@@ -223,18 +240,22 @@ class QueueState<T> {
 
   QueueState<T> withRepeat(QueueRepeat mode) => _copy(repeat: mode);
 
-  /// Turning shuffle on keeps the current entry and puts it first, shuffling
-  /// everything else after it. Turning it off restores the original order and
+  /// Turning shuffle on keeps the current entry and puts it first, then the
+  /// songs the user queued, in their order, and everything else shuffled. Turning it off restores the original order and
   /// keeps the current entry.
   QueueState<T> withShuffle(bool enabled, {Random? random}) {
     if (enabled == shuffle) return this;
     final currentEntry = current;
     if (enabled) {
+      final waiting = [
+        for (final e in entries.skip(currentIndex + 1))
+          if (queued.contains(e.id)) e,
+      ];
       final rest = [
         for (final e in entries)
-          if (e.id != currentEntry?.id) e,
+          if (e.id != currentEntry?.id && !waiting.contains(e)) e,
       ]..shuffle(random);
-      final playOrder = [?currentEntry, ...rest];
+      final playOrder = [?currentEntry, ...waiting, ...rest];
       return QueueState<T>(
         entries: List.unmodifiable(playOrder),
         originalOrder: List.unmodifiable(originalOrder),
@@ -242,6 +263,7 @@ class QueueState<T> {
         shuffle: true,
         repeat: repeat,
         nextId: nextId,
+        queued: queued,
       );
     }
     final playOrder = entriesInOriginalOrder;
