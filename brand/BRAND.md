@@ -190,19 +190,92 @@ Eccezione: **Notes** (prima "Wrapped"), il racconto annuale di LivePlayer. È co
   - nessun contorno nero;
   - occhi grandi con i riflessi;
   - braccine e piedi.
-- Pose: esulta (braccia in alto, stelline `#FFD23F`), felice (saluta), deluso (braccia giù), offeso (braccia conserte, palpebre a metà), esausto (rosso, palpebre pesanti, occhi cerchiati di rosso, una lacrima, goccia di sudore). Bruno non si arrabbia mai: come Duo, si intristisce e si sfinisce.
+- Pose: esulta (braccia in alto, stelline `#FFD23F`), felice (saluta), deluso (braccia giù), offeso (braccia conserte, palpebre a metà), esausto (rosso, palpebre pesanti, una lacrima, una goccia di sudore, tutto dentro la sagoma). Bruno non si arrabbia mai: come Duo, si intristisce e si sfinisce.
 - È l'unico personaggio che può usare il **punto esclamativo**. Emoji: zero anche per lui.
 - Ha due facce: festeggia quando l'utente si allena, fa il dramma quando salta.
 - **Una sola voce: Duolingo vero**, per tutti. Montagne russe: festa esagerata quando l'utente si allena, dramma quando salta. Non ci sono livelli di tono né un'impostazione per abbassarlo (decisione di Luca, 15 dicembre 2026).
 - Cambia il momento, non la voce: posa e colore di Bruno seguono lo stato della giornata.
-  - Colore: verde a giornata fatta, poi giallo, arancio e rosso finché la giornata resta ferma; alla serie persa è rosso, triste e sfinito (palpebre pesanti, occhi cerchiati, lacrima), mai arrabbiato. Torna verde appena l'utente si muove.
+  - Colore: verde a giornata fatta, poi giallo, arancio e rosso finché la giornata resta ferma; fermo da giorni è rosso, triste e sfinito (palpebre pesanti, lacrima), mai arrabbiato. Torna verde appena l'utente si muove.
   - Festa (giornata fatta): "7 GIORNI DI FILA! Sono fierissimo di te!"
   - Spinta (giornata in corso): "Ancora 2.200 passi e la giornata è nostra!"
   - Promemoria (ore 20, giornata ferma): "Mancano 2.200 passi e la serie di 6 giorni trema! Non lasciarmi solo!"
-  - Dramma (serie persa): "La serie è finita. Non ci posso credere! Domani ripartiamo insieme, vero?"
+  - Dramma (fermo da giorni): "Tre giorni senza allenamento. Sono sfinito. Torna, ti prego!"
 - **Limiti:** mai sul corpo (peso, aspetto, calorie, "ti stai lasciando andare"); zero emoji, anche nella festa.
 
-## 10. Checklist "È Live?"
+## 10. L'isola e le piastre (LiveFitness)
+
+Ogni giornata di allenamento fa crescere un'isola isometrica e dà **piastre**, la moneta di LiveFitness. Lo spazio cresce con i giorni; le piastre decidono cosa costruirci.
+
+Tre regole fisse:
+- **Si guadagnano solo allenandosi.** Le piastre non si comprano con soldi veri e non si vendono.
+- **Il passato non si perde.** Il totale dei giorni non scende mai. Spostare o riporre un pezzo non costa e non rimborsa.
+- **Si sa sempre quanto.** Paga, prezzi e contenuto possibile dei forzieri sono scritti.
+
+### Quanto si guadagna
+
+- Una giornata vale `round(10 × moltiplicatore)` piastre.
+- Moltiplicatore per giorni di fila: ×1 da 0 a 2, ×1,5 da 3, ×2 da 7, ×3 da 30.
+- Un giorno saltato fa scendere di un gradino, all'inizio di quello sotto (0, 0, 3, 7). Mai a zero.
+- Congelamento: uno ogni 7 giorni di allenamento, al massimo 2, non si compra. Tiene il gradino e l'isola.
+- Traguardi: +50 piastre ogni 10 giorni, +300 a ogni centinaio, +1000 al giorno 1000.
+- Forzieri: nei giorni che finiscono per 5. Da 10 a 40 piastre, oppure una decorazione con 1 probabilità su 4. Il contenuto possibile è scritto sul forziere.
+- Dopo 4 giorni senza attività l'isola non si vede finché non torni ad allenarti.
+
+### Il momento della ricompensa
+
+Come Duolingo: una schermata alla volta, solo **Continua**, niente "Salta" ("Più tardi" solo per il nome dell'isola).
+1. Giornata rilevata: Bruno e il numero.
+2. Piastre del giorno, animate: 10, poi × il moltiplicatore che cade nel riquadro verde con il motivo, poi = il totale. Si mostra anche con ×1.
+3. Forziere, se c'è.
+4. Traguardo, se c'è: bonus e meraviglia nuova in negozio.
+5. Isola: se la meraviglia sbloccata è alla portata, si apre il negozio sulle meraviglie.
+
+Con "riduci movimento" le animazioni si spengono e si vede lo stato finale.
+
+### Il negozio
+
+| Tipo | Pezzi e prezzi (piastre) |
+|---|---|
+| Decorazioni | Cespuglio 3, Coni 3, Albero 4, Cartello dei km 4, Aiuola 5, Bandiera 5, Vasi di fiori 5, Borraccia gigante 5, Panchina 6, Palma 6, Bici 7, Sacco da boxe 7, Panca 7, Lampione 8, Manubrio 8, Kettlebell gigante 9, Rastrelliera 9 |
+| Case | Casa kettlebell 10, Casa kettlebell bianca 10, Case a schiera 15, Casa con terrazza 20, Casa a cubo 25, Villa doppio kettlebell 35 |
+| Stili dell'isola | Smeraldo 0, Sabbia 120, Notte 150, Neve 150 |
+
+Meraviglie (si sbloccano per giorno, si comprano con le piastre):
+
+| Giorno | Meraviglia | Lotti | Prezzo |
+|---|---|---|---|
+| 10 | Torre di piastre | 1 | 60 |
+| 20 | Palestra | 2×2 | 120 |
+| 30 | Statua di Bruno | 1 | 80 |
+| 40 | Fontana del kettlebell | 2×2 | 120 |
+| 50 | Arco del bilanciere | 2×2 | 120 |
+| 60 | Faro di piastre | 1 | 90 |
+| 70 | Mulino a manubri | 2×2 | 150 |
+| 80 | Ruota panoramica | 2×2 | 180 |
+| 90 | Arena | 2×2 | 200 |
+| 100 | Castello | 3×3 | 500 |
+| 150 | Velodromo | 2×2 | 250 |
+| 200 | Piramide di piastre | 2×2 | 300 |
+| 300 | Tempio della costanza | 2×2 | 350 |
+| 360 | Grattacielo | 1 | 360 |
+| 400 | Piscina olimpica | 2×2 | 380 |
+| 500 | Giardino di siepi | 2×2 | 450 |
+| 600 | Stadio | 2×2 | 520 |
+| 750 | Parete di arrampicata | 2×2 | 560 |
+| 900 | Osservatorio | 2×2 | 650 |
+| 1000 | Colosso di Bruno | 5×5 | 3000 |
+
+Altre azioni: **Sposta** trascina un pezzo (se non ci sta, torna al suo posto); **Riponi** lo mette nel magazzino, da dove si rimette gratis. Niente classifiche: gli **amici** si visitano, e a chi si è fermato si chiede di tornare.
+
+### Come si disegna un pezzo nuovo
+
+- Isometrico 2:1. Un lotto è un rombo di 56 × 28 px; una meraviglia occupa 2×2 o 3×3 lotti.
+- Volumi pieni a tre facce (sopra la più chiara, sinistra media, destra scura), niente contorni, ombra a terra `#0E3B24` al 20–30%.
+- L'architettura è fatta di attrezzi: kettlebell, piastre, bilancieri, manubri, borracce. Si riconosce a 40 px.
+- Colori: nero `#0E0E0E` `#1E1E1E` `#3A3A3A`, bianco e grigi, Smeraldo `#34D67F` `#18A158` `#0F7A42`. Giallo `#FFD23F` solo per luci e stelline. Un dettaglio verde per pezzo.
+- Movimento solo dove ha senso (pale, ruote, acqua, luci), sempre spento con "riduci movimento".
+
+## 11. Checklist "È Live?"
 
 1. Restituisce all'utente qualcosa che oggi è in mano a una piattaforma?
 2. Si capisce di che app è dal colore, senza leggere il nome?
