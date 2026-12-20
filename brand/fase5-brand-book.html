@@ -161,14 +161,14 @@
 
 <section id="logo">
   <h2><small>3</small>Logo</h2><span class="ul"></span>
-  <p>Il logo è la parola <b>live</b>, minuscola, disegnata con un tratto spesso e <b>netto</b>: estremità tagliate dritte, la <i>v</i> chiusa in piano sulla linea di base. L'unica parte tonda è il <b>puntino della i</b>, che cambia colore a seconda del prodotto.</p>
+  <p>Il logo è la parola <b>live</b>, minuscola, disegnata con un tratto spesso e <b>netto</b>: estremità tagliate dritte, la <i>v</i> chiusa in piano sulla linea di base. Il <b>puntino della i</b> è un quadratino largo quanto il tratto, che cambia colore a seconda del prodotto.</p>
   <div class="stage"><div class="light" id="wmL"></div><div class="dark" id="wmD"></div></div>
   <h3>Il puntino è il colore del prodotto</h3>
   <p>Nel masterbrand il puntino è dello stesso colore della scritta. Dentro un'app prende il colore dell'app: è così che il logo compare in alto nelle schermate e nelle pagine di presentazione di un prodotto.</p>
   <div class="dots" id="wmDots"></div>
   <h3>Misure</h3>
   <div class="grid g3">
-    <div class="card"><b>Costruzione</b><p class="sub" style="margin:4px 0 0">Riquadro 200 × 100. Tratto 13, estremità dritte, <i>v</i> piena con il fondo piatto. Puntino tondo, raggio 8,5. Usa sempre il file SVG, non riscriverlo con un font.</p></div>
+    <div class="card"><b>Costruzione</b><p class="sub" style="margin:4px 0 0">Riquadro 200 × 100. Tratto 13, estremità dritte, <i>v</i> piena con il fondo piatto. Puntino quadrato 13 × 13, largo quanto il tratto. Usa sempre il file SVG, non riscriverlo con un font.</p></div>
     <div class="card"><b>Spazio libero</b><p class="sub" style="margin:4px 0 0">Attorno al logo, almeno l'altezza della <i>e</i> (metà dell'altezza del logo) su ogni lato.</p></div>
     <div class="card"><b>Dimensione minima</b><p class="sub" style="margin:4px 0 0">16 px di altezza su schermo, 6 mm in stampa. Sotto, il tratto si impasta: usa l'icona dell'app.</p></div>
   </div>
@@ -178,7 +178,7 @@
 
 <section id="icone">
   <h2><small>4</small>Icone</h2><span class="ul"></span>
-  <p>Tutte le icone delle app seguono lo stesso modello: <b>fondo nero</b>, glifo a <b>tratto spesso</b> nella versione chiara del colore del prodotto. Sulla schermata Home si riconoscono come famiglia; il colore dice quale app è.</p>
+  <p>Tutte le icone delle app seguono lo stesso modello: <b>fondo nero</b>, glifo <b>pieno</b> nella versione chiara del colore del prodotto. Sulla schermata Home si riconoscono come famiglia; il colore dice quale app è.</p>
   <div class="card" style="border-radius:0;background:linear-gradient(170deg,#cfd8e3,#9fb0c4);border:0"><div class="icons" id="appIcons"></div></div>
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>Costruzione</h3><ul class="clean">
@@ -224,7 +224,7 @@
 
 <section id="tratto">
   <h2><small>7</small>Forma e barra</h2><span class="ul"></span>
-  <div class="big">Netto. Tondo solo dove l'oggetto è tondo.<span>Come in LivePlayer: card, bottoni, campi, fogli e bolle della chat hanno gli angoli vivi, raggio 0, e nessuna pillola. Sono tondi solo il disco, la piastra, il puntino del logo, gli avatar e Bruno, perché lo sono davvero.</span></div>
+  <div class="big">Netto. Tondo solo dove l'oggetto è tondo.<span>Come in LivePlayer: card, bottoni, campi, fogli e bolle della chat hanno gli angoli vivi, raggio 0, e nessuna pillola. Sono tondi solo il disco, la piastra, gli avatar e Bruno, perché lo sono davvero.</span></div>
   <h3>La barra</h3>
   <p>L'elemento che si ripete in tutte le app è il tratto del logo: una <b>barra piena con le estremità dritte</b>. Da sola è un dettaglio comune; insieme al logo e alle icone diventa riconoscibile.</p>
   <div class="grid g4" id="trattoUses"></div>
@@ -356,7 +356,7 @@
 {
 const $=id=>document.getElementById(id);
 const P={player:['LivePlayer','Rosso Ossido','#821D1D','#D0574F'],bot:['LiveBot','Blu Cobalto','#2346D6','#6E8BFF'],fit:['LiveFitness','Verde Smeraldo','#0F8A4F','#34D67F']};
-const wm=(ink,dot)=>`<svg class="wm" viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"><path d="M18 5.5 V92.5"/><path d="M48 35.5 V92.5"/><path d="M128.5 64 H181 A23 23 0 1 0 174 81"/></g><path d="M62.3 35.5 H76.8 L94 69.9 L111.2 35.5 H125.7 L97.2 92.5 H90.8 Z" fill="${ink}"/><circle cx="48" cy="17" r="8.5" fill="${dot||ink}"/></svg>`;
+const wm=(ink,dot)=>`<svg class="wm" viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"><path d="M18 5.5 V92.5"/><path d="M48 35.5 V92.5"/><path d="M128.5 64 H181 A23 23 0 1 0 174 81"/></g><path d="M62.3 35.5 H76.8 L94 69.9 L111.2 35.5 H125.7 L97.2 92.5 H90.8 Z" fill="${ink}"/><rect x="41.5" y="10.5" width="13" height="13" fill="${dot||ink}"/></svg>`;
 
 $('coverwm').innerHTML=`<div style="width:min(420px,70vw)">${wm('currentColor')}</div>`;
 $('wmL').innerHTML=wm('#0E0E0E');$('wmD').innerHTML=wm('#F5F5F5');
@@ -365,7 +365,7 @@ const no=[
  [`<svg viewBox="0 0 260 100"><text x="8" y="80" font-family="Manrope" font-weight="800" font-size="84" fill="#0E0E0E">LIVE</text></svg>`,'Mai in maiuscolo: “LIVE” è il cartello della diretta.'],
  [`<svg viewBox="0 0 200 100"><text x="10" y="78" font-family="Georgia,serif" font-style="italic" font-size="80" fill="#0E0E0E">live</text></svg>`,'Mai riscritto con un font. Si usa il file del logo.'],
  [`<div style="transform:scaleX(1.5)">${wm('#0E0E0E')}</div>`,'Mai stirato, inclinato, con ombre o con le estremità arrotondate.'],
- [wm('#0E0E0E','#D0574F')+`<div style="position:absolute;left:21%;top:4%;width:12%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 8px rgba(208,87,79,.35)"></div>`,'Il puntino non pulsa e non lampeggia mai.'],
+ [wm('#0E0E0E','#D0574F')+`<div style="position:absolute;left:20.75%;top:10.5%;width:6.5%;aspect-ratio:1;box-shadow:0 0 0 8px rgba(208,87,79,.35)"></div>`,'Il puntino non pulsa e non lampeggia mai.'],
 ];
 $('wmNo').innerHTML=no.map(([s,t])=>`<div class="dont"><div class="x" style="position:relative;background:#fff;border-radius:0;padding:18px;display:grid;place-items:center;height:120px;overflow:hidden"><div style="width:150px;position:relative">${s}</div></div><p class="sub" style="margin:8px 0 0">${t}</p></div>`).join('');
 let uid=0;const R=26.8;
@@ -374,7 +374,7 @@ const G={
   player:c=>`<circle cx="50" cy="66" r="28" fill="none" stroke="${c}" stroke-width="6"/><circle cx="50" cy="66" r="5" fill="${c}"/><rect x="86" y="13" width="12" height="9" rx="3" fill="${c}"/><circle cx="92" cy="30" r="7" fill="${c}"/><path d="M92 30 V58 L77 73" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="70" width="13" height="9" rx="2.5" transform="rotate(-45 76.5 74.5)" fill="${c}"/>`,
   playerS:c=>`<circle cx="50" cy="66" r="28" fill="none" stroke="${c}" stroke-width="9"/><circle cx="50" cy="66" r="7" fill="${c}"/><circle cx="91" cy="29" r="10" fill="${c}"/><path d="M91 29 V58 L76 73" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   bot:c=>`<rect x="30" y="40" width="60" height="48" rx="17" fill="none" stroke="${c}" stroke-width="6"/><circle cx="48" cy="63" r="5.5" fill="${c}"/><circle cx="72" cy="63" r="5.5" fill="${c}"/><path d="M60 40 V28" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="25" r="5" fill="${c}"/>`,
-  fit:c=>`<rect x="38" y="57" width="44" height="6" rx="2" fill="${c}"/><rect x="28" y="40" width="11" height="40" rx="4" fill="${c}"/><rect x="81" y="40" width="11" height="40" rx="4" fill="${c}"/><rect x="19" y="49" width="8" height="22" rx="3" fill="${c}"/><rect x="93" y="49" width="8" height="22" rx="3" fill="${c}"/>`
+  fit:c=>`<path fill-rule="evenodd" d="M37.5 49.2 V38.5 A17.6 17.6 0 0 1 55.1 20.9 H64.9 A17.6 17.6 0 0 1 82.5 38.5 V49.2 Z M45 49.2 V38.4 A10 10 0 0 1 55 28.4 H65 A10 10 0 0 1 75 38.4 V49.2 Z" fill="${c}"/><circle cx="60" cy="69.1" r="29.3" fill="${c}"/><rect x="29" y="70.3" width="62" height="5.2" fill="#181818"/>`
 };
 const icon=(k,c,s)=>`<svg viewBox="0 0 120 120" width="${s}" height="${s}">${tile()}${G[k](c)}</svg>`;
 $('appIcons').innerHTML=[['player','player'],['bot','bot'],['fit','fit']].map(([k,p])=>`<div style="color:#0E0E0E;font-weight:700">${icon(k,P[p][3],120)}${P[p][0]}</div>`).join('');

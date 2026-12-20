@@ -37,10 +37,10 @@ I personaggi app per app:
 
 ## 3. Logo
 
-- Il logo è la parola `live`, minuscola, disegnata a tratto spesso e **netto**: estremità tagliate dritte, `v` piena con il fondo piatto sulla linea di base. L'unica parte tonda è il puntino della i.
+- Il logo è la parola `live`, minuscola, disegnata a tratto spesso e **netto**: estremità tagliate dritte, `v` piena con il fondo piatto sulla linea di base. Il puntino della i è un **quadratino** 13×13, largo quanto il tratto: niente nel logo è tondo.
 - SVG (riquadro 200×100):
   ```svg
-  <svg viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="INK" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"><path d="M18 5.5 V92.5"/><path d="M48 35.5 V92.5"/><path d="M128.5 64 H181 A23 23 0 1 0 174 81"/></g><path d="M62.3 35.5 H76.8 L94 69.9 L111.2 35.5 H125.7 L97.2 92.5 H90.8 Z" fill="INK"/><circle cx="48" cy="17" r="8.5" fill="DOT"/></svg>
+  <svg viewBox="0 0 200 100" role="img" aria-label="live"><g fill="none" stroke="INK" stroke-width="13" stroke-linecap="butt" stroke-linejoin="miter"><path d="M18 5.5 V92.5"/><path d="M48 35.5 V92.5"/><path d="M128.5 64 H181 A23 23 0 1 0 174 81"/></g><path d="M62.3 35.5 H76.8 L94 69.9 L111.2 35.5 H125.7 L97.2 92.5 H90.8 Z" fill="INK"/><rect x="41.5" y="10.5" width="13" height="13" fill="DOT"/></svg>
   ```
 - `INK` = `#0E0E0E` su chiaro, `#F5F5F5` su scuro.
 - `DOT` = uguale a INK nel masterbrand. Dentro un'app è il colore del prodotto: LivePlayer `#D0574F`, LiveBot `#2346D6`, LiveFitness `#0F8A4F`.
@@ -62,7 +62,7 @@ I personaggi app per app:
 - Glifo per app:
   - **LivePlayer:** giradischi con il braccio vero (piatto, perno con contrappeso, braccio, testina). Sotto i 60 px si usa la versione semplificata: tratto 9, senza contrappeso né testina.
   - **LiveBot:** testa di robot con antenna.
-  - **LiveFitness:** manubrio.
+  - **LiveFitness:** kettlebell pieno, con un taglio orizzontale nel colore del fondo sotto la metà (è l'icona dell'app LiveFitness).
 
 Glifi, nel riquadro 120×120 (`c` = colore chiaro del prodotto):
 ```svg
@@ -72,8 +72,8 @@ Glifi, nel riquadro 120×120 (`c` = colore chiaro del prodotto):
 <circle cx="50" cy="66" r="28" fill="none" stroke="c" stroke-width="9"/><circle cx="50" cy="66" r="7" fill="c"/><circle cx="91" cy="29" r="10" fill="c"/><path d="M91 29 V58 L76 73" stroke="c" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <!-- LiveBot -->
 <rect x="30" y="40" width="60" height="48" rx="17" fill="none" stroke="c" stroke-width="6"/><circle cx="48" cy="63" r="5.5" fill="c"/><circle cx="72" cy="63" r="5.5" fill="c"/><path d="M60 40 V28" stroke="c" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="25" r="5" fill="c"/>
-<!-- LiveFitness -->
-<rect x="38" y="57" width="44" height="6" rx="2" fill="c"/><rect x="28" y="40" width="11" height="40" rx="4" fill="c"/><rect x="81" y="40" width="11" height="40" rx="4" fill="c"/><rect x="19" y="49" width="8" height="22" rx="3" fill="c"/><rect x="93" y="49" width="8" height="22" rx="3" fill="c"/>
+<!-- LiveFitness (BG = colore del fondo, #181818 sulla sfumatura, #0E0E0E su fondo pieno) -->
+<path fill-rule="evenodd" d="M37.5 49.2 V38.5 A17.6 17.6 0 0 1 55.1 20.9 H64.9 A17.6 17.6 0 0 1 82.5 38.5 V49.2 Z M45 49.2 V38.4 A10 10 0 0 1 55 28.4 H65 A10 10 0 0 1 75 38.4 V49.2 Z" fill="c"/><circle cx="60" cy="69.1" r="29.3" fill="c"/><rect x="29" y="70.3" width="62" height="5.2" fill="BG"/>
 ```
 
 ### Icone dentro le app: il modello di LivePlayer
@@ -137,7 +137,7 @@ Le icone Material *outlined* si usano solo per le azioni di servizio (chiudi, ag
 
 **Netto. Tondo solo dove l'oggetto è tondo.** Come in LivePlayer (`RoundedRectangleBorder()` senza raggio), card, bottoni, campi, fogli, bolle della chat e tab hanno raggio 0. Niente pillole.
 
-Sono tondi solo il disco, la piastra, il puntino del logo, gli avatar e Bruno. Il riquadro dell'icona dell'app è l'unica forma arrotondata imposta da fuori: la maschera è di iOS.
+Sono tondi solo il disco, la piastra, gli avatar e Bruno. Il puntino del logo è quadrato. Il riquadro dell'icona dell'app è l'unica forma arrotondata imposta da fuori: la maschera è di iOS.
 
 L'elemento comune a tutte le app è **la barra**: una linea piena con le estremità dritte, senza raggio. Si usa così:
 - sotto i titoli: 48 px × 6 px, allineato a sinistra, mai a tutta larghezza;
