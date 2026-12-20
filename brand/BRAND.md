@@ -196,6 +196,8 @@ Eccezione: **Notes** (prima "Wrapped"), il racconto annuale di LivePlayer. È co
 - **Una sola voce: Duolingo vero**, per tutti. Montagne russe: festa esagerata quando l'utente si allena, dramma quando salta. Non ci sono livelli di tono né un'impostazione per abbassarlo (decisione di Luca, 15 dicembre 2026).
 - Cambia il momento, non la voce: posa e colore di Bruno seguono lo stato della giornata.
   - Colore: verde a giornata fatta, poi giallo, arancio e rosso finché la giornata resta ferma; fermo da giorni è rosso, triste e sfinito (palpebre pesanti, lacrima), mai arrabbiato. Torna verde appena l'utente si muove.
+  - Soglie: verde fino alle 16; dalle 16 il verde ingiallisce; giallo alle 20 (notifica, raggi fermi, posa deluso); arancio al primo giorno fermo; rosso pieno `#C11B15` e posa esausto al terzo; al quarto l'isola si nasconde. Con una giornata fatta torna verde di colpo, con la festa più grande ("Bentornato").
+  - Nella home la scena dietro Bruno prende il suo colore. Il numero dei giorni resta bianco e non scende; bottoni e attività restano verdi. Il congelamento salva moltiplicatore e isola, non l'umore.
   - Festa (giornata fatta): "7 GIORNI DI FILA! Sono fierissimo di te!"
   - Spinta (giornata in corso): "Ancora 2.200 passi e la giornata è nostra!"
   - Promemoria (ore 20, giornata ferma): "Mancano 2.200 passi e la serie di 6 giorni trema! Non lasciarmi solo!"
