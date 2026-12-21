@@ -24,7 +24,6 @@ import 'package:liveplayer/features/library/library_logic.dart';
 import 'package:liveplayer/features/library/library_view.dart';
 import 'package:liveplayer/features/player/player_controller.dart';
 import 'package:liveplayer/features/playlists/playlist_detail_screen.dart';
-import 'package:liveplayer/features/playlists/playlists_screen.dart';
 import 'package:liveplayer/features/player/lyrics.dart';
 import 'package:liveplayer/features/player/player_screen.dart';
 import 'package:liveplayer/features/queue/queue_state.dart';
@@ -34,6 +33,7 @@ import 'package:liveplayer/features/wrapped/wrapped_screen.dart';
 import 'package:liveplayer/features/wrapped/wrapped_stats.dart';
 import 'package:liveplayer/providers.dart';
 import 'package:liveplayer/widgets/lp_icons.dart';
+import 'package:liveplayer/widgets/record_deck.dart';
 import 'package:liveplayer/widgets/sleeve.dart';
 import 'package:liveplayer/widgets/turnable_sleeve.dart';
 import 'package:liveplayer/widgets/turntable.dart';
@@ -162,6 +162,19 @@ void main() {
     });
   }
 
+  /// The songs of the made-up playlists: 512 in the first, 9 in the others.
+  List<PlaylistEntry> playlistEntries(int id) => [
+    for (var i = 0; i < (id == 1 ? 512 : 9); i++)
+      PlaylistEntry(
+        entryId: id * 1000 + i,
+        position: i,
+        song: songs[(i * 5) % songs.length].copyWith(
+          id: id * 1000 + i,
+          title: '${songs[(i * 5) % songs.length].title} ${i + 1}',
+        ),
+      ),
+  ];
+
   List<Override> overrides(
     QueueState<Song> queue, {
     bool playing = false,
@@ -173,8 +186,13 @@ void main() {
     playlistsProvider.overrideWith(
       (ref) => Stream.value([
         PlaylistSummary(
-          Playlist(id: 1, name: 'Palestra', createdAt: DateTime(2026), updatedAt: DateTime(2026)),
-          24,
+          Playlist(
+            id: 1,
+            name: 'Tutto quanto',
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          ),
+          512,
         ),
         PlaylistSummary(
           Playlist(
@@ -186,8 +204,24 @@ void main() {
           ),
           12,
         ),
+        for (final (i, name) in ['Pioggia', 'Studio', 'Cena con amici', 'Treno per Parigi'].indexed)
+          PlaylistSummary(
+            Playlist(id: 3 + i, name: name, createdAt: DateTime(2026), updatedAt: DateTime(2026)),
+            9,
+          ),
       ]),
     ),
+    for (var id = 1; id <= 6; id++) ...[
+      playlistEntriesProvider(id).overrideWith((ref) => Stream.value(playlistEntries(id))),
+      playlistCoversProvider(id).overrideWith(
+        (ref) => Stream.value([
+          if (id.isOdd)
+            for (final c in [0, 1, 2, 1]) 'covers/c$c.png'
+          else
+            'covers/c${id % 3}.png',
+        ]),
+      ),
+    ],
     playerControllerProvider.overrideWith(controller ?? () => _FixedController(queue)),
     playerStateProvider.overrideWith((ref) => Stream.value(LpPlayerState(playing))),
     positionProvider.overrideWith((ref) => Stream.value(const Duration(seconds: 71))),
@@ -657,12 +691,6 @@ void main() {
         overrides: [
           ...overrides(queue, playing: true),
           playlistProvider(1).overrideWith((ref) => Stream.value(playlist)),
-          playlistEntriesProvider(1).overrideWith(
-            (ref) => Stream.value([
-              for (var i = 0; i < 8; i++)
-                PlaylistEntry(entryId: i, position: i, song: songs[(i * 3) % songs.length]),
-            ]),
-          ),
         ],
         child: const _Themed(child: PlaylistDetailScreen(playlistId: 1)),
       ),
@@ -828,12 +856,6 @@ void main() {
         overrides: [
           ...overrides(queue, playing: true),
           playlistProvider(1).overrideWith((ref) => Stream.value(playlist)),
-          playlistEntriesProvider(1).overrideWith(
-            (ref) => Stream.value([
-              for (var i = 0; i < 8; i++)
-                PlaylistEntry(entryId: i, position: i, song: songs[(i * 3) % songs.length]),
-            ]),
-          ),
         ],
         child: const _Themed(child: PlaylistDetailScreen(playlistId: 1)),
       ),
@@ -841,16 +863,51 @@ void main() {
     );
   });
 
-  testWidgets('playlists', (tester) async {
-    await shot(
-      tester,
-      'playlists',
-      ProviderScope(
-        overrides: overrides(const QueueState<Song>()),
-        child: const _Themed(child: PlaylistsScreen()),
-      ),
-    );
-  });
+  // The playlists on the turntable: closed, the arm held, the songs open.
+  for (final (name, size, safe) in [
+    ('iphone16', const Size(393, 852), const EdgeInsets.only(top: 59, bottom: 34)),
+    ('iphone_se', const Size(375, 667), const EdgeInsets.only(top: 20)),
+    ('desktop', const Size(1280, 800), EdgeInsets.zero),
+    ('desktop_full', const Size(1920, 1040), EdgeInsets.zero),
+  ]) {
+    testWidgets('playlists_$name', (tester) async {
+      final all = [for (final e in playlistEntries(1)) e.song];
+      final queue = const QueueState<Song>().replace(all, startIndex: 147);
+      await shot(
+        tester,
+        'playlists_$name',
+        ProviderScope(overrides: overrides(queue, playing: true), child: const LivePlayerApp()),
+        size: size,
+        safeArea: safe,
+      );
+      await tester.tap(find.text('Playlist').last);
+      await settle(tester);
+      await capture(tester, 'playlists_$name');
+
+      final deck = find.descendant(
+        of: find.byType(RecordDeck),
+        matching: find.byType(RawGestureDetector),
+      );
+      Offset at(double p) =>
+          (tester.renderObject(deck.first) as RenderBox).localToGlobal(DeckGeometry.needleAt(p));
+      final arm = await tester.startGesture(at(0.3));
+      await arm.moveTo(at(0.45));
+      await arm.moveTo(at(0.65));
+      await settle(tester);
+      await capture(tester, 'playlists_${name}_drag');
+      await arm.up();
+      await settle(tester);
+      await capture(tester, 'playlists_${name}_open');
+
+      if (size.width < 820) {
+        await tester.tap(find.byTooltip('Chiudi i brani'));
+        await settle(tester);
+      }
+      await tester.tap(find.text('Pioggia'));
+      await settle(tester);
+      await capture(tester, 'playlists_${name}_short');
+    });
+  }
 }
 
 class _Themed extends StatelessWidget {

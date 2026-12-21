@@ -12,7 +12,8 @@ import '../../providers.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/lp_logo.dart';
 
-/// The playlist picture, or the LivePlayer mark (red) when none was chosen.
+/// The playlist picture. When none was chosen, the covers of its first four
+/// albums (or the first one alone); the LivePlayer mark while it is empty.
 class PlaylistCover extends ConsumerWidget {
   const PlaylistCover({super.key, required this.playlist, required this.size});
 
@@ -21,25 +22,41 @@ class PlaylistCover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final placeholder = Container(
-      width: size,
-      height: size,
+    final mark = ColoredBox(
       color: LpColors.surfaceHigh,
-      alignment: Alignment.center,
-      child: LpLogo(size: size * 0.5),
+      child: Center(child: LpLogo(size: size * 0.5)),
+    );
+    Widget picture(String path, double side, {Widget? orElse}) => Image.file(
+      File(ref.watch(appPathsProvider).absolute(path)),
+      width: side,
+      height: side,
+      fit: BoxFit.cover,
+      cacheWidth: (side * MediaQuery.devicePixelRatioOf(context)).round(),
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => orElse ?? const ColoredBox(color: LpColors.surfaceHigh),
     );
     final cover = playlist.coverPath;
-    return ClipRect(
-      child: cover == null
-          ? placeholder
-          : Image.file(
-              File(ref.watch(appPathsProvider).absolute(cover)),
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
-              errorBuilder: (_, _, _) => placeholder,
-            ),
+    final Widget child;
+    if (cover != null) {
+      child = picture(cover, size, orElse: mark);
+    } else {
+      final covers = ref.watch(playlistCoversProvider(playlist.id)).value ?? const [];
+      child = switch (covers.length) {
+        0 => mark,
+        < 4 => picture(covers.first, size, orElse: mark),
+        _ => Column(
+          children: [
+            for (final row in [covers.sublist(0, 2), covers.sublist(2, 4)])
+              Expanded(
+                child: Row(children: [for (final c in row) Expanded(child: picture(c, size / 2))]),
+              ),
+          ],
+        ),
+      };
+    }
+    return SizedBox.square(
+      dimension: size,
+      child: ClipRect(child: child),
     );
   }
 }

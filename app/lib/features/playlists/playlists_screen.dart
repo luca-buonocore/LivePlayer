@@ -1,25 +1,37 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../core/layout.dart';
 import '../../core/strings.dart';
-import '../../core/theme.dart';
 import '../../data/db/database.dart';
 import '../../data/repositories/playlists_repository.dart';
 import '../../providers.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/lp_logo.dart';
-import 'liked_songs_screen.dart';
-import 'playlist_cover.dart';
-import 'playlist_detail_screen.dart';
 import '../../widgets/lp_sheet.dart';
+import 'playlist_cover.dart';
+import 'playlist_songs.dart';
+import 'playlist_turntable.dart';
 
-class PlaylistsScreen extends ConsumerWidget {
+/// The playlists: one on the turntable, the sleeves of all to change it.
+class PlaylistsScreen extends ConsumerStatefulWidget {
   const PlaylistsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlaylistsScreen> createState() => _PlaylistsScreenState();
+}
+
+class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
+  /// The record on the turntable (see [PlaylistRecord.id]); null = the first.
+  int? _selected;
+
+  Future<void> _create() async {
+    final id = await createPlaylist(context, ref);
+    if (id != null && mounted) setState(() => _selected = id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final playlists = ref.watch(playlistsProvider);
     return Scaffold(
       appBar: AppBar(
@@ -28,7 +40,7 @@ class PlaylistsScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Nuova playlist',
             icon: const Icon(Icons.add_outlined),
-            onPressed: () => createPlaylist(context, ref),
+            onPressed: _create,
           ),
           const SizedBox(width: 4),
         ],
@@ -37,106 +49,38 @@ class PlaylistsScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Errore: $e')),
         data: (list) {
-          final liked = ref.watch(likedSongsProvider).length;
-          // Always there once something has a like, above the playlists.
-          final likedTile = ListTile(
-            leading: const LikedSongsCover(size: 48),
-            title: const Text(
-              likedSongsTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(liked == 1 ? '1 brano' : '$liked brani'),
-            onTap: () =>
-                Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => const LikedSongsScreen())),
-          );
-          if (list.isEmpty && liked > 0) {
-            return ListView(children: [likedTile]);
-          }
-          if (list.isEmpty) {
+          final liked = ref.watch(likedSongsProvider.select((s) => s.isNotEmpty));
+          // The liked songs come first, once something has a like.
+          final records = [
+            if (liked) const PlaylistRecord.liked(),
+            for (final s in list) PlaylistRecord(s.playlist),
+          ];
+          if (records.isEmpty) {
             return EmptyState(
               icon: Icons.queue_music_outlined,
               title: LpStrings.emptyPlaylists,
               action: FilledButton.icon(
-                onPressed: () => createPlaylist(context, ref),
+                onPressed: _create,
                 icon: const Icon(Icons.add_outlined),
                 label: const Text('Crea playlist'),
               ),
             );
           }
-          final first = liked > 0 ? 1 : 0;
-          void open(PlaylistSummary s) => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => PlaylistDetailScreen(playlistId: s.playlist.id),
-            ),
-          );
-          PopupMenuButton<String> menu(PlaylistSummary summary) => PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_outlined),
-            onSelected: (value) => switch (value) {
-              'rename' => renamePlaylist(context, ref, summary.playlist),
-              'cover' => pickPlaylistCover(context, ref, summary.playlist),
-              'nocover' => removePlaylistCover(ref, summary.playlist),
-              _ => deletePlaylist(context, ref, summary.playlist),
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: 'rename', child: Text('Rinomina')),
-              const PopupMenuItem(value: 'cover', child: Text('Cambia foto')),
-              if (summary.playlist.coverPath != null)
-                const PopupMenuItem(value: 'nocover', child: Text('Rimuovi foto')),
-              const PopupMenuItem(value: 'delete', child: Text('Elimina')),
-            ],
-          );
-          String count(int n) => n == 1 ? '1 brano' : '$n brani';
-          // A computer window: a grid of covers, like a record shelf.
-          if (isWideLayout(context)) {
-            return GridView.extent(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              maxCrossAxisExtent: 220,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 16,
-              childAspectRatio: 0.78,
-              children: [
-                if (liked > 0)
-                  _PlaylistCard(
-                    cover: (size) => LikedSongsCover(size: size),
-                    title: likedSongsTitle,
-                    subtitle: count(liked),
-                    onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: (_) => const LikedSongsScreen())),
-                  ),
-                for (final summary in list)
-                  _PlaylistCard(
-                    cover: (size) => PlaylistCover(playlist: summary.playlist, size: size),
-                    title: summary.playlist.name,
-                    subtitle: count(summary.songCount),
-                    menu: menu(summary),
-                    onTap: () => open(summary),
-                    onLongPress: () => showPlaylistActions(context, ref, summary),
-                  ),
-              ],
-            );
-          }
-          return ListView.builder(
-            itemCount: list.length + first,
-            itemBuilder: (context, index) {
-              if (index < first) return likedTile;
-              final summary = list[index - first];
-              return ListTile(
-                leading: PlaylistCover(playlist: summary.playlist, size: 48),
-                title: Text(
-                  summary.playlist.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(count(summary.songCount)),
-                trailing: menu(summary),
-                onTap: () => open(summary),
-                onLongPress: () => showPlaylistActions(context, ref, summary),
-              );
-            },
+          final found = records.where((r) => r.id == _selected).firstOrNull;
+          final record = found ?? records.first;
+          // It stays on the turntable when the order of the playlists changes
+          // (the last one edited comes first). One just created is not in the
+          // list yet: keep waiting for it. Nor are the likes, until the songs
+          // are loaded.
+          if (ref.read(songsProvider).hasValue) _selected ??= record.id;
+          final playlist = record.playlist;
+          return PlaylistTurntable(
+            record: record,
+            records: records,
+            onSelect: (r) => setState(() => _selected = r.id),
+            onActions: (r) =>
+                showPlaylistActions(context, ref, list.firstWhere((s) => s.playlist.id == r.id)),
+            menu: playlist == null ? null : PlaylistMenu(playlist: playlist),
           );
         },
       ),
@@ -144,63 +88,28 @@ class PlaylistsScreen extends ConsumerWidget {
   }
 }
 
-/// A playlist in the grid of a computer window: its cover, the name and the
-/// number of songs, with its menu next to the name.
-class _PlaylistCard extends StatelessWidget {
-  const _PlaylistCard({
-    required this.cover,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.menu,
-    this.onLongPress,
-  });
+/// The ⋮ of a playlist.
+class PlaylistMenu extends ConsumerWidget {
+  const PlaylistMenu({super.key, required this.playlist});
 
-  final Widget Function(double size) cover;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Widget? menu;
-  final VoidCallback? onLongPress;
+  final Playlist playlist;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    onLongPress: onLongPress,
-    onSecondaryTap: onLongPress,
-    child: Padding(
-      padding: const EdgeInsets.all(6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LayoutBuilder(builder: (context, c) => cover(c.maxWidth)),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      style: const TextStyle(fontSize: 13, color: LpColors.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              ?menu,
-            ],
-          ),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => PopupMenuButton<String>(
+    icon: const Icon(Icons.more_vert_outlined),
+    onSelected: (value) => switch (value) {
+      'rename' => renamePlaylist(context, ref, playlist),
+      'cover' => pickPlaylistCover(context, ref, playlist),
+      'nocover' => removePlaylistCover(ref, playlist),
+      _ => deletePlaylist(context, ref, playlist),
+    },
+    itemBuilder: (_) => [
+      const PopupMenuItem(value: 'rename', child: Text('Rinomina')),
+      const PopupMenuItem(value: 'cover', child: Text('Cambia foto')),
+      if (playlist.coverPath != null)
+        const PopupMenuItem(value: 'nocover', child: Text('Rimuovi foto')),
+      const PopupMenuItem(value: 'delete', child: Text('Elimina')),
+    ],
   );
 }
 
@@ -211,7 +120,7 @@ Future<void> showPlaylistActions(BuildContext context, WidgetRef ref, PlaylistSu
     context,
     cover: (size) => PlaylistCover(playlist: playlist, size: size),
     title: playlist.name,
-    subtitle: summary.songCount == 1 ? '1 brano' : '${summary.songCount} brani',
+    subtitle: songCountLabel(summary.songCount),
     primary: [
       LpAction(
         icon: const Icon(Icons.edit_outlined),
@@ -241,16 +150,18 @@ Future<void> showPlaylistActions(BuildContext context, WidgetRef ref, PlaylistSu
   );
 }
 
-Future<void> createPlaylist(BuildContext context, WidgetRef ref) async {
+/// Asks for a name and creates the playlist; its id, or null if cancelled.
+Future<int?> createPlaylist(BuildContext context, WidgetRef ref) async {
   final name = await showTextInputDialog(
     context,
     title: 'Nuova playlist',
     hint: 'Nome',
     confirmLabel: 'Crea',
   );
-  if (name == null) return;
-  await ref.read(playlistsRepositoryProvider).create(name);
+  if (name == null) return null;
+  final id = await ref.read(playlistsRepositoryProvider).create(name);
   if (context.mounted) showSnack(context, LpStrings.playlistCreated);
+  return id;
 }
 
 Future<void> renamePlaylist(BuildContext context, WidgetRef ref, Playlist playlist) async {

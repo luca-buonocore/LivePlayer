@@ -135,6 +135,29 @@ class PlaylistsRepository {
   Future<List<PlaylistEntry>> getEntries(int playlistId) async =>
       _mapEntries(await _entriesQuery(playlistId).get());
 
+  /// The covers of the first albums in the playlist, at most [limit], each
+  /// album once (its songs may have a file each).
+  Stream<List<String>> watchCovers(int playlistId, {int limit = 4}) {
+    final query =
+        _db.selectOnly(_entries).join([
+            innerJoin(_db.songs, _db.songs.id.equalsExp(_entries.songId), useColumns: false),
+          ])
+          ..addColumns([_db.songs.coverPath, _db.songs.album, _db.songs.albumId])
+          ..where(_entries.playlistId.equals(playlistId) & _db.songs.coverPath.isNotNull())
+          ..orderBy([OrderingTerm.asc(_entries.position)])
+          ..limit(200);
+    return query.watch().map((rows) {
+      final byAlbum = <String, String>{};
+      for (final row in rows) {
+        final cover = row.read(_db.songs.coverPath)!;
+        final album = row.read(_db.songs.albumId) ?? row.read(_db.songs.album) ?? cover;
+        byAlbum.putIfAbsent(album, () => cover);
+        if (byAlbum.length == limit) break;
+      }
+      return byAlbum.values.toList();
+    });
+  }
+
   JoinedSelectStatement<HasResultSet, dynamic> _entriesQuery(int playlistId) =>
       _db.select(_entries).join([innerJoin(_db.songs, _db.songs.id.equalsExp(_entries.songId))])
         ..where(_entries.playlistId.equals(playlistId))

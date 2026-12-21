@@ -113,8 +113,8 @@ class _DiscScrubberState extends ConsumerState<DiscScrubber> {
       },
       child: RawGestureDetector(
         gestures: {
-          _TurnRecognizer: GestureRecognizerFactoryWithHandlers<_TurnRecognizer>(
-            _TurnRecognizer.new,
+          TurnRecognizer: GestureRecognizerFactoryWithHandlers<TurnRecognizer>(
+            TurnRecognizer.new,
             (r) => r
               ..onStart = _start
               ..onUpdate = _update
@@ -179,8 +179,8 @@ class _DiscScrubberState extends ConsumerState<DiscScrubber> {
 /// A drag that is the record's as soon as the finger moves (the touch
 /// slop, not the larger pan slop): it wins over the page's swipes and its
 /// drag down to close.
-class _TurnRecognizer extends PanGestureRecognizer {
+class TurnRecognizer extends PanGestureRecognizer {
   @override
-  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind kind, double? deviceTouchSlop) =>
-      globalDistanceMoved.abs() > computeHitSlop(kind, gestureSettings);
+  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) =>
+      globalDistanceMoved.abs() > computeHitSlop(pointerDeviceKind, gestureSettings);
 }

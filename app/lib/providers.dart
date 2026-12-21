@@ -55,6 +55,11 @@ final playlistProvider = StreamProvider.family<Playlist?, int>(
   (ref, id) => ref.watch(playlistsRepositoryProvider).watchPlaylist(id),
 );
 
+/// The first covers of a playlist, for its sleeve when it has no picture.
+final playlistCoversProvider = StreamProvider.family<List<String>, int>(
+  (ref, id) => ref.watch(playlistsRepositoryProvider).watchCovers(id),
+);
+
 final playlistEntriesProvider = StreamProvider.family<List<PlaylistEntry>, int>(
   (ref, id) => ref.watch(playlistsRepositoryProvider).watchEntries(id),
 );
