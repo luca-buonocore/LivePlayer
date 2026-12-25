@@ -18,8 +18,6 @@ class VinylDisc extends StatefulWidget {
     required this.size,
     required this.spinning,
     this.labelFraction = pictureLabel,
-    this.label,
-    this.spinKey,
   });
 
   final Song? song;
@@ -30,13 +28,6 @@ class VinylDisc extends StatefulWidget {
   /// disc, the default for small records) or a label with black vinyl
   /// around (the player).
   final double labelFraction;
-
-  /// Replaces the cover of [song] on the label (a playlist's record).
-  final Widget? label;
-
-  /// Which record this is, when it is not a song's: discs with the same key
-  /// turn together. Songs use their id, so others take negative numbers.
-  final int? spinKey;
 
   /// Every record of the app has the cover on 70% of it.
   static const pictureLabel = 0.7;
@@ -152,9 +143,7 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
     duration: const Duration(seconds: 1),
   );
 
-  int get _key => _keyOf(widget);
-
-  static int _keyOf(VinylDisc disc) => disc.spinKey ?? disc.song?.id ?? -1;
+  int get _key => widget.song?.id ?? -1;
 
   @override
   void initState() {
@@ -168,7 +157,7 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
   @override
   void didUpdateWidget(VinylDisc old) {
     super.didUpdateWidget(old);
-    final oldKey = _keyOf(old);
+    final oldKey = old.song?.id ?? -1;
     if (oldKey != _key) _Spin.of(oldKey).release(this);
     if (widget.spinning) {
       // Continue from where it stopped.
@@ -209,9 +198,7 @@ class _VinylDiscState extends State<VinylDisc> with SingleTickerProviderStateMix
                 ClipOval(
                   child: SizedBox.square(
                     dimension: labelSize,
-                    child: widget.label != null
-                        ? widget.label!
-                        : hasCover
+                    child: hasCover
                         ? FittedBox(
                             fit: BoxFit.cover,
                             child: CoverArt(song: song, size: labelSize),

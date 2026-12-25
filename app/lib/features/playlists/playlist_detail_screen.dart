@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
-import 'playlist_turntable.dart';
+import 'playlist_shelf.dart';
 import 'playlists_screen.dart';
 
-/// One playlist on its own page (from Home): on the turntable, songs open.
+/// One playlist on its own page (from Home).
 class PlaylistDetailScreen extends ConsumerWidget {
   const PlaylistDetailScreen({super.key, required this.playlistId});
   final int playlistId;
@@ -23,9 +23,8 @@ class PlaylistDetailScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Playlist')),
       body: playlist == null
           ? const SizedBox.shrink()
-          : PlaylistTurntable(
+          : PlaylistShelf(
               record: PlaylistRecord(playlist),
-              startOpen: true,
               menu: PlaylistMenu(playlist: playlist),
             ),
     );

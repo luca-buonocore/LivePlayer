@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -13,11 +12,11 @@ import 'package:liveplayer/features/player/audio_engine.dart';
 import 'package:liveplayer/features/player/player_controller.dart';
 import 'package:liveplayer/features/playlists/liked_songs.dart';
 import 'package:liveplayer/features/playlists/playlist_detail_screen.dart';
+import 'package:liveplayer/features/playlists/playlist_shelf.dart';
 import 'package:liveplayer/features/playlists/playlist_songs.dart';
 import 'package:liveplayer/features/playlists/playlists_screen.dart';
 import 'package:liveplayer/features/queue/queue_state.dart';
 import 'package:liveplayer/providers.dart';
-import 'package:liveplayer/widgets/record_deck.dart';
 import 'package:material_ui/material_ui.dart';
 
 Song _song(int id, {String? title, String? cover, String? album, DateTime? liked}) => Song(
@@ -112,23 +111,19 @@ void main() {
     }
   }
 
-  double needle(WidgetTester tester) =>
-      tester.widget<RecordDeck>(find.byType(RecordDeck)).position.value;
+  /// What scrolls the songs (not the sleeves).
+  Finder songsList() =>
+      find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down);
 
-  /// A point of the 390 × 330 board, on the screen.
-  Offset onDeck(WidgetTester tester, Offset board) {
-    final gesture = find.descendant(
-      of: find.byType(RecordDeck),
-      matching: find.byType(RawGestureDetector),
-    );
-    return (tester.renderObject(gesture.first) as RenderBox).localToGlobal(board);
-  }
+  /// The bar along the songs.
+  Finder bar() => find.bySemanticsLabel('Scorri i brani');
 
-  Future<void> dragArm(WidgetTester tester, double from, double to, {bool letGo = true}) async {
-    final gesture = await tester.startGesture(onDeck(tester, DeckGeometry.needleAt(from)));
+  /// Drags the bar from its top to [to] (0 = top, 1 = bottom).
+  Future<void> dragBar(WidgetTester tester, double to, {bool letGo = true}) async {
+    final box = tester.getRect(bar());
+    final gesture = await tester.startGesture(Offset(box.center.dx, box.top + 28));
     for (var i = 1; i <= 10; i++) {
-      final at = from + (to - from) * i / 10;
-      await gesture.moveTo(onDeck(tester, DeckGeometry.needleAt(at)));
+      await gesture.moveTo(Offset(box.center.dx, box.top + 28 + (box.height - 56) * to * i / 10));
       await tester.pump(const Duration(milliseconds: 16));
     }
     if (!letGo) {
@@ -139,17 +134,13 @@ void main() {
     await settle(tester);
   }
 
-  test('the needle goes from the edge to the label', () {
-    for (final p in [0.0, 0.25, 0.5, 1.0]) {
-      final needle = DeckGeometry.needleAt(p);
-      final r = (needle - DeckGeometry.centre).distance;
-      expect(r, closeTo(DeckGeometry.radiusAt(p), 0.001));
-      expect(DeckGeometry.positionAt(needle), closeTo(p, 0.001));
+  /// Slides the sleeves [steps] to the left (the next playlists).
+  Future<void> slide(WidgetTester tester, int steps) async {
+    for (var i = 0; i < steps; i++) {
+      await tester.drag(find.byType(PageView), const Offset(-220, 0));
+      await settle(tester);
     }
-    // The arm turns inwards, and stays on the board.
-    expect(DeckGeometry.armAngle(1), greaterThan(DeckGeometry.armAngle(0)));
-    expect(DeckGeometry.armAngle(1), lessThan(math.pi / 5));
-  });
+  }
 
   test('lengths, search and the song being played', () {
     expect(totalLength(long), '25 h 36 min');
@@ -169,105 +160,101 @@ void main() {
     expect(playingIndex(const QueueState<Song>().replace([short.first, _song(1)]), short), isNull);
   });
 
-  testWidgets('the arm goes through 512 songs, and opens them where it is let go', (tester) async {
-    await pump(tester);
-    expect(find.text('512 brani · 25 h 36 min'), findsOneWidget);
-    expect(needle(tester), 0);
-
-    await dragArm(tester, 0, 0.6, letGo: false);
-    expect(find.text('di 512'), findsOneWidget);
-    expect(needle(tester), closeTo(0.6, 0.01));
-    final song = RecordDeck.songAt(needle(tester), 512) + 1;
-    expect(find.text('$song'), findsWidgets);
+  test('the glow stays dark enough for white text', () {
+    for (final c in const [
+      Color(0xFFFFFFFF),
+      Color(0xFFFFEE00),
+      Color(0xFF000000),
+      Color(0xFF0033FF),
+    ]) {
+      final l = HSLColor.fromColor(glowTint(c)).lightness;
+      expect(l, inInclusiveRange(0.33, 0.51));
+    }
   });
 
-  testWidgets('let go, the songs around the needle are on screen and play', (tester) async {
-    final player = await pump(tester);
-    await dragArm(tester, 0, 0.6);
-    final i = RecordDeck.songAt(needle(tester), 512);
-    final row = find.text('Brano ${i + 1}');
-    expect(row.hitTestable(), findsOneWidget);
+  testWidgets('the bar runs through 512 songs, down to the last', (tester) async {
+    await pump(tester);
+    expect(bar(), findsOneWidget);
+    await dragBar(tester, 0.5, letGo: false);
+    // While it is held: the number of the song at the top of the list.
+    expect(
+      find.text('256').evaluate().isNotEmpty || find.text('255').evaluate().isNotEmpty,
+      isTrue,
+    );
+    expect(find.text('Brano 256').hitTestable(), findsOneWidget);
+  });
 
-    await tester.tap(row);
-    await settle(tester);
-    expect(player.played.single.start, i);
-    expect(player.played.single.songs, hasLength(512));
+  testWidgets('let go at the bottom, the last song is there and plays', (tester) async {
+    final player = await pump(tester);
+    await dragBar(tester, 1);
+    await tester.tap(find.text('Brano 512'));
+    expect(player.played.single.start, 511);
     expect(player.played.single.playlist, 1);
   });
 
-  testWidgets('scrolling the list moves the needle, down to the last song', (tester) async {
+  testWidgets('search finds a song far down', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('512 brani'));
-    await settle(tester);
-    await tester.fling(find.text('Brano 2'), const Offset(0, -400), 4000);
-    await settle(tester);
-    final middle = needle(tester);
-    expect(middle, greaterThan(0));
-
-    await dragArm(tester, middle, 1);
-    expect(needle(tester), 1);
-    expect(find.text('Brano 512').hitTestable(), findsOneWidget);
-  });
-
-  testWidgets('search finds a song far down, and closing goes back to the sleeves', (tester) async {
-    final player = await pump(tester);
-    await tester.tap(find.text('512 brani'));
-    await settle(tester);
     await tester.enterText(find.byType(TextField), 'brano 498');
     await settle(tester);
-    await tester.tap(find.text('Brano 498'));
-    await settle(tester);
-    expect(player.played.single.start, 497);
-
-    await tester.enterText(find.byType(TextField), 'zzz');
+    expect(find.text('Brano 498').hitTestable(), findsOneWidget);
+    expect(find.text('Brano 1'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'nessuno così');
     await settle(tester);
     expect(find.text('Nessun risultato trovato.'), findsOneWidget);
-
-    // The back gesture closes the songs, not the page.
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    expect(navigator.canPop(), isTrue);
-    navigator.pop();
-    await settle(tester);
-    expect(find.text('512 brani').hitTestable(), findsOneWidget);
-    expect(navigator.canPop(), isFalse);
   });
 
-  testWidgets('a sleeve changes the record without touching the music', (tester) async {
+  testWidgets('sliding the sleeves changes the playlist without touching the music', (
+    tester,
+  ) async {
     final player = await pump(tester);
-    await tester.tap(find.text('Pioggia'));
-    await settle(tester);
-    expect(find.text('9 brani · 27 min'), findsOneWidget);
+    expect(find.text('Tutto quanto'), findsOneWidget);
+    await slide(tester, 1);
+    expect(find.text('Pioggia'), findsOneWidget);
+    expect(find.text('9 BRANI · 27 MIN'), findsOneWidget);
+    // Nine songs: nothing to grab.
+    expect(bar(), findsNothing);
     expect(player.played, isEmpty);
-    await tester.tap(find.byTooltip('Riproduci'));
+    await tester.tap(find.text('Riproduci'));
     expect(player.played.single.playlist, 2);
     expect(player.played.single.shuffle, isFalse);
-    await tester.tap(find.byTooltip('Casuale'));
+    await tester.tap(find.text('Casuale'));
     expect(player.played.last.shuffle, isTrue);
   });
 
-  testWidgets('the needle starts on the song being played', (tester) async {
+  testWidgets('a tap on a sleeve at the side brings it in front', (tester) async {
+    await pump(tester);
+    // Only its edge peeks in at the right.
+    final sleeve = tester.getRect(find.bySemanticsLabel('Pioggia'));
+    await tester.tapAt(Offset(380, sleeve.center.dy));
+    await settle(tester);
+    expect(find.text('9 BRANI · 27 MIN'), findsOneWidget);
+  });
+
+  testWidgets('beside the sleeves, the list opens on the song being played', (tester) async {
     final player = await pump(
       tester,
+      size: const Size(1200, 700),
       queue: const QueueState<Song>().replace(long, startIndex: 300),
       playing: true,
     );
-    expect(needle(tester), closeTo(300 / 511, 0.0001));
-    await tester.tap(find.byTooltip('Pausa'));
+    expect(find.text('Brano 301').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('Pausa'));
+    expect(player.toggles, 1);
+    await tester.tap(find.byTooltip('Playlist successiva'));
+    await settle(tester);
+    expect(find.text('Pioggia'), findsOneWidget);
     expect(player.toggles, 1);
   });
 
-  testWidgets('an empty playlist: no arm to drag, and what to do', (tester) async {
+  testWidgets('an empty playlist says what to do', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Da riempire'));
-    await settle(tester);
-    await dragArm(tester, 0, 0.5);
-    expect(needle(tester), 0);
-    await tester.tap(find.text('0 brani').last);
-    await settle(tester);
-    expect(find.text('Playlist vuota.').hitTestable(), findsOneWidget);
+    await slide(tester, 2);
+    expect(find.text('Da riempire'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Playlist vuota.'), 100, scrollable: songsList());
+    expect(find.text('Playlist vuota.'), findsOneWidget);
   });
 
-  testWidgets('the liked songs are the first record, without a menu', (tester) async {
+  testWidgets('the liked songs are the first playlist, without a menu', (tester) async {
     final player = await pump(
       tester,
       library: [
@@ -276,10 +263,10 @@ void main() {
         _song(3),
       ],
     );
-    expect(find.text(likedSongsTitle), findsWidgets);
-    expect(find.text('2 brani · 6 min'), findsOneWidget);
-    expect(find.byIcon(Icons.more_vert_outlined).hitTestable(), findsNothing);
-    await tester.tap(find.byTooltip('Riproduci'));
+    expect(find.text(likedSongsTitle), findsOneWidget);
+    expect(find.text('2 BRANI · 6 MIN'), findsOneWidget);
+    expect(find.byType(PlaylistMenu), findsNothing);
+    await tester.tap(find.text('Riproduci'));
     // The latest like first.
     expect([for (final s in player.played.single.songs) s.id], [2, 1]);
   });
@@ -297,24 +284,21 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pump(tester, size: size);
       expect(tester.takeException(), isNull);
-      if (size.width < 820) {
-        await tester.tap(find.text('512 brani'), warnIfMissed: false);
-        await settle(tester);
-      } else {
-        // The songs are beside the record, always.
+      if (size.width >= 820) {
+        // The songs are beside the sleeves, always.
         expect(find.text('Brano 1').hitTestable(), findsOneWidget);
       }
+      await dragBar(tester, 0.7);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('the page of one playlist has the songs open and no sleeves', (tester) async {
+  testWidgets('the page of one playlist has no sleeves to slide', (tester) async {
     await pump(tester, screen: const PlaylistDetailScreen(playlistId: 1));
-    expect(find.text('Brano 1').hitTestable(), findsOneWidget);
-    expect(find.text('Pioggia'), findsNothing);
-    await tester.tap(find.byTooltip('Chiudi i brani'));
-    await settle(tester);
-    expect(find.text('512 brani').hitTestable(), findsOneWidget);
+    expect(find.text('Tutto quanto'), findsOneWidget);
+    expect(find.byType(PageView), findsNothing);
+    await dragBar(tester, 1);
+    expect(find.text('Brano 512').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

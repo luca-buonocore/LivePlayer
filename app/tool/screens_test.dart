@@ -33,7 +33,6 @@ import 'package:liveplayer/features/wrapped/wrapped_screen.dart';
 import 'package:liveplayer/features/wrapped/wrapped_stats.dart';
 import 'package:liveplayer/providers.dart';
 import 'package:liveplayer/widgets/lp_icons.dart';
-import 'package:liveplayer/widgets/record_deck.dart';
 import 'package:liveplayer/widgets/sleeve.dart';
 import 'package:liveplayer/widgets/turnable_sleeve.dart';
 import 'package:liveplayer/widgets/turntable.dart';
@@ -863,7 +862,8 @@ void main() {
     );
   });
 
-  // The playlists on the turntable: closed, the arm held, the songs open.
+  // The playlists in the colours of their covers: on top, the bar held,
+  // down the songs, the next playlist.
   for (final (name, size, safe) in [
     ('iphone16', const Size(393, 852), const EdgeInsets.only(top: 59, bottom: 34)),
     ('iphone_se', const Size(375, 667), const EdgeInsets.only(top: 20)),
@@ -881,29 +881,31 @@ void main() {
         safeArea: safe,
       );
       await tester.tap(find.text('Playlist').last);
-      await settle(tester);
+      // The colours of the covers are read from the files (real IO).
+      for (var i = 0; i < 7; i++) {
+        await settle(tester);
+      }
       await capture(tester, 'playlists_$name');
 
-      final deck = find.descendant(
-        of: find.byType(RecordDeck),
-        matching: find.byType(RawGestureDetector),
-      );
-      Offset at(double p) =>
-          (tester.renderObject(deck.first) as RenderBox).localToGlobal(DeckGeometry.needleAt(p));
-      final arm = await tester.startGesture(at(0.3));
-      await arm.moveTo(at(0.45));
-      await arm.moveTo(at(0.65));
+      final bar = tester.getRect(find.bySemanticsLabel('Scorri i brani'));
+      final hold = await tester.startGesture(Offset(bar.center.dx, bar.top + 28));
+      for (var i = 1; i <= 8; i++) {
+        await hold.moveTo(Offset(bar.center.dx, bar.top + 28 + (bar.height - 56) * 0.6 * i / 8));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       await settle(tester);
       await capture(tester, 'playlists_${name}_drag');
-      await arm.up();
+      await hold.up();
       await settle(tester);
       await capture(tester, 'playlists_${name}_open');
 
       if (size.width < 820) {
-        await tester.tap(find.byTooltip('Chiudi i brani'));
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 20000));
         await settle(tester);
+        await tester.drag(find.byType(PageView), const Offset(-220, 0));
+      } else {
+        await tester.tap(find.byTooltip('Playlist successiva'));
       }
-      await tester.tap(find.text('Pioggia'));
       await settle(tester);
       await capture(tester, 'playlists_${name}_short');
     });

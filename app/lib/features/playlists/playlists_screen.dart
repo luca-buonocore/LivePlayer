@@ -11,9 +11,10 @@ import '../../widgets/lp_logo.dart';
 import '../../widgets/lp_sheet.dart';
 import 'playlist_cover.dart';
 import 'playlist_songs.dart';
-import 'playlist_turntable.dart';
+import 'playlist_shelf.dart';
 
-/// The playlists: one on the turntable, the sleeves of all to change it.
+/// The playlists: one in front, in the colours of its covers, the sleeves
+/// of the others at its sides.
 class PlaylistsScreen extends ConsumerStatefulWidget {
   const PlaylistsScreen({super.key});
 
@@ -22,7 +23,7 @@ class PlaylistsScreen extends ConsumerStatefulWidget {
 }
 
 class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
-  /// The record on the turntable (see [PlaylistRecord.id]); null = the first.
+  /// The playlist in front (see [PlaylistRecord.id]); null = the first.
   int? _selected;
 
   Future<void> _create() async {
@@ -68,13 +69,13 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
           }
           final found = records.where((r) => r.id == _selected).firstOrNull;
           final record = found ?? records.first;
-          // It stays on the turntable when the order of the playlists changes
+          // It stays in front when the order of the playlists changes
           // (the last one edited comes first). One just created is not in the
           // list yet: keep waiting for it. Nor are the likes, until the songs
           // are loaded.
           if (ref.read(songsProvider).hasValue) _selected ??= record.id;
           final playlist = record.playlist;
-          return PlaylistTurntable(
+          return PlaylistShelf(
             record: record,
             records: records,
             onSelect: (r) => setState(() => _selected = r.id),
