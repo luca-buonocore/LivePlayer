@@ -26,12 +26,16 @@ class PlaylistCover extends ConsumerWidget {
       color: LpColors.surfaceHigh,
       child: Center(child: LpLogo(size: size * 0.5)),
     );
+    final pixels = MediaQuery.devicePixelRatioOf(context);
+    // Decoded whole: a picture shrunk by its width first and then cut square
+    // (a wide video frame) came out too short, and was blown up soft.
     Widget picture(String path, double side, {Widget? orElse}) => Image.file(
       File(ref.watch(appPathsProvider).absolute(path)),
       width: side,
       height: side,
       fit: BoxFit.cover,
-      cacheWidth: (side * MediaQuery.devicePixelRatioOf(context)).round(),
+      // Medium mixes in a smaller copy of the picture, and softens a large one.
+      filterQuality: side * pixels >= 200 ? FilterQuality.high : FilterQuality.medium,
       gaplessPlayback: true,
       errorBuilder: (_, _, _) => orElse ?? const ColoredBox(color: LpColors.surfaceHigh),
     );

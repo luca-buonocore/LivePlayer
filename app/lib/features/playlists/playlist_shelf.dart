@@ -244,7 +244,7 @@ class _PlaylistShelfState extends ConsumerState<PlaylistShelf> {
           .clamp(PlaylistShelf.rowHeight, PlaylistShelf.rowHeight * 2);
 
   Widget _phone(_Page page, Size size) {
-    final cover = math.min(180.0, size.width * 0.48);
+    final cover = math.min(180.0, size.width * 0.48).floorToDouble();
     return Stack(
       children: [
         // The colour scrolls away with the sleeves.
@@ -289,7 +289,11 @@ class _PlaylistShelfState extends ConsumerState<PlaylistShelf> {
 
   Widget _wide(_Page page, Size size) {
     final left = (size.width * 0.4).clamp(380.0, 640.0);
-    final cover = (left * 0.55).clamp(200.0, 340.0).clamp(120.0, size.height * 0.45);
+    // Whole pixels: a cover across two is blurred.
+    final cover = (left * 0.55)
+        .clamp(200.0, 340.0)
+        .clamp(120.0, size.height * 0.45)
+        .floorToDouble();
     return Stack(
       children: [
         Positioned.fill(
